@@ -8,6 +8,7 @@ import '../services/reminder_service.dart';
 import '../services/sound_service.dart';
 import '../theme.dart';
 import '../widgets/night_scaffold.dart';
+import '../widgets/restore_dialog.dart';
 import 'licenses_screen.dart';
 
 /// 設定：背景音樂、音效（開關和音量）、震動、每日提醒、恢復購買、廣告隱私權（需要的地區）、重置進度、版本、開源授權。
@@ -153,17 +154,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   /// 恢復購買（Apple 規定要有）：換手機的玩家可以拿回「永久移除廣告」。
   Future<void> _restore() async {
+    if (!await confirmRestore(context) || !mounted) return;
     final restored = await restorePurchases(widget.purchases, _store);
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text(switch (restored) {
-          null => '儲值功能即將開放，敬請期待',
-          true => '已恢復你買過的項目',
-          false => '沒有可以恢復的購買項目',
-        }),
-      ));
+      ..showSnackBar(SnackBar(content: Text(restoreResultText(restored))));
     setState(() {});
   }
 

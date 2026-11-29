@@ -14,6 +14,7 @@ import '../theme.dart';
 import '../widgets/card_widget.dart';
 import '../widgets/coin.dart';
 import '../widgets/night_scaffold.dart';
+import '../widgets/restore_dialog.dart';
 
 /// 夜市商店：道具、裝備、卡背、儲值四個分頁。沒開放儲值的版本（[PurchaseService.open] 是 false）
 /// 最後一頁改成「領金幣」，只有看廣告領金幣；連廣告都沒有的話就沒有這一頁。
@@ -357,14 +358,10 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
   }
 
   Future<void> _restore() async {
-    if (_buying) return;
+    if (_buying || !await confirmRestore(context) || !mounted) return;
     final restored = await _waitForStore('恢復購買中…', () => restorePurchases(widget.purchases, _store));
     if (!mounted) return;
-    _toast(switch (restored) {
-      null => '儲值功能即將開放，敬請期待',
-      true => '已恢復你買過的項目',
-      false => '沒有可以恢復的購買項目',
-    });
+    _toast(restoreResultText(restored));
   }
 
   Future<void> _buyItem(ItemType type) async {

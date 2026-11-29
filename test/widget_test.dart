@@ -32,6 +32,7 @@ import 'package:night_market_match/services/reminder_service.dart';
 import 'package:night_market_match/services/share_service.dart';
 import 'package:night_market_match/services/sound_service.dart';
 import 'package:night_market_match/theme.dart';
+import 'package:night_market_match/widgets/restore_dialog.dart';
 import 'package:night_market_match/widgets/card_widget.dart';
 import 'package:night_market_match/widgets/coin.dart';
 import 'package:night_market_match/widgets/game_widgets.dart';
@@ -2892,14 +2893,26 @@ void main() {
       expect(store.adsRemoved, isFalse);
       await scrollToRestore(tester);
       await tester.tap(find.byKey(const ValueKey('restore')));
+      await tester.pumpAndSettle();
+      expect(find.text('恢復購買？'), findsOneWidget, reason: '先確認');
+      await tester.tap(find.byKey(const ValueKey('cancel_restore')));
+      await tester.pumpAndSettle();
+      expect(store.adsRemoved, isFalse, reason: '取消就不恢復');
+      await tester.tap(find.byKey(const ValueKey('restore')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('confirm_restore')));
+      await tester.pump();
       await tester.pump();
       expect(store.adsRemoved, isTrue);
-      expect(find.text('已恢復你買過的項目'), findsOneWidget);
+      expect(find.text(restoreResultText(true)), findsOneWidget);
 
       // 設定頁
       await setUpStore(tester, const {});
       await tester.pumpWidget(MaterialApp(home: SettingsScreen(store: store, sounds: sounds, purchases: purchases)));
       await tester.tap(find.byKey(const ValueKey('restore_purchases')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('confirm_restore')));
+      await tester.pump();
       await tester.pump();
       expect(store.adsRemoved, isTrue);
 
@@ -2908,9 +2921,12 @@ void main() {
       await tester.pumpWidget(MaterialApp(
           home: SettingsScreen(store: store, sounds: sounds, purchases: DevPurchaseService(enabled: true))));
       await tester.tap(find.byKey(const ValueKey('restore_purchases')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('confirm_restore')));
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
       expect(store.adsRemoved, isFalse);
-      expect(find.text('沒有可以恢復的購買項目'), findsOneWidget);
+      expect(find.text(restoreResultText(false)), findsOneWidget);
     });
 
     testWidgets('付款期間顯示「付款處理中」並擋住按鈕，商店回應後收起、發金幣', (tester) async {
