@@ -258,6 +258,26 @@ class _CancelPurchases implements PurchaseService {
   bool get deliversContent => false;
 }
 
+/// 付款結果由測試決定何時回來，用來檢查等待商店回應時的畫面。
+class _SlowPurchases implements PurchaseService {
+  Completer<PurchaseResult>? pending;
+
+  @override
+  bool get open => true;
+
+  @override
+  Future<PurchaseResult> buy(String productId) => (pending = Completer<PurchaseResult>()).future;
+
+  @override
+  Future<Set<String>?> restore() async => {};
+
+  @override
+  String? price(String productId) => null;
+
+  @override
+  bool get deliversContent => false;
+}
+
 /// 假的音效服務：只記錄播了哪些音效。
 class FakeSoundService implements SoundService {
   final played = <Sfx>[];
@@ -2891,6 +2911,25 @@ void main() {
       await tester.pump();
       expect(store.adsRemoved, isFalse);
       expect(find.text('沒有可以恢復的購買項目'), findsOneWidget);
+    });
+
+    testWidgets('付款期間顯示「付款處理中」並擋住按鈕，商店回應後收起、發金幣', (tester) async {
+      final purchases = _SlowPurchases();
+      await pumpShop(tester, purchases: purchases);
+      expect(find.byKey(const ValueKey('store_waiting')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('pack_coins_30')));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('store_waiting')), findsOneWidget);
+      expect(find.text('付款處理中…'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('pack_coins_30')), warnIfMissed: false);
+      await tester.pump();
+      expect(purchases.pending!.isCompleted, isFalse, reason: '等待中不會再開一次付款');
+
+      purchases.pending!.complete(PurchaseResult.success);
+      await tester.pump();
+      expect(find.byKey(const ValueKey('store_waiting')), findsNothing);
+      expect(store.coins, coinPacks.first.coins);
+      expect(findCoinText('購買成功，獲得 🪙 ${coinPacks.first.coins}'), findsOneWidget);
     });
 
     testWidgets('正式版還沒串接付款：購買只會顯示即將開放，不會給金幣', (tester) async {

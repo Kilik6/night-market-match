@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
+import 'package:in_app_purchase_storekit/store_kit_wrappers.dart';
 
 import 'progress_store.dart';
 import 'purchase_service.dart';
@@ -118,7 +120,9 @@ class StorePurchaseService implements PurchaseService {
   Future<void> _handle(PurchaseDetails p) async {
     switch (p.status) {
       case PurchaseStatus.pending:
-        _finish(p.productID, PurchaseResult.pending);
+        // iOS（StoreKit 1）付款視窗一跳出來就會先送「付款中」，這不是結果，繼續等付款成功或失敗。
+        // 真正的待處理（家長核准、Android 超商付款）才回傳 pending，讓畫面提示完成後會自動發放。
+        if (!_isStillPaying(p)) _finish(p.productID, PurchaseResult.pending);
         return; // 還沒付款完成，不能通知交易完成
       case PurchaseStatus.purchased:
         final id = p.purchaseID ?? '${p.productID}@${p.transactionDate}';
@@ -139,6 +143,11 @@ class StorePurchaseService implements PurchaseService {
     }
     if (p.pendingCompletePurchase) await _iap.completePurchase(p);
   }
+
+  /// iOS 的付款視窗還開著（使用者還沒按付款或取消）。
+  static bool _isStillPaying(PurchaseDetails p) =>
+      p is AppStorePurchaseDetails &&
+      p.skPaymentTransaction.transactionState == SKPaymentTransactionStateWrapper.purchasing;
 
   Future<void> dispose() async {
     await _subscription?.cancel();

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../game/card_skins.dart';
@@ -7,6 +9,7 @@ import '../services/ad_service.dart';
 import '../services/progress_store.dart';
 import '../services/purchase_service.dart';
 import '../services/sound_service.dart';
+import '../services/store_purchase_service.dart';
 import '../theme.dart';
 import '../widgets/card_widget.dart';
 import '../widgets/coin.dart';
@@ -87,8 +90,44 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
   /// 正在等商店回應，避免連點重複購買。
   bool _buying = false;
 
+  /// 等 App Store／Google Play 回應時蓋在畫面上的提示（例如「付款處理中…」），null 表示不顯示。
+  String? _waitingText;
+
+  /// 付款、恢復購買期間鎖住按鈕並顯示等待提示，結束後收起。
+  Future<T> _waitForStore<T>(String text, Future<T> Function() run) async {
+    setState(() {
+      _buying = true;
+      _waitingText = text;
+    });
+    try {
+      return await run();
+    } finally {
+      if (mounted) {
+        setState(() {
+          _buying = false;
+          _waitingText = null;
+        });
+      }
+    }
+  }
+
+  /// 晚到的付款（家長核准、上次沒處理完）在背景發放後，商店畫面跟著更新金幣和已購買狀態。
+  StreamSubscription<String>? _deliveredLater;
+
+  @override
+  void initState() {
+    super.initState();
+    final purchases = widget.purchases;
+    if (purchases is StorePurchaseService) {
+      _deliveredLater = purchases.deliveredLater.listen((_) {
+        if (mounted) setState(() {});
+      });
+    }
+  }
+
   @override
   void dispose() {
+    _deliveredLater?.cancel();
     _tabs.dispose();
     super.dispose();
   }
@@ -138,29 +177,23 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
 
   Future<void> _buyPack(CoinPack pack) async {
     if (_buying) return;
-    setState(() => _buying = true);
-    final result = await buyCoinPack(widget.purchases, _store, pack);
+    final result = await _waitForStore('付款處理中…', () => buyCoinPack(widget.purchases, _store, pack));
     if (!mounted) return;
-    setState(() => _buying = false);
     _report(result, '購買成功，獲得 🪙 ${pack.coins}');
   }
 
   Future<void> _buyMonthCard() async {
     if (_buying) return;
-    setState(() => _buying = true);
-    final result = await buyMonthCard(widget.purchases, _store);
+    final result = await _waitForStore('付款處理中…', () => buyMonthCard(widget.purchases, _store));
     if (!mounted) return;
-    setState(() => _buying = false);
     if (result == null) return; // 天數還很多，按鈕本來就是關的
     _report(result, '購買成功，獲得 🪙 $monthCardInstantCoins！每天記得到「每日任務」領 🪙 $monthCardDailyCoins');
   }
 
   Future<void> _buyStarterPack() async {
     if (_buying) return;
-    setState(() => _buying = true);
-    final result = await buyStarterPack(widget.purchases, _store);
+    final result = await _waitForStore('付款處理中…', () => buyStarterPack(widget.purchases, _store));
     if (!mounted) return;
-    setState(() => _buying = false);
     if (result == null) return;
     _report(result, '購買成功！獲得 🪙 $starterPackCoins、每種道具各 $starterPackItemsEach 個和限定卡背');
   }
@@ -318,19 +351,15 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
 
   Future<void> _buyRemoveAds() async {
     if (_buying || _store.adsRemoved) return;
-    setState(() => _buying = true);
-    final result = await buyRemoveAds(widget.purchases, _store);
+    final result = await _waitForStore('付款處理中…', () => buyRemoveAds(widget.purchases, _store));
     if (!mounted) return;
-    setState(() => _buying = false);
     _report(result, '已永久移除廣告，謝謝支持！');
   }
 
   Future<void> _restore() async {
     if (_buying) return;
-    setState(() => _buying = true);
-    final restored = await restorePurchases(widget.purchases, _store);
+    final restored = await _waitForStore('恢復購買中…', () => restorePurchases(widget.purchases, _store));
     if (!mounted) return;
-    setState(() => _buying = false);
     _toast(switch (restored) {
       null => '儲值功能即將開放，敬請期待',
       true => '已恢復你買過的項目',
@@ -414,13 +443,43 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
           ],
         ),
       ),
-      body: SafeArea(
-        child: TabBarView(controller: _tabs, children: [
-          _itemsTab(),
-          _gearTab(),
-          _skinsTab(),
-          if (_hasTopUpTab) _open ? _topUpTab() : ListView(padding: const EdgeInsets.all(16), children: [_adCoinsCard()]),
-        ]),
+      body: Stack(
+        children: [
+          SafeArea(
+            child: TabBarView(controller: _tabs, children: [
+              _itemsTab(),
+              _gearTab(),
+              _skinsTab(),
+              if (_hasTopUpTab)
+                _open ? _topUpTab() : ListView(padding: const EdgeInsets.all(16), children: [_adCoinsCard()]),
+            ]),
+          ),
+          if (_waitingText != null) Positioned.fill(child: _waitingOverlay(_waitingText!)),
+        ],
+      ),
+    );
+  }
+
+  /// 等商店回應時的遮罩：擋住點擊，中間顯示轉圈和說明，讓玩家知道不是當掉。
+  Widget _waitingOverlay(String text) {
+    return ColoredBox(
+      key: const ValueKey('store_waiting'),
+      color: Colors.black54,
+      child: Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 22),
+          decoration: BoxDecoration(color: NightColors.stall, borderRadius: BorderRadius.circular(16)),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const CircularProgressIndicator(color: NightColors.glow),
+              const SizedBox(height: 16),
+              Text(text, style: const TextStyle(color: NightColors.paper, fontSize: 16, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 4),
+              const Text('請稍候，不要關閉 App', style: TextStyle(color: NightColors.mist, fontSize: 13)),
+            ],
+          ),
+        ),
       ),
     );
   }

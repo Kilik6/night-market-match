@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
+import 'package:in_app_purchase_storekit/store_kit_wrappers.dart';
 import 'package:night_market_match/services/progress_store.dart';
 import 'package:night_market_match/services/purchase_service.dart';
 import 'package:night_market_match/services/store_purchase_service.dart';
@@ -66,6 +68,18 @@ PurchaseDetails purchase(String productId, PurchaseStatus status, {String id = '
       status: status,
     )..pendingCompletePurchase = status != PurchaseStatus.pending;
 
+/// iOS（StoreKit 1）的交易，帶著原始交易狀態。
+PurchaseDetails iosPurchase(String productId, SKPaymentTransactionStateWrapper state, {String id = 'tx1'}) =>
+    AppStorePurchaseDetails.fromSKTransaction(
+      SKPaymentTransactionWrapper(
+        payment: SKPaymentWrapper(productIdentifier: productId),
+        transactionState: state,
+        transactionIdentifier: id,
+        transactionTimeStamp: 1,
+      ),
+      '',
+    );
+
 void main() {
   late ProgressStore store;
   late FakeIap iap;
@@ -119,6 +133,33 @@ void main() {
     await flush();
     expect(store.monthCardActive, isTrue);
     expect(later, ['month_card']);
+  });
+
+  test('iOS 付款視窗剛跳出的「付款中」不算結果，等到付款成功才回傳並發放', () async {
+    await setUp0();
+    final later = <String>[];
+    service.deliveredLater.listen(later.add);
+    var done = false;
+    final result = service.buy('coins_30').then((r) {
+      done = true;
+      return r;
+    });
+    await flush();
+    iap.emit([iosPurchase('coins_30', SKPaymentTransactionStateWrapper.purchasing)]);
+    await flush();
+    expect(done, isFalse, reason: '還在付款，畫面要繼續等');
+    iap.emit([iosPurchase('coins_30', SKPaymentTransactionStateWrapper.purchased)]);
+    expect(await result, PurchaseResult.success);
+    expect(store.coins, coinPacks.first.coins);
+    expect(later, isEmpty, reason: '有人在等，不用另外通知');
+  });
+
+  test('iOS 家長核准（延後）才回傳處理中', () async {
+    await setUp0();
+    final result = service.buy('coins_30');
+    await flush();
+    iap.emit([iosPurchase('coins_30', SKPaymentTransactionStateWrapper.deferred)]);
+    expect(await result, PurchaseResult.pending);
   });
 
   test('上次沒處理完的付款（App 中途被關掉），下次開啟時發放', () async {
