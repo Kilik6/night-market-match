@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
 
 import 'screens/home_screen.dart';
 import 'screens/splash_screen.dart';
@@ -36,6 +37,13 @@ Future<void> main() async {
   if (kReleaseMode && defaultTargetPlatform == TargetPlatform.android && !androidIap) {
     purchases = const ClosedPurchaseService();
   } else if (kReleaseMode || const bool.fromEnvironment('REAL_STORE')) {
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      // iOS 改用 StoreKit 1：StoreKit 2 在 iOS 26／TestFlight 上，未結案的交易開 App 時不會重送，
+      // 付了款收不到通知就無法發放、也無法結案，同款商品之後還會開不了付款視窗。
+      // 要在第一次用到 InAppPurchase.instance（建立 StorePurchaseService）之前呼叫。
+      // ignore: deprecated_member_use
+      await InAppPurchaseStoreKitPlatform.enableStoreKit1();
+    }
     final storePurchases = StorePurchaseService(store);
     storePurchases.init(); // 先聽購買串流，才收得到上次沒處理完的付款；不等商品載入
     purchases = storePurchases;
