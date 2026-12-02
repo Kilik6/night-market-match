@@ -9,6 +9,7 @@ import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
 import 'screens/home_screen.dart';
 import 'screens/splash_screen.dart';
 import 'services/ad_service.dart';
+import 'services/leaderboard_service.dart';
 import 'services/progress_store.dart';
 import 'services/purchase_service.dart';
 import 'services/reminder_service.dart';
@@ -62,8 +63,18 @@ Future<void> main() async {
   reminders.init().then((_) {
     if (store.reminderOn) reminders.reschedule(store);
   });
+  // 排行榜：iPhone 用 Game Center；Android 等 Play 遊戲服務設定好再接
+  final LeaderboardService leaderboards = defaultTargetPlatform == TargetPlatform.iOS
+      ? GameCenterLeaderboardService(
+          bestScores: () => {
+            Leaderboard.endless: store.endlessBest,
+            Leaderboard.daily: store.dailyChallengeBest,
+          },
+        )
+      : const NoLeaderboardService();
   runApp(NightMarketMatchApp(
     store: store,
+    leaderboards: leaderboards,
     ads: ads,
     sounds: sounds,
     purchases: purchases,
@@ -74,6 +85,8 @@ Future<void> main() async {
   ));
   // 畫面出來後才取得廣告同意（歐洲等地區會跳出 Google 的同意表單）、載入廣告，不擋開場動畫
   ads.init();
+  // 已登入 Game Center 的玩家不會看到畫面；沒登入的系統會跳一次登入提示
+  if (leaderboards is GameCenterLeaderboardService) leaderboards.signIn();
 }
 
 class NightMarketMatchApp extends StatefulWidget {
@@ -84,12 +97,16 @@ class NightMarketMatchApp extends StatefulWidget {
     required this.sounds,
     required this.purchases,
     this.reminders,
+    this.leaderboards = const NoLeaderboardService(),
     this.loading,
     this.updateCheck,
     this.storeUrl,
   });
 
   final ReminderService? reminders;
+
+  /// 排行榜（iPhone 是 Game Center）。
+  final LeaderboardService leaderboards;
 
   /// 強制更新檢查的結果（true 表示必須更新），null 表示不檢查。
   final Future<bool>? updateCheck;
@@ -180,6 +197,7 @@ class _NightMarketMatchAppState extends State<NightMarketMatchApp> with WidgetsB
             sounds: widget.sounds,
             purchases: widget.purchases,
             reminders: widget.reminders,
+            leaderboards: widget.leaderboards,
           );
           final check = widget.updateCheck;
           final storeUrl = widget.storeUrl;

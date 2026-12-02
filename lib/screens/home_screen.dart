@@ -44,7 +44,7 @@ class HomeScreen extends StatefulWidget {
   /// 每日提醒（設定頁開關、第一次簽到後詢問）。
   final ReminderService? reminders;
 
-  /// 排行榜（之後接 Game Center／Google Play 遊戲服務）。
+  /// 排行榜（iPhone 是 Game Center，Android 之後接 Google Play 遊戲服務）。
   final LeaderboardService leaderboards;
 
   final ProgressStore store;
