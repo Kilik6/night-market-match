@@ -13,13 +13,18 @@ import 'services/purchase_service.dart';
 import 'services/reminder_service.dart';
 import 'services/sound_service.dart';
 import 'services/store_purchase_service.dart';
+import 'services/update_service.dart';
 import 'theme.dart';
+import 'widgets/update_gate.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // 遊戲只有直式版面，手機橫放也不轉（iOS 另外在 Info.plist 只開直式）
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   final store = await ProgressStore.load();
+  // 強制更新檢查：和開場動畫同時跑，進首頁後版本太舊就跳出「請更新」
+  final updates = UpdateService();
+  final updateCheck = updates.needsUpdate();
   final ads = AdMobService();
   final sounds = AudioSoundService(
     muted: store.muted,
@@ -62,6 +67,8 @@ Future<void> main() async {
     purchases: purchases,
     reminders: reminders,
     loading: soundsReady,
+    updateCheck: updateCheck,
+    storeUrl: updates.storeUrl,
   ));
   // 畫面出來後才取得廣告同意（歐洲等地區會跳出 Google 的同意表單）、載入廣告，不擋開場動畫
   ads.init();
@@ -76,9 +83,17 @@ class NightMarketMatchApp extends StatefulWidget {
     required this.purchases,
     this.reminders,
     this.loading,
+    this.updateCheck,
+    this.storeUrl,
   });
 
   final ReminderService? reminders;
+
+  /// 強制更新檢查的結果（true 表示必須更新），null 表示不檢查。
+  final Future<bool>? updateCheck;
+
+  /// 「前往更新」要開的商店頁面。
+  final Uri? storeUrl;
 
   final ProgressStore store;
   final AdService ads;
@@ -147,13 +162,19 @@ class _NightMarketMatchAppState extends State<NightMarketMatchApp> with WidgetsB
       ),
       home: SplashScreen(
         loading: widget.loading,
-        next: (_) => HomeScreen(
-          store: widget.store,
-          ads: widget.ads,
-          sounds: widget.sounds,
-          purchases: widget.purchases,
-          reminders: widget.reminders,
-        ),
+        next: (_) {
+          final home = HomeScreen(
+            store: widget.store,
+            ads: widget.ads,
+            sounds: widget.sounds,
+            purchases: widget.purchases,
+            reminders: widget.reminders,
+          );
+          final check = widget.updateCheck;
+          final storeUrl = widget.storeUrl;
+          if (check == null || storeUrl == null) return home;
+          return UpdateGate(check: check, storeUrl: storeUrl, child: home);
+        },
       ),
     );
   }
