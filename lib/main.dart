@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
 
 import 'screens/home_screen.dart';
@@ -14,6 +15,7 @@ import 'services/reminder_service.dart';
 import 'services/sound_service.dart';
 import 'services/store_purchase_service.dart';
 import 'services/update_service.dart';
+import 'l10n/l10n.dart';
 import 'theme.dart';
 import 'widgets/update_gate.dart';
 
@@ -121,7 +123,7 @@ class _NightMarketMatchAppState extends State<NightMarketMatchApp> with WidgetsB
       _deliveredLater = purchases.deliveredLater.listen((_) {
         _messenger.currentState
           ?..hideCurrentSnackBar()
-          ..showSnackBar(const SnackBar(content: Text('購買完成，商品已經發放囉！')));
+          ..showSnackBar(SnackBar(content: Text(l10n.app01)));
       });
     }
   }
@@ -149,8 +151,17 @@ class _NightMarketMatchAppState extends State<NightMarketMatchApp> with WidgetsB
   Widget build(BuildContext context) {
     return MaterialApp(
       scaffoldMessengerKey: _messenger,
-      title: '夜市翻牌',
+      title: l10n.app02,
       debugShowCheckedModeBanner: false,
+      // 多語系：文字在 lib/l10n/*.arb；語言依手機設定挑選，和 [l10n] 用同一套規則
+      locale: resolveAppLocale(WidgetsBinding.instance.platformDispatcher.locales),
+      supportedLocales: supportedAppLocales,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       theme: ThemeData(
         useMaterial3: true,
         brightness: Brightness.dark,

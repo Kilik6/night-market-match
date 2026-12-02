@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../theme.dart';
+import '../l10n/l10n.dart';
 
 /// 包在首頁外面：[check] 回報版本太舊時，跳出關不掉的「請更新」視窗。
 ///
@@ -70,16 +71,16 @@ class ForceUpdateDialog extends StatelessWidget {
       canPop: false,
       child: AlertDialog(
         backgroundColor: NightColors.paper,
-        title: const Text('夜市有新版本囉！', style: TextStyle(color: NightColors.ink, fontWeight: FontWeight.w800)),
-        content: const Text(
-          '這個版本已經停止支援，請更新到最新版本再繼續玩。\n\n你的遊戲進度都保存在手機裡，更新後不會不見。',
+        title: Text(l10n.update01, style: TextStyle(color: NightColors.ink, fontWeight: FontWeight.w800)),
+        content: Text(
+          l10n.update02,
           style: TextStyle(color: NightColors.ink, height: 1.5),
         ),
         actions: [
           TextButton(
             key: const ValueKey('force_update'),
             onPressed: onUpdate,
-            child: const Text('前往更新', style: TextStyle(color: NightColors.ink, fontWeight: FontWeight.w700)),
+            child: Text(l10n.update03, style: TextStyle(color: NightColors.ink, fontWeight: FontWeight.w700)),
           ),
         ],
       ),

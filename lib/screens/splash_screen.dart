@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../game/night_market_data.dart';
 import '../theme.dart';
 import '../widgets/food_icon.dart';
+import '../l10n/l10n.dart';
 
 /// 開場動畫：夜市開張。遮雨棚降下、燈籠一盞盞亮起、招牌跳出來、小吃一攤攤擺上。
 ///
@@ -321,7 +322,7 @@ class _Signboard extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            '夜市翻牌',
+            l10n.splash01,
             style: TextStyle(
               color: NightColors.paper,
               fontSize: 44,
@@ -334,8 +335,8 @@ class _Signboard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
-            '翻開每一攤的好味道',
+          Text(
+            l10n.splash02,
             style: TextStyle(color: NightColors.mist, fontSize: 14, letterSpacing: 2),
           ),
         ],
@@ -387,13 +388,13 @@ class _LoadingLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dots = '．' * (1 + (tick * 6).floor() % 3);
+    final dots = l10n.splash03 * (1 + (tick * 6).floor() % 3);
     return Opacity(
       opacity: loaded ? 1 : visible,
       child: AnimatedSwitcher(
         duration: const Duration(milliseconds: 250),
         child: Text(
-          loaded ? '開市囉！' : '攤位準備中${dots.padRight(3, '　')}',
+          loaded ? l10n.splash04 : l10n.splash05(dots.padRight(3, '　')),
           key: ValueKey(loaded ? 'open' : 'loading'),
           style: TextStyle(
             color: loaded ? NightColors.glow : NightColors.mist,

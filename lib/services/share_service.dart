@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../theme.dart';
+import '../l10n/l10n.dart';
 
 /// 分享圖上的成績。
 class ScoreCard {
@@ -28,7 +29,7 @@ class ScoreCard {
   final bool isRecord;
 
   /// 跟圖片一起分享的文字。
-  String get message => '我在《夜市翻牌》的$title吃了 $score 分！你能吃多少？';
+  String get message => l10n.share01(title, score);
 }
 
 /// 分享成績。畫面只依賴這個介面，測試時換成假的。
@@ -118,9 +119,9 @@ Future<List<int>> renderScoreCard(ScoreCard card) async {
     Shadow(color: NightColors.glow.withValues(alpha: 0.8), blurRadius: 40),
     Shadow(color: NightColors.lantern.withValues(alpha: 0.6), blurRadius: 80),
   ];
-  text('夜市翻牌', 120, NightColors.glow, 260, letterSpacing: 16, shadows: glow);
+  text(l10n.share02, 120, NightColors.glow, 260, letterSpacing: 16, shadows: glow);
   text(card.title, 56, NightColors.paper, 430, letterSpacing: 8);
-  if (card.isRecord) text('🎉 新紀錄！', 48, NightColors.glow, 530);
+  if (card.isRecord) text(l10n.share03, 48, NightColors.glow, 530);
 
   // 大分數：先用 260 號字量寬度，放不下一行就等比縮小
   final scoreStyle = TextStyle(fontSize: 260, fontWeight: FontWeight.w900, shadows: glow);
@@ -134,14 +135,14 @@ Future<List<int>> renderScoreCard(ScoreCard card) async {
       weight: FontWeight.w900, shadows: glow);
 
   final details = [
-    '吃了 ${card.matches} 組・最高 ${card.bestCombo} 連擊',
-    if (card.allClears > 0) '全部吃光 ${card.allClears} 次',
+    l10n.share04(card.matches, card.bestCombo),
+    if (card.allClears > 0) l10n.share05(card.allClears),
   ];
   for (var i = 0; i < details.length; i++) {
     text(details[i], 48, NightColors.mist, 930 + i * 70.0, weight: FontWeight.w600);
   }
 
-  text('你能吃多少？', 64, NightColors.glow, 1130, letterSpacing: 4);
+  text(l10n.share06, 64, NightColors.glow, 1130, letterSpacing: 4);
   text('Night Market Match', 36, NightColors.mist.withValues(alpha: 0.7), 1240, weight: FontWeight.w600);
 
   final picture = recorder.endRecording();

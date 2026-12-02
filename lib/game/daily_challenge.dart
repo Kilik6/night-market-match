@@ -1,5 +1,6 @@
 import 'endless_game.dart';
 import 'matching_game.dart' show MatchingGame;
+import '../l10n/l10n.dart';
 
 /// 每日挑戰：一天只能玩一次，每個人同一盤牌、同樣 [dailyTurnLimit] 翻，翻完就結束，比的是誰算得準。
 /// 為了公平，不能用裝備加成（算盤只加金幣，照樣有效）、道具和偷看。
@@ -9,17 +10,31 @@ const dailyTurnLimit = 40;
 
 /// 每天輪替的特殊規則。
 enum DailyRule {
-  comboRush('🔥', '連擊加倍日', '連擊上限從 ×5 提高到 ×10'),
-  quickEye('⚡', '快手日', '上菜只翻開 1 秒，眼明手快！'),
-  clearFeast('🎆', '吃光日', '全部吃光的獎勵 ×3'),
-  noBoss('🏖️', '老闆休假日', '老闆休假，沒有提示，全靠自己記'),
-  feverDay('😋', '大胃王日', '連續配對 3 組就進入大胃王時間');
+  comboRush('🔥'),
+  quickEye('⚡'),
+  clearFeast('🎆'),
+  noBoss('🏖️'),
+  feverDay('😋');
 
-  const DailyRule(this.emoji, this.label, this.description);
+  const DailyRule(this.emoji);
 
   final String emoji;
-  final String label;
-  final String description;
+
+  String get label => switch (this) {
+        DailyRule.comboRush => l10n.challenge01,
+        DailyRule.quickEye => l10n.challenge03,
+        DailyRule.clearFeast => l10n.challenge05,
+        DailyRule.noBoss => l10n.challenge07,
+        DailyRule.feverDay => l10n.challenge09,
+      };
+
+  String get description => switch (this) {
+        DailyRule.comboRush => l10n.challenge02,
+        DailyRule.quickEye => l10n.challenge04,
+        DailyRule.clearFeast => l10n.challenge06,
+        DailyRule.noBoss => l10n.challenge08,
+        DailyRule.feverDay => l10n.challenge10,
+      };
 
   String get title => '$emoji $label';
 

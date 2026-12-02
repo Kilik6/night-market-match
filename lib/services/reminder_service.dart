@@ -7,6 +7,7 @@ import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
 import 'progress_store.dart';
+import '../l10n/l10n.dart';
 
 /// 一則排好的提醒。
 class Reminder {
@@ -36,19 +37,19 @@ Reminder planReminder(ProgressStore store, DateTime now) {
   final today = DateTime(now.year, now.month, now.day, reminderHour);
   if (now.isBefore(today)) {
     final pending = [
-      if (store.canClaimMonthCard) '月卡的金幣',
-      if (store.canCheckIn) '簽到獎勵',
-      if (store.wheelFreeAvailable) '免費轉盤',
+      if (store.canClaimMonthCard) l10n.reminder01,
+      if (store.canCheckIn) l10n.reminder02,
+      if (store.wheelFreeAvailable) l10n.reminder03,
     ];
     if (pending.isNotEmpty) {
-      return Reminder(at: today, title: '夜市開張囉！', body: '今天的${pending.join('、')}還沒領，快來領！');
+      return Reminder(at: today, title: l10n.reminder04, body: l10n.reminder05(pending.join('、')));
     }
   }
   final tomorrow = DateTime(now.year, now.month, now.day + 1, reminderHour);
   return Reminder(
     at: tomorrow,
-    title: '夜市開張囉！',
-    body: store.monthCardActive ? '月卡今天的金幣、簽到和免費轉盤都等你來領！' : '今天的簽到和免費轉盤等你來領，順便挑戰每日挑戰！',
+    title: l10n.reminder04,
+    body: store.monthCardActive ? l10n.reminder06 : l10n.reminder07,
   );
 }
 
@@ -74,11 +75,11 @@ class LocalReminderService implements ReminderService {
   /// 白色燈籠剪影（android/app/src/main/res/drawable/ic_notification.xml）。
   /// 狀態列只顯示形狀，用彩色的 App 圖示會變成一塊白色方塊。
   static const _androidIcon = 'ic_notification';
-  static const _details = NotificationDetails(
+  static final _details = NotificationDetails(
     android: AndroidNotificationDetails(
       'daily_reminder',
-      '每日提醒',
-      channelDescription: '每天提醒還沒領的獎勵',
+      l10n.reminder08,
+      channelDescription: l10n.reminder09,
       icon: _androidIcon,
       color: Color(0xFFE8432F), // 通知展開時圖示的燈籠紅
     ),

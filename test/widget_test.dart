@@ -842,7 +842,28 @@ void main() {
       final store = await ProgressStore.load();
       expect(await store.recordMatch(foods[0], 1), isTrue);
       expect(await store.recordMatch(foods[0], 1), isFalse);
-      expect(store.discoveredFoods, {foods[0].name});
+      expect(store.discoveredFoods, {foods[0].id});
+    });
+
+    test('圖鑑：1.0.2 以前存的中文名稱換成代號，收錄進度不會不見', () async {
+      SharedPreferences.setMockInitialValues({
+        'foods': ['雞排', '珍珠奶茶', '飯糰'],
+      });
+      final store = await ProgressStore.load();
+      expect(store.discoveredFoods, {'chicken_cutlet', 'bubble_tea', 'rice_roll'});
+      expect(await store.recordMatch(foodById('chicken_cutlet'), 1), isFalse, reason: '舊存檔收錄過的不算新的');
+      expect(await store.recordMatch(foodById('tea_egg'), 1), isTrue);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getStringList('foods')!.toSet(), {'chicken_cutlet', 'bubble_tea', 'rice_roll', 'tea_egg'},
+          reason: '再存一次就全部換成代號');
+    });
+
+    test('翻譯檔：每種小吃都有名稱和介紹', () {
+      for (final food in foods) {
+        expect(food.name, isNotEmpty, reason: food.id);
+        expect(food.description, isNotEmpty, reason: food.id);
+      }
+      expect(foods.map((f) => f.id).toSet().length, foods.length, reason: '代號不能重複');
     });
 
     test('每日任務：同一天任務固定，換日後進度和領取都重來', () async {

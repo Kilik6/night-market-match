@@ -7,6 +7,7 @@ import '../services/sound_service.dart';
 import '../theme.dart';
 import '../widgets/coin.dart';
 import '../widgets/night_scaffold.dart';
+import '../l10n/l10n.dart';
 
 /// 成就：顯示進度，達成後領獎。
 class AchievementsScreen extends StatefulWidget {
@@ -39,10 +40,10 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
     if (!await _store.claimAchievement(a) || !mounted) return;
     widget.sounds.play(Sfx.coin);
     setState(() {});
-    final reward = a.skinId != null ? '卡背「${skinById(a.skinId!).name}」' : '🪙 ${a.coins}';
+    final reward = a.skinId != null ? l10n.achievementsScreen01(skinById(a.skinId!).name) : '🪙 ${a.coins}';
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: CoinText('獲得 $reward'), duration: const Duration(seconds: 2)));
+      ..showSnackBar(SnackBar(content: CoinText(l10n.achievementsScreen02(reward)), duration: const Duration(seconds: 2)));
   }
 
   @override
@@ -50,7 +51,7 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
     final done = achievements.where(_store.isClaimed).length;
     final list = AchievementsScreen.ordered(_store);
     return NightScaffold(
-      title: '成就 $done / ${achievements.length}',
+      title: l10n.achievementsScreen03(done, achievements.length),
       actions: [Padding(padding: const EdgeInsets.only(right: 16), child: Center(child: CoinBadge(coins: _store.coins)))],
       child: ListView.separated(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -61,7 +62,7 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
           final achieved = _store.isAchieved(a);
           final claimed = _store.isClaimed(a);
           final progress = _store.metricValue(a.metric).clamp(0, a.target);
-          final reward = a.skinId != null ? '卡背「${skinById(a.skinId!).name}」' : '🪙 ${a.coins}';
+          final reward = a.skinId != null ? l10n.achievementsScreen01(skinById(a.skinId!).name) : '🪙 ${a.coins}';
           return Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(color: NightColors.stall, borderRadius: BorderRadius.circular(12)),
@@ -82,7 +83,7 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
                       Text(a.description, style: const TextStyle(color: NightColors.mist, fontSize: 13)),
                       const SizedBox(height: 2),
                       CoinText(
-                        '$progress / ${a.target}・獎勵：$reward',
+                        l10n.achievementsScreen04(progress, a.target, reward),
                         style: const TextStyle(color: NightColors.mist, fontSize: 12),
                       ),
                     ],
@@ -90,13 +91,13 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
                 ),
                 const SizedBox(width: 8),
                 if (claimed)
-                  const Text('已領取', style: TextStyle(color: NightColors.jade, fontWeight: FontWeight.w700))
+                  Text(l10n.achievementsScreen05, style: TextStyle(color: NightColors.jade, fontWeight: FontWeight.w700))
                 else if (achieved)
                   FilledButton(
                     key: ValueKey('claim_${a.id}'),
                     onPressed: () => _claim(a),
                     style: FilledButton.styleFrom(backgroundColor: NightColors.glow, foregroundColor: NightColors.ink),
-                    child: const Text('領取', style: TextStyle(fontWeight: FontWeight.w700)),
+                    child: Text(l10n.achievementsScreen06, style: TextStyle(fontWeight: FontWeight.w700)),
                   ),
               ],
             ),

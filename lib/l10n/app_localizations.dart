@@ -1,0 +1,3187 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_zh.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+      : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+    delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+  ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[Locale('zh')];
+
+  /// 小吃名稱，id 是 night_market_data.dart 的 Food.id
+  ///
+  /// In zh, this message translates to:
+  /// **'{id, select, chicken_cutlet{雞排} bubble_tea{珍珠奶茶} oyster_omelette{蚵仔煎} grilled_squid{烤魷魚} xiaolongbao{小籠包} beef_noodles{牛肉麵} tanghulu{糖葫蘆} grilled_corn{烤玉米} mango_ice{芒果冰} sausage_bun{大腸包小腸} sweet_potato_balls{地瓜球} tea_egg{茶葉蛋} heilun{黑輪} fried_shrimp{炸蝦} soft_serve{霜淇淋} meat_skewer{烤肉串} egg_cake{雞蛋糕} pudding{布丁} papaya_milk{木瓜牛奶} rice_roll{飯糰} other{}}'**
+  String foodName(String id);
+
+  /// 小吃圖鑑介紹
+  ///
+  /// In zh, this message translates to:
+  /// **'{id, select, chicken_cutlet{夜市人氣王，炸得酥脆再撒上胡椒鹽，有些攤位的雞排比臉還大。} bubble_tea{1980 年代誕生於台灣的手搖飲，Q 彈的粉圓現在紅遍全世界。} oyster_omelette{鮮蚵加上地瓜粉漿和雞蛋煎成，淋上甜辣醬是經典吃法。} grilled_squid{刷上醬料在炭火上烤，還沒走到攤位就先聞到香味。} xiaolongbao{薄皮裡包著鮮肉和湯汁，咬開前要小心燙口。} beef_noodles{紅燒或清燉的湯頭配上大塊牛肉，是台灣代表性的麵食。} tanghulu{水果裹上一層薄薄的糖衣，咬下去又脆又酸甜。} grilled_corn{一邊烤一邊刷上特製醬料，帶點焦香是好吃的關鍵。} mango_ice{綿密的冰品鋪上大塊芒果，是台灣夏天最受歡迎的甜點。} sausage_bun{用糯米腸當麵包夾住台式香腸，再加上蒜片和酸菜。} sweet_potato_balls{用剪刀壓一壓就會膨起來，外酥內 Q，一口一顆剛剛好。} tea_egg{用茶葉和滷料慢慢浸煮，蛋白上有漂亮的大理石紋路。} heilun{源自日本關東煮的魚漿製品，沾上甜辣醬，冬天吃特別暖。} fried_shrimp{裹粉炸得金黃酥脆，連蝦殼都能一起吃下去。} soft_serve{綿密的口感在夜市很受歡迎，常見牛奶和抹茶口味。} meat_skewer{肉串烤得滋滋作響，撒上孜然或胡椒粉一起吃。} egg_cake{用各種造型的模具烤成小蛋糕，外皮香、裡面鬆軟。} pudding{滑嫩的雞蛋布丁配上焦糖，有些攤位還會現場烤。} papaya_milk{新鮮木瓜和牛奶打成的飲品，是夜市常見的果汁攤招牌。} rice_roll{糯米包著油條、肉鬆和菜脯，台式飯糰一個就很有飽足感。} other{}}'**
+  String foodDescription(String id);
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'初逛夜市'**
+  String get achievement01;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'通過第 1 攤'**
+  String get achievement02;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'連擊高手'**
+  String get achievement03;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'達成 5 連擊'**
+  String get achievement04;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'零失誤'**
+  String get achievement05;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'一局完全沒翻錯就過關'**
+  String get achievement06;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'火眼金睛'**
+  String get achievement07;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'累積零失誤過關 10 次'**
+  String get achievement08;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'小有名氣'**
+  String get achievement09;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'累積 10 顆星'**
+  String get achievement10;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'愛吃鬼'**
+  String get achievement11;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'圖鑑收集 10 種小吃'**
+  String get achievement12;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'小吃通'**
+  String get achievement13;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'圖鑑收集全部 20 種小吃'**
+  String get achievement14;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'夜市常客'**
+  String get achievement15;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'累積過關 50 次'**
+  String get achievement16;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'全台走透透'**
+  String get achievement17;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'通過全部 18 攤'**
+  String get achievement18;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'夜市之神'**
+  String get achievement19;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'54 顆星全部拿到'**
+  String get achievement20;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'開吃！'**
+  String get achievement21;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'玩完 1 輪夜市大胃王'**
+  String get achievement22;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'吃飽飽'**
+  String get achievement23;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'夜市大胃王單輪 50000 分'**
+  String get achievement24;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'越吃越順'**
+  String get achievement25;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'夜市大胃王單輪 100000 分'**
+  String get achievement26;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'吃不停'**
+  String get achievement27;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'夜市大胃王單輪吃 200 組'**
+  String get achievement28;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'大胃王常客'**
+  String get achievement29;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'累積玩 20 輪夜市大胃王'**
+  String get achievement30;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'夜市饕客'**
+  String get achievement31;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'夜市大胃王單輪 200000 分'**
+  String get achievement32;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'三天不缺席'**
+  String get achievement33;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'每日挑戰連續 3 天'**
+  String get achievement34;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'一週打卡'**
+  String get achievement35;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'每日挑戰連續 7 天'**
+  String get achievement36;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'兩週老主顧'**
+  String get achievement37;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'每日挑戰連續 14 天'**
+  String get achievement38;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'月光常客'**
+  String get achievement39;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'每日挑戰連續 30 天'**
+  String get achievement40;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'配對 30 組小吃'**
+  String get achievement41;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'配對 100 組小吃'**
+  String get achievement42;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'達成 1 次 5 連擊'**
+  String get achievement43;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'使用 2 次道具'**
+  String get achievement44;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'轉 2 次夜市轉盤'**
+  String get achievement45;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'挑戰 1 次每日挑戰'**
+  String get achievement46;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'把桌上全部吃光 3 次'**
+  String get achievement47;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'進入 2 次大胃王時間'**
+  String get achievement48;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'過關 3 次'**
+  String get achievement49;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'拿到 1 次三星'**
+  String get achievement50;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'零失誤過關 1 次'**
+  String get achievement51;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'玩 2 輪夜市大胃王'**
+  String get achievement52;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'夜市大胃王單輪 10000 分'**
+  String get achievement53;
+
+  /// card_skins.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'紅燈籠'**
+  String get skin01;
+
+  /// card_skins.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'夜'**
+  String get skin02;
+
+  /// card_skins.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'招財金'**
+  String get skin03;
+
+  /// card_skins.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'福'**
+  String get skin04;
+
+  /// card_skins.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'夜空藍'**
+  String get skin05;
+
+  /// card_skins.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'摸麻將'**
+  String get skin06;
+
+  /// card_skins.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'發'**
+  String get skin07;
+
+  /// card_skins.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'戳戳樂'**
+  String get skin08;
+
+  /// card_skins.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'撈金魚'**
+  String get skin09;
+
+  /// card_skins.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'射氣球'**
+  String get skin10;
+
+  /// card_skins.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'套圈圈'**
+  String get skin11;
+
+  /// card_skins.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'夜市燈會'**
+  String get skin12;
+
+  /// card_skins.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'開張大吉'**
+  String get skin13;
+
+  /// card_skins.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'開'**
+  String get skin14;
+
+  /// card_skins.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'全台走透透'**
+  String get skin15;
+
+  /// card_skins.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'夜市之神'**
+  String get skin16;
+
+  /// card_skins.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'神'**
+  String get skin17;
+
+  /// card_skins.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'饕客'**
+  String get skin18;
+
+  /// card_skins.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'饕'**
+  String get skin19;
+
+  /// card_skins.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'月光常客'**
+  String get skin20;
+
+  /// card_skins.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'月'**
+  String get skin21;
+
+  /// card_skins.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'小吃王'**
+  String get skin22;
+
+  /// card_skins.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'火眼金睛'**
+  String get skin23;
+
+  /// daily_challenge.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'連擊加倍日'**
+  String get challenge01;
+
+  /// daily_challenge.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'連擊上限從 ×5 提高到 ×10'**
+  String get challenge02;
+
+  /// daily_challenge.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'快手日'**
+  String get challenge03;
+
+  /// daily_challenge.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'上菜只翻開 1 秒，眼明手快！'**
+  String get challenge04;
+
+  /// daily_challenge.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'吃光日'**
+  String get challenge05;
+
+  /// daily_challenge.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'全部吃光的獎勵 ×3'**
+  String get challenge06;
+
+  /// daily_challenge.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'老闆休假日'**
+  String get challenge07;
+
+  /// daily_challenge.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'老闆休假，沒有提示，全靠自己記'**
+  String get challenge08;
+
+  /// daily_challenge.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'大胃王日'**
+  String get challenge09;
+
+  /// daily_challenge.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'連續配對 3 組就進入大胃王時間'**
+  String get challenge10;
+
+  /// gear_advice.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'只差 {pairsLeft} 組就收攤了！'**
+  String gear01(Object pairsLeft);
+
+  /// gear_advice.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'連擊已經衝到上限 ×{comboCap}！'**
+  String gear02(Object comboCap);
+
+  /// gear_advice.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'這一局翻錯了 {mistakes} 次！'**
+  String gear03(Object mistakes);
+
+  /// gear_advice.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'{label}升到 Lv.{next}，'**
+  String gear04(Object label, Object next);
+
+  /// gear_advice.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'每局時間 +{bonusSecondsValue} 秒'**
+  String gear05(Object bonusSecondsValue);
+
+  /// gear_advice.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'連擊上限提高到 ×{comboCapValue}，分數更高'**
+  String gear06(Object comboCapValue);
+
+  /// gear_advice.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'金幣再 +{currentValue}%'**
+  String gear07(Object currentValue);
+
+  /// gear_advice.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'翻牌記憶多 {previewBonusSecondsValue} 秒，更容易記住'**
+  String gear08(Object previewBonusSecondsValue);
+
+  /// gear_advice.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'每局第一次翻錯完全不扣連擊'**
+  String get gear09;
+
+  /// gear_advice.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'翻錯時連擊只少 1 段，不會歸零'**
+  String get gear10;
+
+  /// gear_advice.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'全部吃光的獎勵再 +{currentValue}%'**
+  String gear11(Object currentValue);
+
+  /// gear_advice.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'老闆提示的冷卻再少 1 組，卡住時更快拿到提示'**
+  String get gear12;
+
+  /// gear_advice.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'（🪙 {cost}，現在就升得起）'**
+  String gear13(Object cost);
+
+  /// gear_advice.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'（🪙 {cost}）'**
+  String gear14(Object cost);
+
+  /// items.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'放大鏡'**
+  String get item01;
+
+  /// items.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'自動配對一組牌'**
+  String get item02;
+
+  /// items.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'沙漏'**
+  String get item03;
+
+  /// items.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'時間 +10 秒'**
+  String get item04;
+
+  /// items.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'護身符'**
+  String get item05;
+
+  /// items.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'下一次翻錯不會中斷連擊'**
+  String get item06;
+
+  /// items.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'招財貓'**
+  String get item07;
+
+  /// items.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'這一局金幣 ×1.5'**
+  String get item08;
+
+  /// items.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'老闆的帽子'**
+  String get item09;
+
+  /// items.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'算盤'**
+  String get item10;
+
+  /// items.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'攤車'**
+  String get item11;
+
+  /// items.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'老花眼鏡'**
+  String get item12;
+
+  /// items.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'保溫便當袋'**
+  String get item13;
+
+  /// items.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'大胃王背包'**
+  String get item14;
+
+  /// items.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'老闆的人情'**
+  String get item15;
+
+  /// items.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'（大胃王限定）'**
+  String get item16;
+
+  /// items.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'（走透透限定）'**
+  String get item17;
+
+  /// items.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'每局時間 +{value} 秒'**
+  String item18(Object value);
+
+  /// items.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'過關金幣 +{value}%'**
+  String item19(Object value);
+
+  /// items.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'連擊上限 ×{value}'**
+  String item20(Object value);
+
+  /// items.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'翻牌記憶 +{previewBonusSecondsValue} 秒'**
+  String item21(Object previewBonusSecondsValue);
+
+  /// items.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'翻錯時連擊只少 1 段，每局第一次翻錯不扣'**
+  String get item22;
+
+  /// items.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'翻錯時連擊只少 1 段，不會歸零'**
+  String get item23;
+
+  /// items.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'大胃王全部吃光的獎勵 +{value}%'**
+  String item24(Object value);
+
+  /// items.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'大胃王老闆提示的冷卻少 {bossHintCooldownCutValue} 組'**
+  String item25(Object bossHintCooldownCutValue);
+
+  /// night_market_data.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'南機場夜市'**
+  String get market01;
+
+  /// night_market_data.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'台北'**
+  String get market02;
+
+  /// night_market_data.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'城隍廟夜市'**
+  String get market03;
+
+  /// night_market_data.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'新竹'**
+  String get market04;
+
+  /// night_market_data.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'中壢觀光夜市'**
+  String get market05;
+
+  /// night_market_data.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'桃園'**
+  String get market06;
+
+  /// night_market_data.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'樂華夜市'**
+  String get market07;
+
+  /// night_market_data.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'新北'**
+  String get market08;
+
+  /// night_market_data.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'華西街夜市'**
+  String get market09;
+
+  /// night_market_data.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'大東夜市'**
+  String get market10;
+
+  /// night_market_data.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'台南'**
+  String get market11;
+
+  /// night_market_data.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'文化路夜市'**
+  String get market12;
+
+  /// night_market_data.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'嘉義'**
+  String get market13;
+
+  /// night_market_data.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'東大門夜市'**
+  String get market14;
+
+  /// night_market_data.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'花蓮'**
+  String get market15;
+
+  /// night_market_data.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'一中街'**
+  String get market16;
+
+  /// night_market_data.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'台中'**
+  String get market17;
+
+  /// night_market_data.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'瑞豐夜市'**
+  String get market18;
+
+  /// night_market_data.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'高雄'**
+  String get market19;
+
+  /// night_market_data.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'寧夏夜市'**
+  String get market20;
+
+  /// night_market_data.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'羅東夜市'**
+  String get market21;
+
+  /// night_market_data.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'宜蘭'**
+  String get market22;
+
+  /// night_market_data.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'基隆廟口夜市'**
+  String get market23;
+
+  /// night_market_data.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'基隆'**
+  String get market24;
+
+  /// night_market_data.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'花園夜市'**
+  String get market25;
+
+  /// night_market_data.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'六合夜市'**
+  String get market26;
+
+  /// night_market_data.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'饒河街夜市'**
+  String get market27;
+
+  /// night_market_data.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'逢甲夜市'**
+  String get market28;
+
+  /// night_market_data.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'士林夜市'**
+  String get market29;
+
+  /// main.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'購買完成，商品已經發放囉！'**
+  String get app01;
+
+  /// main.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'夜市翻牌'**
+  String get app02;
+
+  /// achievements_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'卡背「{skinIdValue}」'**
+  String achievementsScreen01(Object skinIdValue);
+
+  /// achievements_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'獲得 {reward}'**
+  String achievementsScreen02(Object reward);
+
+  /// achievements_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'成就 {done} / {achievementsLength}'**
+  String achievementsScreen03(Object done, Object achievementsLength);
+
+  /// achievements_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'{progress} / {target}・獎勵：{reward}'**
+  String achievementsScreen04(Object progress, Object target, Object reward);
+
+  /// achievements_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已領取'**
+  String get achievementsScreen05;
+
+  /// achievements_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'領取'**
+  String get achievementsScreen06;
+
+  /// daily_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'廣告目前無法播放，請稍後再試'**
+  String get daily01;
+
+  /// daily_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'轉到 {emoji} {label} ×1！'**
+  String daily02(Object emoji, Object label);
+
+  /// daily_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'轉到 🪙 {coins}！'**
+  String daily03(Object coins);
+
+  /// daily_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'免費轉一次'**
+  String get daily04;
+
+  /// daily_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'看廣告再轉一次（今天還剩 {adLeft} 次）'**
+  String daily05(Object adLeft);
+
+  /// daily_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'今天的轉盤轉完了，明天再來！'**
+  String get daily06;
+
+  /// daily_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'夜市轉盤'**
+  String get daily07;
+
+  /// daily_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'再領一次簽到獎勵，獲得 🪙 {coins}'**
+  String daily08(Object coins);
+
+  /// daily_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'簽到成功，獲得 🪙 {coins}'**
+  String daily09(Object coins);
+
+  /// daily_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'每天提醒你簽到？'**
+  String get daily10;
+
+  /// daily_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'連續簽到獎勵越來越多。每天晚上 8 點提醒一次，隨時可以在設定裡關掉。'**
+  String get daily11;
+
+  /// daily_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'不用了'**
+  String get daily12;
+
+  /// daily_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'好，提醒我'**
+  String get daily13;
+
+  /// daily_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'月卡今日獎勵，獲得 🪙 {coins}'**
+  String daily14(Object coins);
+
+  /// daily_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'夜市月卡'**
+  String get daily15;
+
+  /// daily_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'每天 🪙 {monthCardDailyCoins}・還剩 {monthCardDaysLeft} 天'**
+  String daily16(Object monthCardDailyCoins, Object monthCardDaysLeft);
+
+  /// daily_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'領取'**
+  String get daily17;
+
+  /// daily_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'今天已領'**
+  String get daily18;
+
+  /// daily_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'獲得 🪙 {coinsValue}'**
+  String daily19(Object coinsValue);
+
+  /// daily_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'寶箱打開了！獲得 🪙 {dailyChestCoinsValue} 和 {emoji} {label}'**
+  String daily20(Object dailyChestCoinsValue, Object emoji, Object label);
+
+  /// daily_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'全部完成寶箱'**
+  String get daily21;
+
+  /// daily_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'明天再來開新的寶箱'**
+  String get daily22;
+
+  /// daily_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'{claimed} / {total} 個任務已領・🪙 {dailyChestCoins} ＋ {emoji} {label}'**
+  String daily23(Object claimed, Object total, Object dailyChestCoins,
+      Object emoji, Object label);
+
+  /// daily_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已開啟'**
+  String get daily24;
+
+  /// daily_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'廣告 ×2'**
+  String get daily25;
+
+  /// daily_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'開啟'**
+  String get daily26;
+
+  /// daily_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'每日任務'**
+  String get daily27;
+
+  /// daily_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'連續簽到'**
+  String get daily28;
+
+  /// daily_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'簽到領 🪙 {checkInRewardsValue}'**
+  String daily29(Object checkInRewardsValue);
+
+  /// daily_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'今天已經簽到了'**
+  String get daily30;
+
+  /// daily_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'看廣告再領一次 🪙 {_storeValue}'**
+  String daily31(Object _storeValue);
+
+  /// daily_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'今日任務'**
+  String get daily32;
+
+  /// daily_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'{progress} / {target}・獎勵 🪙 {coins}'**
+  String daily33(Object progress, Object target, Object coins);
+
+  /// daily_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已領取'**
+  String get daily34;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'夜市大胃王'**
+  String get endless01;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'每日挑戰'**
+  String get endless02;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'老闆會一直上菜，桌子塞滿就收攤！'**
+  String get endless03;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'只有 {dailyTurnLimit} 翻，每一翻都要算準！'**
+  String endless04(Object dailyTurnLimit);
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'開吃！'**
+  String get endless05;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重新開始這一輪？'**
+  String get endless06;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'這一輪的分數和金幣不會保存。'**
+  String get endless07;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'繼續吃'**
+  String get endless08;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重新開始'**
+  String get endless09;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'不吃了嗎？'**
+  String get endless10;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'每日挑戰一天只能玩一次，現在離開就結束今天的挑戰，以目前的 {score} 分記錄。'**
+  String endless11(Object score);
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'離開'**
+  String get endless12;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'廣告目前無法播放，請稍後再試'**
+  String get endless13;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'護身符保住了連擊！'**
+  String get endless14;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'不一樣，連擊中斷'**
+  String get endless15;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'翻錯 {missesPerPenalty} 次，老闆加菜！{_servedNoteValue}'**
+  String endless16(Object missesPerPenalty, Object _servedNoteValue);
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'翻錯了！再錯 {missesUntilPenalty} 次老闆就加菜'**
+  String endless17(Object missesUntilPenalty);
+
+  /// endless_screen.dart（這次翻牌老闆有上菜）
+  ///
+  /// In zh, this message translates to:
+  /// **'翻錯了！再錯 {missesUntilPenalty} 次老闆就加菜・老闆上菜'**
+  String endless17Served(Object missesUntilPenalty);
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'又上了 {pairs} 組菜'**
+  String endless18(Object pairs);
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'老闆偷偷告訴你：這兩張是一對！'**
+  String get endless19;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'大胃王時間 '**
+  String get endless20;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'{foodName}！{fever}{lastCombo} 連擊 +{lastPoints}'**
+  String endless21(
+      Object foodName, Object fever, Object lastCombo, Object lastPoints);
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'・老闆上菜'**
+  String get endless22;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'{head}・收錄圖鑑{served}'**
+  String endless23(Object head, Object served);
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'大胃王時間！接下來 {feverMatches} 組分數 ×{feverMultiplier}'**
+  String endless24(Object feverMatches, Object feverMultiplier);
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'全部吃光 +{bonus}！記住新的牌'**
+  String endless25(Object bonus);
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'全部吃光 +{bonus}！繼續吃'**
+  String endless26(Object bonus);
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'{dailyTurnLimit} 翻用完，今日挑戰結束！'**
+  String endless27(Object dailyTurnLimit);
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'桌子塞滿了，吃不下了！'**
+  String get endless28;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'護身符生效：下一次翻錯不會中斷連擊'**
+  String get endless29;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'招財貓生效：這一輪金幣 ×1.5'**
+  String get endless30;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'{emoji} {label}用完了'**
+  String endless31(Object emoji, Object label);
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'取消'**
+  String get endless32;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'看廣告領 1 個'**
+  String get endless33;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'獲得 1 個{label}'**
+  String endless34(Object label);
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'記住位置！'**
+  String get endless35;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'分享失敗，請稍後再試'**
+  String get endless36;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'今日挑戰結束'**
+  String get endless37;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'新紀錄！吃飽收攤'**
+  String get endless38;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'吃飽收攤'**
+  String get endless39;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'吃了 {matches} 組，最高 {bestCombo} 連擊'**
+  String endless40(Object matches, Object bestCombo);
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'全部吃光 {allClears} 次'**
+  String endless41(Object allClears);
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'總分 {score}'**
+  String endless42(Object score);
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'{title}・🔥 連續挑戰 {dailyStreak} 天'**
+  String endless43(Object title, Object dailyStreak);
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'明天換一盤，再來挑戰！'**
+  String get endless44;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新最高分！（原本 {_bestAtStart}）'**
+  String endless45(Object _bestAtStart);
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'最高分 {endlessBest}'**
+  String endless46(Object endlessBest);
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'獲得 🪙 {coins}'**
+  String endless47(Object coins);
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'🏆 成就達成：{aName}'**
+  String endless48(Object aName);
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'看廣告金幣 ×2'**
+  String get endless49;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'看廣告喝酸梅湯，收掉 {endlessGameValue} 張'**
+  String endless50(Object endlessGameValue);
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'再吃一輪'**
+  String get endless51;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'回到首頁'**
+  String get endless52;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'強化裝備再挑戰'**
+  String get endless53;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'金幣 ×2，獲得 🪙 {value}'**
+  String endless54(Object value);
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'喝了酸梅湯，桌上收掉 {endlessGameValue} 張，繼續吃！'**
+  String endless55(Object endlessGameValue);
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'今日規則：{title}'**
+  String endless56(Object title);
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'{description}・不能用道具'**
+  String endless57(Object description);
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'走透透用'**
+  String get endless58;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已用'**
+  String get endless59;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'偷看'**
+  String get endless60;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'廣告'**
+  String get endless61;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'返回'**
+  String get endless62;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'今天每日挑戰的最高分'**
+  String get endless63;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'最高分'**
+  String get endless64;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'排行榜'**
+  String get endless65;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'🔥 大胃王時間 ×{feverMultiplier}・{combo} 連擊・剩 {feverLeft} 組'**
+  String endless66(Object feverMultiplier, Object combo, Object feverLeft);
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'×{combo} 連擊'**
+  String endless67(Object combo);
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'桌面'**
+  String get endless68;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'剩 {left} 翻'**
+  String endless69(Object left);
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'再翻 {turnsUntilServe} 次上菜'**
+  String endless70(Object turnsUntilServe);
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'{combo} 連擊'**
+  String endless71(Object combo);
+
+  /// food_guide_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'關閉'**
+  String get foodGuide01;
+
+  /// food_guide_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'小吃圖鑑 {foundLength} / {foodsLength}'**
+  String foodGuide02(Object foundLength, Object foodsLength);
+
+  /// food_guide_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未收錄'**
+  String get foodGuide03;
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'翻兩張一樣的小吃就能配對'**
+  String get game01;
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'倒數結束就會蓋牌'**
+  String get game02;
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重新開始這一攤？'**
+  String get game03;
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'這一局的進度不會保存。'**
+  String get game04;
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'繼續玩'**
+  String get game05;
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重新開始'**
+  String get game06;
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'離開這一攤？'**
+  String get game07;
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'離開'**
+  String get game08;
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'廣告目前無法播放，請稍後再試'**
+  String get game09;
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'護身符保住了連擊！'**
+  String get game10;
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'不一樣，連擊中斷'**
+  String get game11;
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'{foodName}！{lastCombo} 連擊 +{lastPoints}'**
+  String game12(Object foodName, Object lastCombo, Object lastPoints);
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'{foodName}，配對成功 +{lastPoints}'**
+  String game13(Object foodName, Object lastPoints);
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'{head}・收錄圖鑑'**
+  String game14(Object head);
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'{combo} 連擊'**
+  String game15(Object combo);
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'時間 +{hourglassSeconds} 秒'**
+  String game16(Object hourglassSeconds);
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'護身符生效：下一次翻錯不會中斷連擊'**
+  String get game17;
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'招財貓生效：這一局金幣 ×1.5'**
+  String get game18;
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'{emoji} {label}用完了'**
+  String game19(Object emoji, Object label);
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'取消'**
+  String get game20;
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'看廣告領 1 個'**
+  String get game21;
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'獲得 1 個{label}'**
+  String game22(Object label);
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'記住位置！'**
+  String get game23;
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'收攤！{levelName}完成'**
+  String game24(Object levelName);
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'剩餘 {timeLeft} 秒，時間獎勵 +{timeBonus}'**
+  String game25(Object timeLeft, Object timeBonus);
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'總分 {score}，獲得 🪙 {earned}'**
+  String game26(Object score, Object earned);
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'新紀錄！總分 {score}（比之前多 {gained} 分），獲得 🪙 {earned}'**
+  String game27(Object score, Object gained, Object earned);
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'總分 {score}，沒有破紀錄（最高 {previousBest} 分），這次沒有金幣'**
+  String game28(Object score, Object previousBest);
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新這一攤的最佳紀錄！'**
+  String get game29;
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'恭喜逛完所有夜市！'**
+  String get game30;
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'🏆 成就達成：{aName}'**
+  String game31(Object aName);
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'看廣告，金幣 ×2'**
+  String get game32;
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'前往下一攤：{_levelIndexValue}'**
+  String game33(Object _levelIndexValue);
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'再玩一次'**
+  String get game34;
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'回到夜市列表'**
+  String get game35;
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'金幣 ×2，獲得 🪙 {coins}'**
+  String game36(Object coins);
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'時間到了'**
+  String get game37;
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'還差 {pairsLeft} 組就收攤了'**
+  String game38(Object pairsLeft);
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'看廣告 +{reviveSeconds} 秒繼續'**
+  String game39(Object reviveSeconds);
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重新開始這一攤'**
+  String get game40;
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'強化裝備再挑戰'**
+  String get game41;
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'多 {reviveSeconds} 秒，加油！'**
+  String game42(Object reviveSeconds);
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已用'**
+  String get game43;
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'偷看'**
+  String get game44;
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'廣告'**
+  String get game45;
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'返回'**
+  String get game46;
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {value} 攤・{city}'**
+  String game47(Object value, Object city);
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'時間'**
+  String get game48;
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'分數'**
+  String get game49;
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'連擊'**
+  String get game50;
+
+  /// home_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'儲值金幣'**
+  String get home01;
+
+  /// home_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'看廣告領金幣'**
+  String get home02;
+
+  /// home_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'最高分 {endlessBest}'**
+  String home03(Object endlessBest);
+
+  /// home_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'無盡挑戰，吃越多分越高'**
+  String get home04;
+
+  /// home_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'今天 {dailyChallengeBest} 分'**
+  String home05(Object dailyChallengeBest);
+
+  /// home_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'夜市走透透'**
+  String get home06;
+
+  /// home_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {value} 攤・{latestName}'**
+  String home07(Object value, Object latestName);
+
+  /// home_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'夜市商店'**
+  String get home08;
+
+  /// home_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'每日任務'**
+  String get home09;
+
+  /// home_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'成就'**
+  String get home10;
+
+  /// home_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'小吃圖鑑'**
+  String get home11;
+
+  /// home_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'玩法說明'**
+  String get home12;
+
+  /// home_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'設定'**
+  String get home13;
+
+  /// home_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'今天的每日挑戰已經玩過了，明天換一盤再來！'**
+  String get home14;
+
+  /// home_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'夜市翻牌'**
+  String get home15;
+
+  /// home_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'逛遍台灣夜市，記住每一攤的小吃'**
+  String get home16;
+
+  /// home_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'珍珠奶茶'**
+  String get home17;
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'玩法說明'**
+  String get howTo01;
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'基本玩法'**
+  String get howTo02;
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'每一局開始時，所有卡牌會先翻開 {previewMemorizeSeconds} 秒讓你記住位置，倒數結束蓋回去後才開始計時。'**
+  String howTo03(Object previewMemorizeSeconds);
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'一次翻開兩張牌，是同一種小吃就配對成功。'**
+  String get howTo04;
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'不一樣的話牌會蓋回去，記住每張牌的位置是過關的關鍵。'**
+  String get howTo05;
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'連續配對成功會累積連擊，每組得分 {points} × 連擊（最高 ×{combo}），翻錯就中斷連擊。'**
+  String howTo06(Object points, Object combo);
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'夜市走透透'**
+  String get howTo07;
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'從南機場夜市逛到士林夜市，共 {levelsLength} 攤，越後面時間越緊。'**
+  String howTo08(Object levelsLength);
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'在時間內把牌全部配完就過關，並解鎖下一攤。'**
+  String get howTo09;
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'剩下的時間每秒再加 {bonusPerSecond} 分。剩下超過一半的時間拿 3 顆星、超過 1/4 拿 2 顆星，其餘 1 顆星。'**
+  String howTo10(Object bonusPerSecond);
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'過關金幣是分數 ÷ 10。重玩同一攤時，要分數破紀錄才有金幣，而且只算比之前多出來的分數。'**
+  String get howTo11;
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'夜市大胃王'**
+  String get howTo12;
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'沒有時間限制，可以慢慢想。桌子有 {capacity} 個位子，開局先上一組菜並翻開讓你記。'**
+  String howTo13(Object capacity);
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'老闆會一直上菜：每翻一次牌，上菜進度就前進一點，新菜是蓋著上桌的；吃得越多，上得越快。'**
+  String get howTo14;
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'每翻錯 {missesPerPenalty} 次，老闆會多加一組菜。要上菜時桌子已經塞滿，就吃不下收攤了，挑戰最高分。'**
+  String howTo15(Object missesPerPenalty);
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'每組得分 {pointsPerMatch} × 連擊。連續配對 {feverAt} 組進入「大胃王時間」，接下來 {feverMatches} 組分數 ×{feverMultiplier}，翻錯就結束。'**
+  String howTo16(Object pointsPerMatch, Object feverAt, Object feverMatches,
+      Object feverMultiplier);
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'把桌上全部吃光有獎勵（第幾次吃光 × {allClearBonus} 分），下一波菜會一次上好幾組並翻開讓你記。'**
+  String howTo17(Object allClearBonus);
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'連續翻錯 {bossHintAfterMisses} 次，老闆會偷偷亮出一組對子；提示過後要再配對 {bossHintCooldownMatches} 組才會再提示。'**
+  String howTo18(Object bossHintAfterMisses, Object bossHintCooldownMatches);
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'桌子塞滿時可以看廣告「喝酸梅湯」，收掉 {endlessGameValue} 張牌繼續吃，每輪一次。'**
+  String howTo19(Object endlessGameValue);
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'金幣是分數 ÷ {scorePerCoin}。'**
+  String howTo20(Object scorePerCoin);
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'道具'**
+  String get howTo21;
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'{emoji} {label}：{description}'**
+  String howTo22(Object emoji, Object label, Object description);
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'每一局每種道具只能用一次。用完了可以在商店買，或在遊戲中看廣告免費領 1 個。沙漏是加時間的，只能在夜市走透透用。'**
+  String get howTo23;
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'裝備'**
+  String get howTo24;
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'在商店用金幣升級，效果永久有效；標示「大胃王限定」或「走透透限定」的只在那個模式有效果。'**
+  String get howTo25;
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'{emoji} {label}{modeTag}：每升一級，每局時間 +{gearEffectsValue} 秒。'**
+  String howTo26(
+      Object emoji, Object label, Object modeTag, Object gearEffectsValue);
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'{emoji} {label}：每升一級，金幣 +{coinMultiplierValue}%。'**
+  String howTo27(Object emoji, Object label, Object coinMultiplierValue);
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'{emoji} {label}：每升一級，連擊上限 +{gearEffectsValue}。'**
+  String howTo28(Object emoji, Object label, Object gearEffectsValue);
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'{emoji} {label}：每升一級，翻牌記憶時間 +{gearEffectsValue} 秒。'**
+  String howTo29(Object emoji, Object label, Object gearEffectsValue);
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'{emoji} {label}：Lv.1 翻錯時連擊只少 1 段、不會歸零；Lv.2 每局第一次翻錯完全不扣。'**
+  String howTo30(Object emoji, Object label);
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'{emoji} {label}（大胃王限定）：每升一級，全部吃光的獎勵 +{clearBonusMultiplierValue}%。'**
+  String howTo31(Object emoji, Object label, Object clearBonusMultiplierValue);
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'{emoji} {label}（大胃王限定）：每升一級，老闆提示的冷卻少 {gearEffectsValue} 組。'**
+  String howTo32(Object emoji, Object label, Object gearEffectsValue);
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'看廣告的獎勵'**
+  String get howTo33;
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'👀 偷看：所有牌翻開 2 秒，每局一次。'**
+  String get howTo34;
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'⏳ 時間到了：看廣告多 {reviveSeconds} 秒繼續，每局一次。'**
+  String howTo35(Object reviveSeconds);
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'🪙 走透透過關：看廣告金幣 ×2。'**
+  String get howTo36;
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'更多獎勵'**
+  String get howTo37;
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'每日任務：每天 {dailyTaskCount} 個任務，走透透、大胃王、每日挑戰和轉盤都有，完成就能領金幣；連續簽到獎勵越來越多。任務和簽到都可以看廣告多領一次。'**
+  String howTo38(Object dailyTaskCount);
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'夜市轉盤：每天免費轉一次，看廣告每天最多再轉 3 次，抽金幣或道具。'**
+  String get howTo39;
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'每日挑戰：一天只能玩一次，大家吃同一盤、都只有 {dailyTurnLimit} 翻，翻完就結束。每天還有一條特殊規則（連擊加倍、快手、吃光獎勵 ×3、老闆休假、大胃王日輪流）。為了公平不能用道具和裝備加成；中途離開以當下分數記錄。連續每天挑戰有成就獎勵，30 天送限定卡背。'**
+  String howTo40(Object dailyTurnLimit);
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'成就：達成條件領金幣，部分成就送限定卡背。'**
+  String get howTo41;
+
+  /// how_to_play_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'小吃圖鑑：配對過的小吃會收錄進圖鑑，看看每一樣小吃的介紹。'**
+  String get howTo42;
+
+  /// level_select_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'選擇夜市'**
+  String get levelSelect01;
+
+  /// level_select_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'先通過「{iValue}」才能解鎖'**
+  String levelSelect02(Object iValue);
+
+  /// level_select_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'{levelValue} 張牌・{seconds} 秒'**
+  String levelSelect03(Object levelValue, Object seconds);
+
+  /// licenses_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'開源授權'**
+  String get licenses01;
+
+  /// licenses_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'夜市翻牌使用了以下開源軟體，感謝這些作者。點選套件可以看授權全文。'**
+  String get licenses02;
+
+  /// licenses_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'{textsLength} 份授權'**
+  String licenses03(Object textsLength);
+
+  /// settings_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'沒有通知權限，請到手機的「設定」允許夜市翻牌傳送通知'**
+  String get settings01;
+
+  /// settings_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重置遊戲進度？'**
+  String get settings02;
+
+  /// settings_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'金幣、解鎖的夜市、星數和買過的卡背都會清除，而且無法復原。音樂和音效設定會保留。'**
+  String get settings03;
+
+  /// settings_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'取消'**
+  String get settings04;
+
+  /// settings_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重置'**
+  String get settings05;
+
+  /// settings_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已重置遊戲進度'**
+  String get settings06;
+
+  /// settings_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'設定'**
+  String get settings07;
+
+  /// settings_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'聲音與震動'**
+  String get settings08;
+
+  /// settings_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'背景音樂'**
+  String get settings09;
+
+  /// settings_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'音效'**
+  String get settings10;
+
+  /// settings_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'震動'**
+  String get settings11;
+
+  /// settings_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'配對成功時震一下'**
+  String get settings12;
+
+  /// settings_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'通知'**
+  String get settings13;
+
+  /// settings_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'每日提醒'**
+  String get settings14;
+
+  /// settings_screen.dart（有開放儲值）
+  ///
+  /// In zh, this message translates to:
+  /// **'晚上 8 點提醒簽到、轉盤和月卡，一天最多一則'**
+  String get settings15;
+
+  /// settings_screen.dart（還沒開放儲值）
+  ///
+  /// In zh, this message translates to:
+  /// **'晚上 8 點提醒簽到和轉盤，一天最多一則'**
+  String get settings15NoShop;
+
+  /// settings_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'購買'**
+  String get settings16;
+
+  /// settings_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'恢復購買'**
+  String get settings17;
+
+  /// settings_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已永久移除廣告'**
+  String get settings18;
+
+  /// settings_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'換手機後拿回「永久移除廣告」'**
+  String get settings19;
+
+  /// settings_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'隱私權'**
+  String get settings20;
+
+  /// settings_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'廣告隱私權設定'**
+  String get settings21;
+
+  /// settings_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重新選擇是否同意個人化廣告'**
+  String get settings22;
+
+  /// settings_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'遊戲資料'**
+  String get settings23;
+
+  /// settings_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'重置遊戲進度'**
+  String get settings24;
+
+  /// settings_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'關於'**
+  String get settings25;
+
+  /// settings_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'版本'**
+  String get settings26;
+
+  /// settings_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'開源授權'**
+  String get settings27;
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'金幣不夠，還差 🪙 {_storeValue}'**
+  String shop01(Object _storeValue);
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'去儲值'**
+  String get shop02;
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'領金幣'**
+  String get shop03;
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'付款處理中，完成後會自動發放'**
+  String get shop04;
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'購買沒有完成，沒有扣款，請稍後再試'**
+  String get shop05;
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'儲值功能即將開放，敬請期待'**
+  String get shop06;
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'付款處理中…'**
+  String get shop07;
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'購買成功，獲得 🪙 {coins}'**
+  String shop08(Object coins);
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'購買成功，獲得 🪙 {monthCardInstantCoins}！每天記得到「每日任務」領 🪙 {monthCardDailyCoins}'**
+  String shop09(Object monthCardInstantCoins, Object monthCardDailyCoins);
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'購買成功！獲得 🪙 {starterPackCoins}、每種道具各 {starterPackItemsEach} 個和限定卡背'**
+  String shop10(Object starterPackCoins, Object starterPackItemsEach);
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'新手禮包'**
+  String get shop11;
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'限購一次'**
+  String get shop12;
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'🪙 {starterPackCoins}・每種道具各 {starterPackItemsEach} 個・限定卡背「{skinName}」'**
+  String shop13(
+      Object starterPackCoins, Object starterPackItemsEach, Object skinName);
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'廣告目前無法播放，請稍後再試'**
+  String get shop14;
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'獲得 🪙 {coins}'**
+  String shop15(Object coins);
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'看廣告領金幣'**
+  String get shop16;
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'每次 🪙 {shopAdCoins}・今天還剩 {left} 次'**
+  String shop17(Object shopAdCoins, Object left);
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'今天的次數用完了，明天再來'**
+  String get shop18;
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'看廣告'**
+  String get shop19;
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'夜市月卡'**
+  String get shop20;
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'最划算'**
+  String get shop21;
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'馬上得到 🪙 {monthCardInstantCoins}，之後 {monthCardDays} 天每天到「每日任務」領 🪙 {monthCardDailyCoins}，共 🪙 {monthCardTotalCoins}'**
+  String shop22(Object monthCardInstantCoins, Object monthCardDays,
+      Object monthCardDailyCoins, Object monthCardTotalCoins);
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'月卡剩 {daysLeft} 天，現在續購會接在後面'**
+  String shop23(Object daysLeft);
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'月卡剩 {daysLeft} 天，剩 {monthCardDays} 天以內才能續購'**
+  String shop24(Object daysLeft, Object monthCardDays);
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已永久移除廣告，謝謝支持！'**
+  String get shop25;
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'恢復購買中…'**
+  String get shop26;
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'完成成就「{skinName}」就能獲得'**
+  String shop27(Object skinName);
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'新手禮包限定卡背，到「儲值」分頁看看'**
+  String get shop28;
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'解鎖「{skinName}」，已經換上了'**
+  String shop29(Object skinName);
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'夜市商店'**
+  String get shop30;
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'道具'**
+  String get shop31;
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'裝備'**
+  String get shop32;
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'卡背'**
+  String get shop33;
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'儲值'**
+  String get shop34;
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'請稍候，不要關閉 App'**
+  String get shop35;
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'{label}（持有 {itemCountValue}）'**
+  String shop36(Object label, Object itemCountValue);
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已達最高等級'**
+  String get shop37;
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'下一級：{effectValue}'**
+  String shop38(Object effectValue);
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'滿級'**
+  String get shop39;
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'使用中'**
+  String get shop40;
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'換上'**
+  String get shop41;
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'🏆 成就獎勵'**
+  String get shop42;
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'🎁 新手禮包'**
+  String get shop43;
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'永久移除廣告'**
+  String get shop44;
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'不再自動跳出插頁廣告。想要偷看、續命、金幣 ×2 時，仍然可以自己選擇看廣告領獎勵。'**
+  String get shop45;
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已購買'**
+  String get shop46;
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'儲值金幣'**
+  String get shop47;
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'購買的金幣和月卡存在這支手機裡，刪除 App 或換手機後不會保留。「永久移除廣告」換手機後可以按下面的「恢復購買」取回。'**
+  String get shop48;
+
+  /// shop_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'恢復購買'**
+  String get shop49;
+
+  /// shop_screen.dart 金幣包的加碼比例
+  ///
+  /// In zh, this message translates to:
+  /// **'多送 {percent}%'**
+  String shopPackBonus(Object percent);
+
+  /// shop_screen.dart 沒有加碼的金幣包
+  ///
+  /// In zh, this message translates to:
+  /// **'基本方案'**
+  String get shopPackBasic;
+
+  /// splash_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'夜市翻牌'**
+  String get splash01;
+
+  /// splash_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'翻開每一攤的好味道'**
+  String get splash02;
+
+  /// splash_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'．'**
+  String get splash03;
+
+  /// splash_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'開市囉！'**
+  String get splash04;
+
+  /// splash_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'攤位準備中{dotsValue}'**
+  String splash05(Object dotsValue);
+
+  /// purchase_service.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'一把零錢'**
+  String get purchase01;
+
+  /// purchase_service.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'小紅包'**
+  String get purchase02;
+
+  /// purchase_service.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'錢袋'**
+  String get purchase03;
+
+  /// purchase_service.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'聚寶盆'**
+  String get purchase04;
+
+  /// purchase_service.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'金元寶箱'**
+  String get purchase05;
+
+  /// purchase_service.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'老闆的錢櫃'**
+  String get purchase06;
+
+  /// reminder_service.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'月卡的金幣'**
+  String get reminder01;
+
+  /// reminder_service.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'簽到獎勵'**
+  String get reminder02;
+
+  /// reminder_service.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'免費轉盤'**
+  String get reminder03;
+
+  /// reminder_service.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'夜市開張囉！'**
+  String get reminder04;
+
+  /// reminder_service.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'今天的{pendingValue}還沒領，快來領！'**
+  String reminder05(Object pendingValue);
+
+  /// reminder_service.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'月卡今天的金幣、簽到和免費轉盤都等你來領！'**
+  String get reminder06;
+
+  /// reminder_service.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'今天的簽到和免費轉盤等你來領，順便挑戰每日挑戰！'**
+  String get reminder07;
+
+  /// reminder_service.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'每日提醒'**
+  String get reminder08;
+
+  /// reminder_service.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'每天提醒還沒領的獎勵'**
+  String get reminder09;
+
+  /// share_service.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'我在《夜市翻牌》的{title}吃了 {score} 分！你能吃多少？'**
+  String share01(Object title, Object score);
+
+  /// share_service.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'夜市翻牌'**
+  String get share02;
+
+  /// share_service.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'🎉 新紀錄！'**
+  String get share03;
+
+  /// share_service.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'吃了 {matches} 組・最高 {bestCombo} 連擊'**
+  String share04(Object matches, Object bestCombo);
+
+  /// share_service.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'全部吃光 {allClears} 次'**
+  String share05(Object allClears);
+
+  /// share_service.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'你能吃多少？'**
+  String get share06;
+
+  /// card_widget.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'蓋著的卡片'**
+  String get card01;
+
+  /// coin.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'金幣'**
+  String get coin01;
+
+  /// game_widgets.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'廣告'**
+  String get widgets01;
+
+  /// game_widgets.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'分享成績'**
+  String get widgets02;
+
+  /// game_widgets.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'記住所有卡牌！'**
+  String get widgets03;
+
+  /// night_scaffold.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'儲值金幣'**
+  String get scaffold01;
+
+  /// restore_dialog.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'恢復購買？'**
+  String get restore01;
+
+  /// restore_dialog.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'會向商店查詢你買過的永久項目，拿回「永久移除廣告」和新手禮包的限定卡背。\n\n金幣、道具和月卡用掉就沒了，換手機或重裝後無法恢復。'**
+  String get restore02;
+
+  /// restore_dialog.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'取消'**
+  String get restore03;
+
+  /// restore_dialog.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'恢復'**
+  String get restore04;
+
+  /// restore_dialog.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'儲值功能即將開放，敬請期待'**
+  String get restore05;
+
+  /// restore_dialog.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'已恢復永久移除廣告和限定卡背（金幣、道具和月卡無法恢復）'**
+  String get restore06;
+
+  /// restore_dialog.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'沒有可以恢復的永久項目（金幣、道具和月卡無法恢復）'**
+  String get restore07;
+
+  /// update_gate.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'夜市有新版本囉！'**
+  String get update01;
+
+  /// update_gate.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'這個版本已經停止支援，請更新到最新版本再繼續玩。\n\n你的遊戲進度都保存在手機裡，更新後不會不見。'**
+  String get update02;
+
+  /// update_gate.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'前往更新'**
+  String get update03;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['zh'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'zh':
+      return AppLocalizationsZh();
+  }
+
+  throw FlutterError(
+      'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+      'an issue with the localizations generation tool. Please file an issue '
+      'on GitHub with a reproducible sample app and the gen-l10n configuration '
+      'that was used.');
+}

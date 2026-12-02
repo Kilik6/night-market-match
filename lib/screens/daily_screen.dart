@@ -15,6 +15,7 @@ import '../widgets/coin.dart';
 import '../widgets/game_widgets.dart';
 import '../widgets/night_scaffold.dart';
 import '../widgets/prize_wheel.dart';
+import '../l10n/l10n.dart';
 
 /// 每日任務、夜市轉盤與連續簽到。有 [ads] 時可以看廣告多轉轉盤、雙倍領簽到和任務獎勵。
 class DailyScreen extends StatefulWidget {
@@ -64,7 +65,7 @@ class _DailyScreenState extends State<DailyScreen> {
     widget.sounds.resumeMusic();
     if (!mounted) return false;
     setState(() => _busy = false);
-    if (!earned) _toast('廣告目前無法播放，請稍後再試');
+    if (!earned) _toast(l10n.daily01);
     return earned;
   }
 
@@ -86,7 +87,7 @@ class _DailyScreenState extends State<DailyScreen> {
     widget.sounds.play(Sfx.coin);
     setState(() => _busy = false);
     final prize = wheelPrizes[index];
-    _toast(prize.item != null ? '轉到 ${prize.item!.emoji} ${prize.item!.label} ×1！' : '轉到 🪙 ${prize.coins}！');
+    _toast(prize.item != null ? l10n.daily02(prize.item!.emoji, prize.item!.label) : l10n.daily03(prize.coins));
   }
 
   /// 夜市轉盤：每天免費一次，看廣告可以再轉幾次。
@@ -104,18 +105,18 @@ class _DailyScreenState extends State<DailyScreen> {
           padding: const EdgeInsets.symmetric(vertical: 12),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         ),
-        child: const Text('免費轉一次', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+        child: Text(l10n.daily04, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
       );
     } else if (widget.ads != null && adLeft > 0) {
       button = AdButton(
         key: const ValueKey('wheel_ad'),
-        label: '看廣告再轉一次（今天還剩 $adLeft 次）',
+        label: l10n.daily05(adLeft),
         onPressed: _busy ? null : () => _spin(byAd: true),
       );
     } else {
-      button = const Padding(
+      button = Padding(
         padding: EdgeInsets.symmetric(vertical: 10),
-        child: Text('今天的轉盤轉完了，明天再來！',
+        child: Text(l10n.daily06,
             key: ValueKey('wheel_done'),
             textAlign: TextAlign.center,
             style: TextStyle(color: NightColors.mist, fontSize: 14)),
@@ -124,7 +125,7 @@ class _DailyScreenState extends State<DailyScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text('夜市轉盤', style: TextStyle(color: NightColors.mist, fontSize: 13, letterSpacing: 1.5)),
+        Text(l10n.daily07, style: TextStyle(color: NightColors.mist, fontSize: 13, letterSpacing: 1.5)),
         const SizedBox(height: 8),
         Center(child: PrizeWheel(key: _wheelKey, size: 220, onStopped: _onWheelStopped)),
         const SizedBox(height: 10),
@@ -140,7 +141,7 @@ class _DailyScreenState extends State<DailyScreen> {
     if (coins == 0 || !mounted) return;
     widget.sounds.play(Sfx.coin);
     setState(() {});
-    _toast('再領一次簽到獎勵，獲得 🪙 $coins');
+    _toast(l10n.daily08(coins));
   }
 
   void _toast(String text) {
@@ -154,7 +155,7 @@ class _DailyScreenState extends State<DailyScreen> {
     if (coins == 0 || !mounted) return;
     widget.sounds.play(Sfx.coin);
     setState(() {});
-    _toast('簽到成功，獲得 🪙 $coins');
+    _toast(l10n.daily09(coins));
     await _askReminder();
   }
 
@@ -168,18 +169,18 @@ class _DailyScreenState extends State<DailyScreen> {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: NightColors.paper,
-        title: const Text('每天提醒你簽到？', style: TextStyle(color: NightColors.ink, fontWeight: FontWeight.w800)),
-        content: const Text('連續簽到獎勵越來越多。每天晚上 8 點提醒一次，隨時可以在設定裡關掉。',
+        title: Text(l10n.daily10, style: TextStyle(color: NightColors.ink, fontWeight: FontWeight.w800)),
+        content: Text(l10n.daily11,
             style: TextStyle(color: NightColors.ink, height: 1.5)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('不用了', style: TextStyle(color: NightColors.ink)),
+            child: Text(l10n.daily12, style: TextStyle(color: NightColors.ink)),
           ),
           TextButton(
             key: const ValueKey('reminder_yes'),
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('好，提醒我', style: TextStyle(color: Color(0xFFA2580A), fontWeight: FontWeight.w700)),
+            child: Text(l10n.daily13, style: TextStyle(color: Color(0xFFA2580A), fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -194,7 +195,7 @@ class _DailyScreenState extends State<DailyScreen> {
     if (coins == 0 || !mounted) return;
     widget.sounds.play(Sfx.coin);
     setState(() {});
-    _toast('月卡今日獎勵，獲得 🪙 $coins');
+    _toast(l10n.daily14(coins));
   }
 
   /// 夜市月卡的每日領取（有月卡才顯示）。
@@ -216,11 +217,11 @@ class _DailyScreenState extends State<DailyScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('夜市月卡',
+                Text(l10n.daily15,
                     style: TextStyle(color: NightColors.glow, fontSize: 16, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 2),
                 CoinText(
-                  '每天 🪙 $monthCardDailyCoins・還剩 ${_store.monthCardDaysLeft} 天',
+                  l10n.daily16(monthCardDailyCoins, _store.monthCardDaysLeft),
                   style: const TextStyle(color: NightColors.mist, fontSize: 13),
                 ),
               ],
@@ -231,10 +232,10 @@ class _DailyScreenState extends State<DailyScreen> {
               key: const ValueKey('claim_month_card'),
               onPressed: _claimMonthCard,
               style: FilledButton.styleFrom(backgroundColor: NightColors.glow, foregroundColor: NightColors.ink),
-              child: const Text('領取', style: TextStyle(fontWeight: FontWeight.w700)),
+              child: Text(l10n.daily17, style: TextStyle(fontWeight: FontWeight.w700)),
             )
           else
-            const Text('今天已領', style: TextStyle(color: NightColors.jade, fontWeight: FontWeight.w700)),
+            Text(l10n.daily18, style: TextStyle(color: NightColors.jade, fontWeight: FontWeight.w700)),
         ],
       ),
     );
@@ -245,7 +246,7 @@ class _DailyScreenState extends State<DailyScreen> {
     if (!await _store.claimDaily(task, doubled: doubled) || !mounted) return;
     widget.sounds.play(Sfx.coin);
     setState(() {});
-    _toast('獲得 🪙 ${task.coins * (doubled ? 2 : 1)}');
+    _toast(l10n.daily19(task.coins * (doubled ? 2 : 1)));
   }
 
   Future<void> _openChest({bool doubled = false}) async {
@@ -253,7 +254,7 @@ class _DailyScreenState extends State<DailyScreen> {
     if (!await _store.openDailyChest(doubled: doubled) || !mounted) return;
     widget.sounds.play(Sfx.win);
     setState(() {});
-    _toast('寶箱打開了！獲得 🪙 ${dailyChestCoins * (doubled ? 2 : 1)} 和 ${ItemType.luckyCat.emoji} ${ItemType.luckyCat.label}');
+    _toast(l10n.daily20(dailyChestCoins * (doubled ? 2 : 1), ItemType.luckyCat.emoji, ItemType.luckyCat.label));
   }
 
   /// 任務全部領完的寶箱：顯示進度，能開時發光。
@@ -279,13 +280,13 @@ class _DailyScreenState extends State<DailyScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('全部完成寶箱',
+                Text(l10n.daily21,
                     style: TextStyle(color: NightColors.paper, fontSize: 16, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
                 CoinText(
                   opened
-                      ? '明天再來開新的寶箱'
-                      : '$claimed / $total 個任務已領・🪙 $dailyChestCoins ＋ ${ItemType.luckyCat.emoji} ${ItemType.luckyCat.label}',
+                      ? l10n.daily22
+                      : l10n.daily23(claimed, total, dailyChestCoins, ItemType.luckyCat.emoji, ItemType.luckyCat.label),
                   key: const ValueKey('daily_chest_text'),
                   style: const TextStyle(color: NightColors.mist, fontSize: 13),
                 ),
@@ -293,7 +294,7 @@ class _DailyScreenState extends State<DailyScreen> {
             ),
           ),
           if (opened)
-            const Text('已開啟', style: TextStyle(color: NightColors.jade, fontWeight: FontWeight.w700))
+            Text(l10n.daily24, style: TextStyle(color: NightColors.jade, fontWeight: FontWeight.w700))
           else if (ready) ...[
             if (widget.ads != null) ...[
               OutlinedButton(
@@ -304,7 +305,7 @@ class _DailyScreenState extends State<DailyScreen> {
                   side: const BorderSide(color: NightColors.glow),
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                 ),
-                child: const Text('廣告 ×2', style: TextStyle(fontWeight: FontWeight.w700)),
+                child: Text(l10n.daily25, style: TextStyle(fontWeight: FontWeight.w700)),
               ),
               const SizedBox(width: 6),
             ],
@@ -312,7 +313,7 @@ class _DailyScreenState extends State<DailyScreen> {
               key: const ValueKey('daily_chest_open'),
               onPressed: _busy ? null : _openChest,
               style: FilledButton.styleFrom(backgroundColor: NightColors.glow, foregroundColor: NightColors.ink),
-              child: const Text('開啟', style: TextStyle(fontWeight: FontWeight.w700)),
+              child: Text(l10n.daily26, style: TextStyle(fontWeight: FontWeight.w700)),
             ),
           ],
         ],
@@ -325,7 +326,7 @@ class _DailyScreenState extends State<DailyScreen> {
     final canCheckIn = _store.canCheckIn;
     final day = _store.nextCheckInDay; // 今天簽到後算第幾天
     return NightScaffold(
-      title: '每日任務',
+      title: l10n.daily27,
       actions: [Padding(padding: const EdgeInsets.only(right: 16), child: Center(child: CoinBadge(coins: _store.coins)))],
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -336,7 +337,7 @@ class _DailyScreenState extends State<DailyScreen> {
           ],
           _wheelSection(),
           const SizedBox(height: 22),
-          const Text('連續簽到', style: TextStyle(color: NightColors.mist, fontSize: 13, letterSpacing: 1.5)),
+          Text(l10n.daily28, style: TextStyle(color: NightColors.mist, fontSize: 13, letterSpacing: 1.5)),
           const SizedBox(height: 8),
           Row(
             children: [
@@ -357,7 +358,7 @@ class _DailyScreenState extends State<DailyScreen> {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
             child: CoinText(
-              canCheckIn ? '簽到領 🪙 ${checkInRewards[day - 1]}' : '今天已經簽到了',
+              canCheckIn ? l10n.daily29(checkInRewards[day - 1]) : l10n.daily30,
               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
             ),
           ),
@@ -365,12 +366,12 @@ class _DailyScreenState extends State<DailyScreen> {
             const SizedBox(height: 8),
             AdButton(
               key: const ValueKey('check_in_double'),
-              label: '看廣告再領一次 🪙 ${checkInRewards[_store.checkInStreak - 1]}',
+              label: l10n.daily31(checkInRewards[_store.checkInStreak - 1]),
               onPressed: _busy ? null : _doubleCheckIn,
             ),
           ],
           const SizedBox(height: 22),
-          const Text('今日任務', style: TextStyle(color: NightColors.mist, fontSize: 13, letterSpacing: 1.5)),
+          Text(l10n.daily32, style: TextStyle(color: NightColors.mist, fontSize: 13, letterSpacing: 1.5)),
           const SizedBox(height: 8),
           for (final task in DailyScreen.orderedTasks(_store)) ...[
             _taskRow(task),
@@ -424,14 +425,14 @@ class _DailyScreenState extends State<DailyScreen> {
                 Text(task.description, style: const TextStyle(color: NightColors.paper, fontSize: 16, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
                 CoinText(
-                  '$progress / ${task.target}・獎勵 🪙 ${task.coins}',
+                  l10n.daily33(progress, task.target, task.coins),
                   style: const TextStyle(color: NightColors.mist, fontSize: 13),
                 ),
               ],
             ),
           ),
           if (claimed)
-            const Text('已領取', style: TextStyle(color: NightColors.jade, fontWeight: FontWeight.w700))
+            Text(l10n.daily34, style: TextStyle(color: NightColors.jade, fontWeight: FontWeight.w700))
           else if (done) ...[
             if (widget.ads != null) ...[
               // 看廣告領雙倍
@@ -443,7 +444,7 @@ class _DailyScreenState extends State<DailyScreen> {
                   side: const BorderSide(color: NightColors.glow),
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                 ),
-                child: const Text('廣告 ×2', style: TextStyle(fontWeight: FontWeight.w700)),
+                child: Text(l10n.daily25, style: TextStyle(fontWeight: FontWeight.w700)),
               ),
               const SizedBox(width: 6),
             ],
@@ -451,7 +452,7 @@ class _DailyScreenState extends State<DailyScreen> {
               key: ValueKey('daily_${task.id}'),
               onPressed: _busy ? null : () => _claim(task),
               style: FilledButton.styleFrom(backgroundColor: NightColors.glow, foregroundColor: NightColors.ink),
-              child: const Text('領取', style: TextStyle(fontWeight: FontWeight.w700)),
+              child: Text(l10n.daily17, style: TextStyle(fontWeight: FontWeight.w700)),
             ),
           ],
         ],

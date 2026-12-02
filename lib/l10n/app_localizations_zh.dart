@@ -1,0 +1,1870 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Chinese (`zh`).
+class AppLocalizationsZh extends AppLocalizations {
+  AppLocalizationsZh([String locale = 'zh']) : super(locale);
+
+  @override
+  String foodName(String id) {
+    String _temp0 = intl.Intl.selectLogic(
+      id,
+      {
+        'chicken_cutlet': '雞排',
+        'bubble_tea': '珍珠奶茶',
+        'oyster_omelette': '蚵仔煎',
+        'grilled_squid': '烤魷魚',
+        'xiaolongbao': '小籠包',
+        'beef_noodles': '牛肉麵',
+        'tanghulu': '糖葫蘆',
+        'grilled_corn': '烤玉米',
+        'mango_ice': '芒果冰',
+        'sausage_bun': '大腸包小腸',
+        'sweet_potato_balls': '地瓜球',
+        'tea_egg': '茶葉蛋',
+        'heilun': '黑輪',
+        'fried_shrimp': '炸蝦',
+        'soft_serve': '霜淇淋',
+        'meat_skewer': '烤肉串',
+        'egg_cake': '雞蛋糕',
+        'pudding': '布丁',
+        'papaya_milk': '木瓜牛奶',
+        'rice_roll': '飯糰',
+        'other': '',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String foodDescription(String id) {
+    String _temp0 = intl.Intl.selectLogic(
+      id,
+      {
+        'chicken_cutlet': '夜市人氣王，炸得酥脆再撒上胡椒鹽，有些攤位的雞排比臉還大。',
+        'bubble_tea': '1980 年代誕生於台灣的手搖飲，Q 彈的粉圓現在紅遍全世界。',
+        'oyster_omelette': '鮮蚵加上地瓜粉漿和雞蛋煎成，淋上甜辣醬是經典吃法。',
+        'grilled_squid': '刷上醬料在炭火上烤，還沒走到攤位就先聞到香味。',
+        'xiaolongbao': '薄皮裡包著鮮肉和湯汁，咬開前要小心燙口。',
+        'beef_noodles': '紅燒或清燉的湯頭配上大塊牛肉，是台灣代表性的麵食。',
+        'tanghulu': '水果裹上一層薄薄的糖衣，咬下去又脆又酸甜。',
+        'grilled_corn': '一邊烤一邊刷上特製醬料，帶點焦香是好吃的關鍵。',
+        'mango_ice': '綿密的冰品鋪上大塊芒果，是台灣夏天最受歡迎的甜點。',
+        'sausage_bun': '用糯米腸當麵包夾住台式香腸，再加上蒜片和酸菜。',
+        'sweet_potato_balls': '用剪刀壓一壓就會膨起來，外酥內 Q，一口一顆剛剛好。',
+        'tea_egg': '用茶葉和滷料慢慢浸煮，蛋白上有漂亮的大理石紋路。',
+        'heilun': '源自日本關東煮的魚漿製品，沾上甜辣醬，冬天吃特別暖。',
+        'fried_shrimp': '裹粉炸得金黃酥脆，連蝦殼都能一起吃下去。',
+        'soft_serve': '綿密的口感在夜市很受歡迎，常見牛奶和抹茶口味。',
+        'meat_skewer': '肉串烤得滋滋作響，撒上孜然或胡椒粉一起吃。',
+        'egg_cake': '用各種造型的模具烤成小蛋糕，外皮香、裡面鬆軟。',
+        'pudding': '滑嫩的雞蛋布丁配上焦糖，有些攤位還會現場烤。',
+        'papaya_milk': '新鮮木瓜和牛奶打成的飲品，是夜市常見的果汁攤招牌。',
+        'rice_roll': '糯米包著油條、肉鬆和菜脯，台式飯糰一個就很有飽足感。',
+        'other': '',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get achievement01 => '初逛夜市';
+
+  @override
+  String get achievement02 => '通過第 1 攤';
+
+  @override
+  String get achievement03 => '連擊高手';
+
+  @override
+  String get achievement04 => '達成 5 連擊';
+
+  @override
+  String get achievement05 => '零失誤';
+
+  @override
+  String get achievement06 => '一局完全沒翻錯就過關';
+
+  @override
+  String get achievement07 => '火眼金睛';
+
+  @override
+  String get achievement08 => '累積零失誤過關 10 次';
+
+  @override
+  String get achievement09 => '小有名氣';
+
+  @override
+  String get achievement10 => '累積 10 顆星';
+
+  @override
+  String get achievement11 => '愛吃鬼';
+
+  @override
+  String get achievement12 => '圖鑑收集 10 種小吃';
+
+  @override
+  String get achievement13 => '小吃通';
+
+  @override
+  String get achievement14 => '圖鑑收集全部 20 種小吃';
+
+  @override
+  String get achievement15 => '夜市常客';
+
+  @override
+  String get achievement16 => '累積過關 50 次';
+
+  @override
+  String get achievement17 => '全台走透透';
+
+  @override
+  String get achievement18 => '通過全部 18 攤';
+
+  @override
+  String get achievement19 => '夜市之神';
+
+  @override
+  String get achievement20 => '54 顆星全部拿到';
+
+  @override
+  String get achievement21 => '開吃！';
+
+  @override
+  String get achievement22 => '玩完 1 輪夜市大胃王';
+
+  @override
+  String get achievement23 => '吃飽飽';
+
+  @override
+  String get achievement24 => '夜市大胃王單輪 50000 分';
+
+  @override
+  String get achievement25 => '越吃越順';
+
+  @override
+  String get achievement26 => '夜市大胃王單輪 100000 分';
+
+  @override
+  String get achievement27 => '吃不停';
+
+  @override
+  String get achievement28 => '夜市大胃王單輪吃 200 組';
+
+  @override
+  String get achievement29 => '大胃王常客';
+
+  @override
+  String get achievement30 => '累積玩 20 輪夜市大胃王';
+
+  @override
+  String get achievement31 => '夜市饕客';
+
+  @override
+  String get achievement32 => '夜市大胃王單輪 200000 分';
+
+  @override
+  String get achievement33 => '三天不缺席';
+
+  @override
+  String get achievement34 => '每日挑戰連續 3 天';
+
+  @override
+  String get achievement35 => '一週打卡';
+
+  @override
+  String get achievement36 => '每日挑戰連續 7 天';
+
+  @override
+  String get achievement37 => '兩週老主顧';
+
+  @override
+  String get achievement38 => '每日挑戰連續 14 天';
+
+  @override
+  String get achievement39 => '月光常客';
+
+  @override
+  String get achievement40 => '每日挑戰連續 30 天';
+
+  @override
+  String get achievement41 => '配對 30 組小吃';
+
+  @override
+  String get achievement42 => '配對 100 組小吃';
+
+  @override
+  String get achievement43 => '達成 1 次 5 連擊';
+
+  @override
+  String get achievement44 => '使用 2 次道具';
+
+  @override
+  String get achievement45 => '轉 2 次夜市轉盤';
+
+  @override
+  String get achievement46 => '挑戰 1 次每日挑戰';
+
+  @override
+  String get achievement47 => '把桌上全部吃光 3 次';
+
+  @override
+  String get achievement48 => '進入 2 次大胃王時間';
+
+  @override
+  String get achievement49 => '過關 3 次';
+
+  @override
+  String get achievement50 => '拿到 1 次三星';
+
+  @override
+  String get achievement51 => '零失誤過關 1 次';
+
+  @override
+  String get achievement52 => '玩 2 輪夜市大胃王';
+
+  @override
+  String get achievement53 => '夜市大胃王單輪 10000 分';
+
+  @override
+  String get skin01 => '紅燈籠';
+
+  @override
+  String get skin02 => '夜';
+
+  @override
+  String get skin03 => '招財金';
+
+  @override
+  String get skin04 => '福';
+
+  @override
+  String get skin05 => '夜空藍';
+
+  @override
+  String get skin06 => '摸麻將';
+
+  @override
+  String get skin07 => '發';
+
+  @override
+  String get skin08 => '戳戳樂';
+
+  @override
+  String get skin09 => '撈金魚';
+
+  @override
+  String get skin10 => '射氣球';
+
+  @override
+  String get skin11 => '套圈圈';
+
+  @override
+  String get skin12 => '夜市燈會';
+
+  @override
+  String get skin13 => '開張大吉';
+
+  @override
+  String get skin14 => '開';
+
+  @override
+  String get skin15 => '全台走透透';
+
+  @override
+  String get skin16 => '夜市之神';
+
+  @override
+  String get skin17 => '神';
+
+  @override
+  String get skin18 => '饕客';
+
+  @override
+  String get skin19 => '饕';
+
+  @override
+  String get skin20 => '月光常客';
+
+  @override
+  String get skin21 => '月';
+
+  @override
+  String get skin22 => '小吃王';
+
+  @override
+  String get skin23 => '火眼金睛';
+
+  @override
+  String get challenge01 => '連擊加倍日';
+
+  @override
+  String get challenge02 => '連擊上限從 ×5 提高到 ×10';
+
+  @override
+  String get challenge03 => '快手日';
+
+  @override
+  String get challenge04 => '上菜只翻開 1 秒，眼明手快！';
+
+  @override
+  String get challenge05 => '吃光日';
+
+  @override
+  String get challenge06 => '全部吃光的獎勵 ×3';
+
+  @override
+  String get challenge07 => '老闆休假日';
+
+  @override
+  String get challenge08 => '老闆休假，沒有提示，全靠自己記';
+
+  @override
+  String get challenge09 => '大胃王日';
+
+  @override
+  String get challenge10 => '連續配對 3 組就進入大胃王時間';
+
+  @override
+  String gear01(Object pairsLeft) {
+    return '只差 $pairsLeft 組就收攤了！';
+  }
+
+  @override
+  String gear02(Object comboCap) {
+    return '連擊已經衝到上限 ×$comboCap！';
+  }
+
+  @override
+  String gear03(Object mistakes) {
+    return '這一局翻錯了 $mistakes 次！';
+  }
+
+  @override
+  String gear04(Object label, Object next) {
+    return '$label升到 Lv.$next，';
+  }
+
+  @override
+  String gear05(Object bonusSecondsValue) {
+    return '每局時間 +$bonusSecondsValue 秒';
+  }
+
+  @override
+  String gear06(Object comboCapValue) {
+    return '連擊上限提高到 ×$comboCapValue，分數更高';
+  }
+
+  @override
+  String gear07(Object currentValue) {
+    return '金幣再 +$currentValue%';
+  }
+
+  @override
+  String gear08(Object previewBonusSecondsValue) {
+    return '翻牌記憶多 $previewBonusSecondsValue 秒，更容易記住';
+  }
+
+  @override
+  String get gear09 => '每局第一次翻錯完全不扣連擊';
+
+  @override
+  String get gear10 => '翻錯時連擊只少 1 段，不會歸零';
+
+  @override
+  String gear11(Object currentValue) {
+    return '全部吃光的獎勵再 +$currentValue%';
+  }
+
+  @override
+  String get gear12 => '老闆提示的冷卻再少 1 組，卡住時更快拿到提示';
+
+  @override
+  String gear13(Object cost) {
+    return '（🪙 $cost，現在就升得起）';
+  }
+
+  @override
+  String gear14(Object cost) {
+    return '（🪙 $cost）';
+  }
+
+  @override
+  String get item01 => '放大鏡';
+
+  @override
+  String get item02 => '自動配對一組牌';
+
+  @override
+  String get item03 => '沙漏';
+
+  @override
+  String get item04 => '時間 +10 秒';
+
+  @override
+  String get item05 => '護身符';
+
+  @override
+  String get item06 => '下一次翻錯不會中斷連擊';
+
+  @override
+  String get item07 => '招財貓';
+
+  @override
+  String get item08 => '這一局金幣 ×1.5';
+
+  @override
+  String get item09 => '老闆的帽子';
+
+  @override
+  String get item10 => '算盤';
+
+  @override
+  String get item11 => '攤車';
+
+  @override
+  String get item12 => '老花眼鏡';
+
+  @override
+  String get item13 => '保溫便當袋';
+
+  @override
+  String get item14 => '大胃王背包';
+
+  @override
+  String get item15 => '老闆的人情';
+
+  @override
+  String get item16 => '（大胃王限定）';
+
+  @override
+  String get item17 => '（走透透限定）';
+
+  @override
+  String item18(Object value) {
+    return '每局時間 +$value 秒';
+  }
+
+  @override
+  String item19(Object value) {
+    return '過關金幣 +$value%';
+  }
+
+  @override
+  String item20(Object value) {
+    return '連擊上限 ×$value';
+  }
+
+  @override
+  String item21(Object previewBonusSecondsValue) {
+    return '翻牌記憶 +$previewBonusSecondsValue 秒';
+  }
+
+  @override
+  String get item22 => '翻錯時連擊只少 1 段，每局第一次翻錯不扣';
+
+  @override
+  String get item23 => '翻錯時連擊只少 1 段，不會歸零';
+
+  @override
+  String item24(Object value) {
+    return '大胃王全部吃光的獎勵 +$value%';
+  }
+
+  @override
+  String item25(Object bossHintCooldownCutValue) {
+    return '大胃王老闆提示的冷卻少 $bossHintCooldownCutValue 組';
+  }
+
+  @override
+  String get market01 => '南機場夜市';
+
+  @override
+  String get market02 => '台北';
+
+  @override
+  String get market03 => '城隍廟夜市';
+
+  @override
+  String get market04 => '新竹';
+
+  @override
+  String get market05 => '中壢觀光夜市';
+
+  @override
+  String get market06 => '桃園';
+
+  @override
+  String get market07 => '樂華夜市';
+
+  @override
+  String get market08 => '新北';
+
+  @override
+  String get market09 => '華西街夜市';
+
+  @override
+  String get market10 => '大東夜市';
+
+  @override
+  String get market11 => '台南';
+
+  @override
+  String get market12 => '文化路夜市';
+
+  @override
+  String get market13 => '嘉義';
+
+  @override
+  String get market14 => '東大門夜市';
+
+  @override
+  String get market15 => '花蓮';
+
+  @override
+  String get market16 => '一中街';
+
+  @override
+  String get market17 => '台中';
+
+  @override
+  String get market18 => '瑞豐夜市';
+
+  @override
+  String get market19 => '高雄';
+
+  @override
+  String get market20 => '寧夏夜市';
+
+  @override
+  String get market21 => '羅東夜市';
+
+  @override
+  String get market22 => '宜蘭';
+
+  @override
+  String get market23 => '基隆廟口夜市';
+
+  @override
+  String get market24 => '基隆';
+
+  @override
+  String get market25 => '花園夜市';
+
+  @override
+  String get market26 => '六合夜市';
+
+  @override
+  String get market27 => '饒河街夜市';
+
+  @override
+  String get market28 => '逢甲夜市';
+
+  @override
+  String get market29 => '士林夜市';
+
+  @override
+  String get app01 => '購買完成，商品已經發放囉！';
+
+  @override
+  String get app02 => '夜市翻牌';
+
+  @override
+  String achievementsScreen01(Object skinIdValue) {
+    return '卡背「$skinIdValue」';
+  }
+
+  @override
+  String achievementsScreen02(Object reward) {
+    return '獲得 $reward';
+  }
+
+  @override
+  String achievementsScreen03(Object done, Object achievementsLength) {
+    return '成就 $done / $achievementsLength';
+  }
+
+  @override
+  String achievementsScreen04(Object progress, Object target, Object reward) {
+    return '$progress / $target・獎勵：$reward';
+  }
+
+  @override
+  String get achievementsScreen05 => '已領取';
+
+  @override
+  String get achievementsScreen06 => '領取';
+
+  @override
+  String get daily01 => '廣告目前無法播放，請稍後再試';
+
+  @override
+  String daily02(Object emoji, Object label) {
+    return '轉到 $emoji $label ×1！';
+  }
+
+  @override
+  String daily03(Object coins) {
+    return '轉到 🪙 $coins！';
+  }
+
+  @override
+  String get daily04 => '免費轉一次';
+
+  @override
+  String daily05(Object adLeft) {
+    return '看廣告再轉一次（今天還剩 $adLeft 次）';
+  }
+
+  @override
+  String get daily06 => '今天的轉盤轉完了，明天再來！';
+
+  @override
+  String get daily07 => '夜市轉盤';
+
+  @override
+  String daily08(Object coins) {
+    return '再領一次簽到獎勵，獲得 🪙 $coins';
+  }
+
+  @override
+  String daily09(Object coins) {
+    return '簽到成功，獲得 🪙 $coins';
+  }
+
+  @override
+  String get daily10 => '每天提醒你簽到？';
+
+  @override
+  String get daily11 => '連續簽到獎勵越來越多。每天晚上 8 點提醒一次，隨時可以在設定裡關掉。';
+
+  @override
+  String get daily12 => '不用了';
+
+  @override
+  String get daily13 => '好，提醒我';
+
+  @override
+  String daily14(Object coins) {
+    return '月卡今日獎勵，獲得 🪙 $coins';
+  }
+
+  @override
+  String get daily15 => '夜市月卡';
+
+  @override
+  String daily16(Object monthCardDailyCoins, Object monthCardDaysLeft) {
+    return '每天 🪙 $monthCardDailyCoins・還剩 $monthCardDaysLeft 天';
+  }
+
+  @override
+  String get daily17 => '領取';
+
+  @override
+  String get daily18 => '今天已領';
+
+  @override
+  String daily19(Object coinsValue) {
+    return '獲得 🪙 $coinsValue';
+  }
+
+  @override
+  String daily20(Object dailyChestCoinsValue, Object emoji, Object label) {
+    return '寶箱打開了！獲得 🪙 $dailyChestCoinsValue 和 $emoji $label';
+  }
+
+  @override
+  String get daily21 => '全部完成寶箱';
+
+  @override
+  String get daily22 => '明天再來開新的寶箱';
+
+  @override
+  String daily23(Object claimed, Object total, Object dailyChestCoins,
+      Object emoji, Object label) {
+    return '$claimed / $total 個任務已領・🪙 $dailyChestCoins ＋ $emoji $label';
+  }
+
+  @override
+  String get daily24 => '已開啟';
+
+  @override
+  String get daily25 => '廣告 ×2';
+
+  @override
+  String get daily26 => '開啟';
+
+  @override
+  String get daily27 => '每日任務';
+
+  @override
+  String get daily28 => '連續簽到';
+
+  @override
+  String daily29(Object checkInRewardsValue) {
+    return '簽到領 🪙 $checkInRewardsValue';
+  }
+
+  @override
+  String get daily30 => '今天已經簽到了';
+
+  @override
+  String daily31(Object _storeValue) {
+    return '看廣告再領一次 🪙 $_storeValue';
+  }
+
+  @override
+  String get daily32 => '今日任務';
+
+  @override
+  String daily33(Object progress, Object target, Object coins) {
+    return '$progress / $target・獎勵 🪙 $coins';
+  }
+
+  @override
+  String get daily34 => '已領取';
+
+  @override
+  String get endless01 => '夜市大胃王';
+
+  @override
+  String get endless02 => '每日挑戰';
+
+  @override
+  String get endless03 => '老闆會一直上菜，桌子塞滿就收攤！';
+
+  @override
+  String endless04(Object dailyTurnLimit) {
+    return '只有 $dailyTurnLimit 翻，每一翻都要算準！';
+  }
+
+  @override
+  String get endless05 => '開吃！';
+
+  @override
+  String get endless06 => '重新開始這一輪？';
+
+  @override
+  String get endless07 => '這一輪的分數和金幣不會保存。';
+
+  @override
+  String get endless08 => '繼續吃';
+
+  @override
+  String get endless09 => '重新開始';
+
+  @override
+  String get endless10 => '不吃了嗎？';
+
+  @override
+  String endless11(Object score) {
+    return '每日挑戰一天只能玩一次，現在離開就結束今天的挑戰，以目前的 $score 分記錄。';
+  }
+
+  @override
+  String get endless12 => '離開';
+
+  @override
+  String get endless13 => '廣告目前無法播放，請稍後再試';
+
+  @override
+  String get endless14 => '護身符保住了連擊！';
+
+  @override
+  String get endless15 => '不一樣，連擊中斷';
+
+  @override
+  String endless16(Object missesPerPenalty, Object _servedNoteValue) {
+    return '翻錯 $missesPerPenalty 次，老闆加菜！$_servedNoteValue';
+  }
+
+  @override
+  String endless17(Object missesUntilPenalty) {
+    return '翻錯了！再錯 $missesUntilPenalty 次老闆就加菜';
+  }
+
+  @override
+  String endless17Served(Object missesUntilPenalty) {
+    return '翻錯了！再錯 $missesUntilPenalty 次老闆就加菜・老闆上菜';
+  }
+
+  @override
+  String endless18(Object pairs) {
+    return '又上了 $pairs 組菜';
+  }
+
+  @override
+  String get endless19 => '老闆偷偷告訴你：這兩張是一對！';
+
+  @override
+  String get endless20 => '大胃王時間 ';
+
+  @override
+  String endless21(
+      Object foodName, Object fever, Object lastCombo, Object lastPoints) {
+    return '$foodName！$fever$lastCombo 連擊 +$lastPoints';
+  }
+
+  @override
+  String get endless22 => '・老闆上菜';
+
+  @override
+  String endless23(Object head, Object served) {
+    return '$head・收錄圖鑑$served';
+  }
+
+  @override
+  String endless24(Object feverMatches, Object feverMultiplier) {
+    return '大胃王時間！接下來 $feverMatches 組分數 ×$feverMultiplier';
+  }
+
+  @override
+  String endless25(Object bonus) {
+    return '全部吃光 +$bonus！記住新的牌';
+  }
+
+  @override
+  String endless26(Object bonus) {
+    return '全部吃光 +$bonus！繼續吃';
+  }
+
+  @override
+  String endless27(Object dailyTurnLimit) {
+    return '$dailyTurnLimit 翻用完，今日挑戰結束！';
+  }
+
+  @override
+  String get endless28 => '桌子塞滿了，吃不下了！';
+
+  @override
+  String get endless29 => '護身符生效：下一次翻錯不會中斷連擊';
+
+  @override
+  String get endless30 => '招財貓生效：這一輪金幣 ×1.5';
+
+  @override
+  String endless31(Object emoji, Object label) {
+    return '$emoji $label用完了';
+  }
+
+  @override
+  String get endless32 => '取消';
+
+  @override
+  String get endless33 => '看廣告領 1 個';
+
+  @override
+  String endless34(Object label) {
+    return '獲得 1 個$label';
+  }
+
+  @override
+  String get endless35 => '記住位置！';
+
+  @override
+  String get endless36 => '分享失敗，請稍後再試';
+
+  @override
+  String get endless37 => '今日挑戰結束';
+
+  @override
+  String get endless38 => '新紀錄！吃飽收攤';
+
+  @override
+  String get endless39 => '吃飽收攤';
+
+  @override
+  String endless40(Object matches, Object bestCombo) {
+    return '吃了 $matches 組，最高 $bestCombo 連擊';
+  }
+
+  @override
+  String endless41(Object allClears) {
+    return '全部吃光 $allClears 次';
+  }
+
+  @override
+  String endless42(Object score) {
+    return '總分 $score';
+  }
+
+  @override
+  String endless43(Object title, Object dailyStreak) {
+    return '$title・🔥 連續挑戰 $dailyStreak 天';
+  }
+
+  @override
+  String get endless44 => '明天換一盤，再來挑戰！';
+
+  @override
+  String endless45(Object _bestAtStart) {
+    return '刷新最高分！（原本 $_bestAtStart）';
+  }
+
+  @override
+  String endless46(Object endlessBest) {
+    return '最高分 $endlessBest';
+  }
+
+  @override
+  String endless47(Object coins) {
+    return '獲得 🪙 $coins';
+  }
+
+  @override
+  String endless48(Object aName) {
+    return '🏆 成就達成：$aName';
+  }
+
+  @override
+  String get endless49 => '看廣告金幣 ×2';
+
+  @override
+  String endless50(Object endlessGameValue) {
+    return '看廣告喝酸梅湯，收掉 $endlessGameValue 張';
+  }
+
+  @override
+  String get endless51 => '再吃一輪';
+
+  @override
+  String get endless52 => '回到首頁';
+
+  @override
+  String get endless53 => '強化裝備再挑戰';
+
+  @override
+  String endless54(Object value) {
+    return '金幣 ×2，獲得 🪙 $value';
+  }
+
+  @override
+  String endless55(Object endlessGameValue) {
+    return '喝了酸梅湯，桌上收掉 $endlessGameValue 張，繼續吃！';
+  }
+
+  @override
+  String endless56(Object title) {
+    return '今日規則：$title';
+  }
+
+  @override
+  String endless57(Object description) {
+    return '$description・不能用道具';
+  }
+
+  @override
+  String get endless58 => '走透透用';
+
+  @override
+  String get endless59 => '已用';
+
+  @override
+  String get endless60 => '偷看';
+
+  @override
+  String get endless61 => '廣告';
+
+  @override
+  String get endless62 => '返回';
+
+  @override
+  String get endless63 => '今天每日挑戰的最高分';
+
+  @override
+  String get endless64 => '最高分';
+
+  @override
+  String get endless65 => '排行榜';
+
+  @override
+  String endless66(Object feverMultiplier, Object combo, Object feverLeft) {
+    return '🔥 大胃王時間 ×$feverMultiplier・$combo 連擊・剩 $feverLeft 組';
+  }
+
+  @override
+  String endless67(Object combo) {
+    return '×$combo 連擊';
+  }
+
+  @override
+  String get endless68 => '桌面';
+
+  @override
+  String endless69(Object left) {
+    return '剩 $left 翻';
+  }
+
+  @override
+  String endless70(Object turnsUntilServe) {
+    return '再翻 $turnsUntilServe 次上菜';
+  }
+
+  @override
+  String endless71(Object combo) {
+    return '$combo 連擊';
+  }
+
+  @override
+  String get foodGuide01 => '關閉';
+
+  @override
+  String foodGuide02(Object foundLength, Object foodsLength) {
+    return '小吃圖鑑 $foundLength / $foodsLength';
+  }
+
+  @override
+  String get foodGuide03 => '尚未收錄';
+
+  @override
+  String get game01 => '翻兩張一樣的小吃就能配對';
+
+  @override
+  String get game02 => '倒數結束就會蓋牌';
+
+  @override
+  String get game03 => '重新開始這一攤？';
+
+  @override
+  String get game04 => '這一局的進度不會保存。';
+
+  @override
+  String get game05 => '繼續玩';
+
+  @override
+  String get game06 => '重新開始';
+
+  @override
+  String get game07 => '離開這一攤？';
+
+  @override
+  String get game08 => '離開';
+
+  @override
+  String get game09 => '廣告目前無法播放，請稍後再試';
+
+  @override
+  String get game10 => '護身符保住了連擊！';
+
+  @override
+  String get game11 => '不一樣，連擊中斷';
+
+  @override
+  String game12(Object foodName, Object lastCombo, Object lastPoints) {
+    return '$foodName！$lastCombo 連擊 +$lastPoints';
+  }
+
+  @override
+  String game13(Object foodName, Object lastPoints) {
+    return '$foodName，配對成功 +$lastPoints';
+  }
+
+  @override
+  String game14(Object head) {
+    return '$head・收錄圖鑑';
+  }
+
+  @override
+  String game15(Object combo) {
+    return '$combo 連擊';
+  }
+
+  @override
+  String game16(Object hourglassSeconds) {
+    return '時間 +$hourglassSeconds 秒';
+  }
+
+  @override
+  String get game17 => '護身符生效：下一次翻錯不會中斷連擊';
+
+  @override
+  String get game18 => '招財貓生效：這一局金幣 ×1.5';
+
+  @override
+  String game19(Object emoji, Object label) {
+    return '$emoji $label用完了';
+  }
+
+  @override
+  String get game20 => '取消';
+
+  @override
+  String get game21 => '看廣告領 1 個';
+
+  @override
+  String game22(Object label) {
+    return '獲得 1 個$label';
+  }
+
+  @override
+  String get game23 => '記住位置！';
+
+  @override
+  String game24(Object levelName) {
+    return '收攤！$levelName完成';
+  }
+
+  @override
+  String game25(Object timeLeft, Object timeBonus) {
+    return '剩餘 $timeLeft 秒，時間獎勵 +$timeBonus';
+  }
+
+  @override
+  String game26(Object score, Object earned) {
+    return '總分 $score，獲得 🪙 $earned';
+  }
+
+  @override
+  String game27(Object score, Object gained, Object earned) {
+    return '新紀錄！總分 $score（比之前多 $gained 分），獲得 🪙 $earned';
+  }
+
+  @override
+  String game28(Object score, Object previousBest) {
+    return '總分 $score，沒有破紀錄（最高 $previousBest 分），這次沒有金幣';
+  }
+
+  @override
+  String get game29 => '刷新這一攤的最佳紀錄！';
+
+  @override
+  String get game30 => '恭喜逛完所有夜市！';
+
+  @override
+  String game31(Object aName) {
+    return '🏆 成就達成：$aName';
+  }
+
+  @override
+  String get game32 => '看廣告，金幣 ×2';
+
+  @override
+  String game33(Object _levelIndexValue) {
+    return '前往下一攤：$_levelIndexValue';
+  }
+
+  @override
+  String get game34 => '再玩一次';
+
+  @override
+  String get game35 => '回到夜市列表';
+
+  @override
+  String game36(Object coins) {
+    return '金幣 ×2，獲得 🪙 $coins';
+  }
+
+  @override
+  String get game37 => '時間到了';
+
+  @override
+  String game38(Object pairsLeft) {
+    return '還差 $pairsLeft 組就收攤了';
+  }
+
+  @override
+  String game39(Object reviveSeconds) {
+    return '看廣告 +$reviveSeconds 秒繼續';
+  }
+
+  @override
+  String get game40 => '重新開始這一攤';
+
+  @override
+  String get game41 => '強化裝備再挑戰';
+
+  @override
+  String game42(Object reviveSeconds) {
+    return '多 $reviveSeconds 秒，加油！';
+  }
+
+  @override
+  String get game43 => '已用';
+
+  @override
+  String get game44 => '偷看';
+
+  @override
+  String get game45 => '廣告';
+
+  @override
+  String get game46 => '返回';
+
+  @override
+  String game47(Object value, Object city) {
+    return '第 $value 攤・$city';
+  }
+
+  @override
+  String get game48 => '時間';
+
+  @override
+  String get game49 => '分數';
+
+  @override
+  String get game50 => '連擊';
+
+  @override
+  String get home01 => '儲值金幣';
+
+  @override
+  String get home02 => '看廣告領金幣';
+
+  @override
+  String home03(Object endlessBest) {
+    return '最高分 $endlessBest';
+  }
+
+  @override
+  String get home04 => '無盡挑戰，吃越多分越高';
+
+  @override
+  String home05(Object dailyChallengeBest) {
+    return '今天 $dailyChallengeBest 分';
+  }
+
+  @override
+  String get home06 => '夜市走透透';
+
+  @override
+  String home07(Object value, Object latestName) {
+    return '第 $value 攤・$latestName';
+  }
+
+  @override
+  String get home08 => '夜市商店';
+
+  @override
+  String get home09 => '每日任務';
+
+  @override
+  String get home10 => '成就';
+
+  @override
+  String get home11 => '小吃圖鑑';
+
+  @override
+  String get home12 => '玩法說明';
+
+  @override
+  String get home13 => '設定';
+
+  @override
+  String get home14 => '今天的每日挑戰已經玩過了，明天換一盤再來！';
+
+  @override
+  String get home15 => '夜市翻牌';
+
+  @override
+  String get home16 => '逛遍台灣夜市，記住每一攤的小吃';
+
+  @override
+  String get home17 => '珍珠奶茶';
+
+  @override
+  String get howTo01 => '玩法說明';
+
+  @override
+  String get howTo02 => '基本玩法';
+
+  @override
+  String howTo03(Object previewMemorizeSeconds) {
+    return '每一局開始時，所有卡牌會先翻開 $previewMemorizeSeconds 秒讓你記住位置，倒數結束蓋回去後才開始計時。';
+  }
+
+  @override
+  String get howTo04 => '一次翻開兩張牌，是同一種小吃就配對成功。';
+
+  @override
+  String get howTo05 => '不一樣的話牌會蓋回去，記住每張牌的位置是過關的關鍵。';
+
+  @override
+  String howTo06(Object points, Object combo) {
+    return '連續配對成功會累積連擊，每組得分 $points × 連擊（最高 ×$combo），翻錯就中斷連擊。';
+  }
+
+  @override
+  String get howTo07 => '夜市走透透';
+
+  @override
+  String howTo08(Object levelsLength) {
+    return '從南機場夜市逛到士林夜市，共 $levelsLength 攤，越後面時間越緊。';
+  }
+
+  @override
+  String get howTo09 => '在時間內把牌全部配完就過關，並解鎖下一攤。';
+
+  @override
+  String howTo10(Object bonusPerSecond) {
+    return '剩下的時間每秒再加 $bonusPerSecond 分。剩下超過一半的時間拿 3 顆星、超過 1/4 拿 2 顆星，其餘 1 顆星。';
+  }
+
+  @override
+  String get howTo11 => '過關金幣是分數 ÷ 10。重玩同一攤時，要分數破紀錄才有金幣，而且只算比之前多出來的分數。';
+
+  @override
+  String get howTo12 => '夜市大胃王';
+
+  @override
+  String howTo13(Object capacity) {
+    return '沒有時間限制，可以慢慢想。桌子有 $capacity 個位子，開局先上一組菜並翻開讓你記。';
+  }
+
+  @override
+  String get howTo14 => '老闆會一直上菜：每翻一次牌，上菜進度就前進一點，新菜是蓋著上桌的；吃得越多，上得越快。';
+
+  @override
+  String howTo15(Object missesPerPenalty) {
+    return '每翻錯 $missesPerPenalty 次，老闆會多加一組菜。要上菜時桌子已經塞滿，就吃不下收攤了，挑戰最高分。';
+  }
+
+  @override
+  String howTo16(Object pointsPerMatch, Object feverAt, Object feverMatches,
+      Object feverMultiplier) {
+    return '每組得分 $pointsPerMatch × 連擊。連續配對 $feverAt 組進入「大胃王時間」，接下來 $feverMatches 組分數 ×$feverMultiplier，翻錯就結束。';
+  }
+
+  @override
+  String howTo17(Object allClearBonus) {
+    return '把桌上全部吃光有獎勵（第幾次吃光 × $allClearBonus 分），下一波菜會一次上好幾組並翻開讓你記。';
+  }
+
+  @override
+  String howTo18(Object bossHintAfterMisses, Object bossHintCooldownMatches) {
+    return '連續翻錯 $bossHintAfterMisses 次，老闆會偷偷亮出一組對子；提示過後要再配對 $bossHintCooldownMatches 組才會再提示。';
+  }
+
+  @override
+  String howTo19(Object endlessGameValue) {
+    return '桌子塞滿時可以看廣告「喝酸梅湯」，收掉 $endlessGameValue 張牌繼續吃，每輪一次。';
+  }
+
+  @override
+  String howTo20(Object scorePerCoin) {
+    return '金幣是分數 ÷ $scorePerCoin。';
+  }
+
+  @override
+  String get howTo21 => '道具';
+
+  @override
+  String howTo22(Object emoji, Object label, Object description) {
+    return '$emoji $label：$description';
+  }
+
+  @override
+  String get howTo23 =>
+      '每一局每種道具只能用一次。用完了可以在商店買，或在遊戲中看廣告免費領 1 個。沙漏是加時間的，只能在夜市走透透用。';
+
+  @override
+  String get howTo24 => '裝備';
+
+  @override
+  String get howTo25 => '在商店用金幣升級，效果永久有效；標示「大胃王限定」或「走透透限定」的只在那個模式有效果。';
+
+  @override
+  String howTo26(
+      Object emoji, Object label, Object modeTag, Object gearEffectsValue) {
+    return '$emoji $label$modeTag：每升一級，每局時間 +$gearEffectsValue 秒。';
+  }
+
+  @override
+  String howTo27(Object emoji, Object label, Object coinMultiplierValue) {
+    return '$emoji $label：每升一級，金幣 +$coinMultiplierValue%。';
+  }
+
+  @override
+  String howTo28(Object emoji, Object label, Object gearEffectsValue) {
+    return '$emoji $label：每升一級，連擊上限 +$gearEffectsValue。';
+  }
+
+  @override
+  String howTo29(Object emoji, Object label, Object gearEffectsValue) {
+    return '$emoji $label：每升一級，翻牌記憶時間 +$gearEffectsValue 秒。';
+  }
+
+  @override
+  String howTo30(Object emoji, Object label) {
+    return '$emoji $label：Lv.1 翻錯時連擊只少 1 段、不會歸零；Lv.2 每局第一次翻錯完全不扣。';
+  }
+
+  @override
+  String howTo31(Object emoji, Object label, Object clearBonusMultiplierValue) {
+    return '$emoji $label（大胃王限定）：每升一級，全部吃光的獎勵 +$clearBonusMultiplierValue%。';
+  }
+
+  @override
+  String howTo32(Object emoji, Object label, Object gearEffectsValue) {
+    return '$emoji $label（大胃王限定）：每升一級，老闆提示的冷卻少 $gearEffectsValue 組。';
+  }
+
+  @override
+  String get howTo33 => '看廣告的獎勵';
+
+  @override
+  String get howTo34 => '👀 偷看：所有牌翻開 2 秒，每局一次。';
+
+  @override
+  String howTo35(Object reviveSeconds) {
+    return '⏳ 時間到了：看廣告多 $reviveSeconds 秒繼續，每局一次。';
+  }
+
+  @override
+  String get howTo36 => '🪙 走透透過關：看廣告金幣 ×2。';
+
+  @override
+  String get howTo37 => '更多獎勵';
+
+  @override
+  String howTo38(Object dailyTaskCount) {
+    return '每日任務：每天 $dailyTaskCount 個任務，走透透、大胃王、每日挑戰和轉盤都有，完成就能領金幣；連續簽到獎勵越來越多。任務和簽到都可以看廣告多領一次。';
+  }
+
+  @override
+  String get howTo39 => '夜市轉盤：每天免費轉一次，看廣告每天最多再轉 3 次，抽金幣或道具。';
+
+  @override
+  String howTo40(Object dailyTurnLimit) {
+    return '每日挑戰：一天只能玩一次，大家吃同一盤、都只有 $dailyTurnLimit 翻，翻完就結束。每天還有一條特殊規則（連擊加倍、快手、吃光獎勵 ×3、老闆休假、大胃王日輪流）。為了公平不能用道具和裝備加成；中途離開以當下分數記錄。連續每天挑戰有成就獎勵，30 天送限定卡背。';
+  }
+
+  @override
+  String get howTo41 => '成就：達成條件領金幣，部分成就送限定卡背。';
+
+  @override
+  String get howTo42 => '小吃圖鑑：配對過的小吃會收錄進圖鑑，看看每一樣小吃的介紹。';
+
+  @override
+  String get levelSelect01 => '選擇夜市';
+
+  @override
+  String levelSelect02(Object iValue) {
+    return '先通過「$iValue」才能解鎖';
+  }
+
+  @override
+  String levelSelect03(Object levelValue, Object seconds) {
+    return '$levelValue 張牌・$seconds 秒';
+  }
+
+  @override
+  String get licenses01 => '開源授權';
+
+  @override
+  String get licenses02 => '夜市翻牌使用了以下開源軟體，感謝這些作者。點選套件可以看授權全文。';
+
+  @override
+  String licenses03(Object textsLength) {
+    return '$textsLength 份授權';
+  }
+
+  @override
+  String get settings01 => '沒有通知權限，請到手機的「設定」允許夜市翻牌傳送通知';
+
+  @override
+  String get settings02 => '重置遊戲進度？';
+
+  @override
+  String get settings03 => '金幣、解鎖的夜市、星數和買過的卡背都會清除，而且無法復原。音樂和音效設定會保留。';
+
+  @override
+  String get settings04 => '取消';
+
+  @override
+  String get settings05 => '重置';
+
+  @override
+  String get settings06 => '已重置遊戲進度';
+
+  @override
+  String get settings07 => '設定';
+
+  @override
+  String get settings08 => '聲音與震動';
+
+  @override
+  String get settings09 => '背景音樂';
+
+  @override
+  String get settings10 => '音效';
+
+  @override
+  String get settings11 => '震動';
+
+  @override
+  String get settings12 => '配對成功時震一下';
+
+  @override
+  String get settings13 => '通知';
+
+  @override
+  String get settings14 => '每日提醒';
+
+  @override
+  String get settings15 => '晚上 8 點提醒簽到、轉盤和月卡，一天最多一則';
+
+  @override
+  String get settings15NoShop => '晚上 8 點提醒簽到和轉盤，一天最多一則';
+
+  @override
+  String get settings16 => '購買';
+
+  @override
+  String get settings17 => '恢復購買';
+
+  @override
+  String get settings18 => '已永久移除廣告';
+
+  @override
+  String get settings19 => '換手機後拿回「永久移除廣告」';
+
+  @override
+  String get settings20 => '隱私權';
+
+  @override
+  String get settings21 => '廣告隱私權設定';
+
+  @override
+  String get settings22 => '重新選擇是否同意個人化廣告';
+
+  @override
+  String get settings23 => '遊戲資料';
+
+  @override
+  String get settings24 => '重置遊戲進度';
+
+  @override
+  String get settings25 => '關於';
+
+  @override
+  String get settings26 => '版本';
+
+  @override
+  String get settings27 => '開源授權';
+
+  @override
+  String shop01(Object _storeValue) {
+    return '金幣不夠，還差 🪙 $_storeValue';
+  }
+
+  @override
+  String get shop02 => '去儲值';
+
+  @override
+  String get shop03 => '領金幣';
+
+  @override
+  String get shop04 => '付款處理中，完成後會自動發放';
+
+  @override
+  String get shop05 => '購買沒有完成，沒有扣款，請稍後再試';
+
+  @override
+  String get shop06 => '儲值功能即將開放，敬請期待';
+
+  @override
+  String get shop07 => '付款處理中…';
+
+  @override
+  String shop08(Object coins) {
+    return '購買成功，獲得 🪙 $coins';
+  }
+
+  @override
+  String shop09(Object monthCardInstantCoins, Object monthCardDailyCoins) {
+    return '購買成功，獲得 🪙 $monthCardInstantCoins！每天記得到「每日任務」領 🪙 $monthCardDailyCoins';
+  }
+
+  @override
+  String shop10(Object starterPackCoins, Object starterPackItemsEach) {
+    return '購買成功！獲得 🪙 $starterPackCoins、每種道具各 $starterPackItemsEach 個和限定卡背';
+  }
+
+  @override
+  String get shop11 => '新手禮包';
+
+  @override
+  String get shop12 => '限購一次';
+
+  @override
+  String shop13(
+      Object starterPackCoins, Object starterPackItemsEach, Object skinName) {
+    return '🪙 $starterPackCoins・每種道具各 $starterPackItemsEach 個・限定卡背「$skinName」';
+  }
+
+  @override
+  String get shop14 => '廣告目前無法播放，請稍後再試';
+
+  @override
+  String shop15(Object coins) {
+    return '獲得 🪙 $coins';
+  }
+
+  @override
+  String get shop16 => '看廣告領金幣';
+
+  @override
+  String shop17(Object shopAdCoins, Object left) {
+    return '每次 🪙 $shopAdCoins・今天還剩 $left 次';
+  }
+
+  @override
+  String get shop18 => '今天的次數用完了，明天再來';
+
+  @override
+  String get shop19 => '看廣告';
+
+  @override
+  String get shop20 => '夜市月卡';
+
+  @override
+  String get shop21 => '最划算';
+
+  @override
+  String shop22(Object monthCardInstantCoins, Object monthCardDays,
+      Object monthCardDailyCoins, Object monthCardTotalCoins) {
+    return '馬上得到 🪙 $monthCardInstantCoins，之後 $monthCardDays 天每天到「每日任務」領 🪙 $monthCardDailyCoins，共 🪙 $monthCardTotalCoins';
+  }
+
+  @override
+  String shop23(Object daysLeft) {
+    return '月卡剩 $daysLeft 天，現在續購會接在後面';
+  }
+
+  @override
+  String shop24(Object daysLeft, Object monthCardDays) {
+    return '月卡剩 $daysLeft 天，剩 $monthCardDays 天以內才能續購';
+  }
+
+  @override
+  String get shop25 => '已永久移除廣告，謝謝支持！';
+
+  @override
+  String get shop26 => '恢復購買中…';
+
+  @override
+  String shop27(Object skinName) {
+    return '完成成就「$skinName」就能獲得';
+  }
+
+  @override
+  String get shop28 => '新手禮包限定卡背，到「儲值」分頁看看';
+
+  @override
+  String shop29(Object skinName) {
+    return '解鎖「$skinName」，已經換上了';
+  }
+
+  @override
+  String get shop30 => '夜市商店';
+
+  @override
+  String get shop31 => '道具';
+
+  @override
+  String get shop32 => '裝備';
+
+  @override
+  String get shop33 => '卡背';
+
+  @override
+  String get shop34 => '儲值';
+
+  @override
+  String get shop35 => '請稍候，不要關閉 App';
+
+  @override
+  String shop36(Object label, Object itemCountValue) {
+    return '$label（持有 $itemCountValue）';
+  }
+
+  @override
+  String get shop37 => '已達最高等級';
+
+  @override
+  String shop38(Object effectValue) {
+    return '下一級：$effectValue';
+  }
+
+  @override
+  String get shop39 => '滿級';
+
+  @override
+  String get shop40 => '使用中';
+
+  @override
+  String get shop41 => '換上';
+
+  @override
+  String get shop42 => '🏆 成就獎勵';
+
+  @override
+  String get shop43 => '🎁 新手禮包';
+
+  @override
+  String get shop44 => '永久移除廣告';
+
+  @override
+  String get shop45 => '不再自動跳出插頁廣告。想要偷看、續命、金幣 ×2 時，仍然可以自己選擇看廣告領獎勵。';
+
+  @override
+  String get shop46 => '已購買';
+
+  @override
+  String get shop47 => '儲值金幣';
+
+  @override
+  String get shop48 =>
+      '購買的金幣和月卡存在這支手機裡，刪除 App 或換手機後不會保留。「永久移除廣告」換手機後可以按下面的「恢復購買」取回。';
+
+  @override
+  String get shop49 => '恢復購買';
+
+  @override
+  String shopPackBonus(Object percent) {
+    return '多送 $percent%';
+  }
+
+  @override
+  String get shopPackBasic => '基本方案';
+
+  @override
+  String get splash01 => '夜市翻牌';
+
+  @override
+  String get splash02 => '翻開每一攤的好味道';
+
+  @override
+  String get splash03 => '．';
+
+  @override
+  String get splash04 => '開市囉！';
+
+  @override
+  String splash05(Object dotsValue) {
+    return '攤位準備中$dotsValue';
+  }
+
+  @override
+  String get purchase01 => '一把零錢';
+
+  @override
+  String get purchase02 => '小紅包';
+
+  @override
+  String get purchase03 => '錢袋';
+
+  @override
+  String get purchase04 => '聚寶盆';
+
+  @override
+  String get purchase05 => '金元寶箱';
+
+  @override
+  String get purchase06 => '老闆的錢櫃';
+
+  @override
+  String get reminder01 => '月卡的金幣';
+
+  @override
+  String get reminder02 => '簽到獎勵';
+
+  @override
+  String get reminder03 => '免費轉盤';
+
+  @override
+  String get reminder04 => '夜市開張囉！';
+
+  @override
+  String reminder05(Object pendingValue) {
+    return '今天的$pendingValue還沒領，快來領！';
+  }
+
+  @override
+  String get reminder06 => '月卡今天的金幣、簽到和免費轉盤都等你來領！';
+
+  @override
+  String get reminder07 => '今天的簽到和免費轉盤等你來領，順便挑戰每日挑戰！';
+
+  @override
+  String get reminder08 => '每日提醒';
+
+  @override
+  String get reminder09 => '每天提醒還沒領的獎勵';
+
+  @override
+  String share01(Object title, Object score) {
+    return '我在《夜市翻牌》的$title吃了 $score 分！你能吃多少？';
+  }
+
+  @override
+  String get share02 => '夜市翻牌';
+
+  @override
+  String get share03 => '🎉 新紀錄！';
+
+  @override
+  String share04(Object matches, Object bestCombo) {
+    return '吃了 $matches 組・最高 $bestCombo 連擊';
+  }
+
+  @override
+  String share05(Object allClears) {
+    return '全部吃光 $allClears 次';
+  }
+
+  @override
+  String get share06 => '你能吃多少？';
+
+  @override
+  String get card01 => '蓋著的卡片';
+
+  @override
+  String get coin01 => '金幣';
+
+  @override
+  String get widgets01 => '廣告';
+
+  @override
+  String get widgets02 => '分享成績';
+
+  @override
+  String get widgets03 => '記住所有卡牌！';
+
+  @override
+  String get scaffold01 => '儲值金幣';
+
+  @override
+  String get restore01 => '恢復購買？';
+
+  @override
+  String get restore02 =>
+      '會向商店查詢你買過的永久項目，拿回「永久移除廣告」和新手禮包的限定卡背。\n\n金幣、道具和月卡用掉就沒了，換手機或重裝後無法恢復。';
+
+  @override
+  String get restore03 => '取消';
+
+  @override
+  String get restore04 => '恢復';
+
+  @override
+  String get restore05 => '儲值功能即將開放，敬請期待';
+
+  @override
+  String get restore06 => '已恢復永久移除廣告和限定卡背（金幣、道具和月卡無法恢復）';
+
+  @override
+  String get restore07 => '沒有可以恢復的永久項目（金幣、道具和月卡無法恢復）';
+
+  @override
+  String get update01 => '夜市有新版本囉！';
+
+  @override
+  String get update02 => '這個版本已經停止支援，請更新到最新版本再繼續玩。\n\n你的遊戲進度都保存在手機裡，更新後不會不見。';
+
+  @override
+  String get update03 => '前往更新';
+}

@@ -10,6 +10,7 @@ import '../theme.dart';
 import '../widgets/night_scaffold.dart';
 import '../widgets/restore_dialog.dart';
 import 'licenses_screen.dart';
+import '../l10n/l10n.dart';
 
 /// 設定：背景音樂、音效（開關和音量）、震動、每日提醒、恢復購買、廣告隱私權（需要的地區）、重置進度、版本、開源授權。
 class SettingsScreen extends StatefulWidget {
@@ -140,7 +141,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (!allowed) {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
-          ..showSnackBar(const SnackBar(content: Text('沒有通知權限，請到手機的「設定」允許夜市翻牌傳送通知')));
+          ..showSnackBar(SnackBar(content: Text(l10n.settings01)));
         return;
       }
       await _store.setReminderOn(true);
@@ -168,20 +169,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: NightColors.paper,
-        title: const Text('重置遊戲進度？', style: TextStyle(color: NightColors.ink, fontWeight: FontWeight.w800)),
-        content: const Text(
-          '金幣、解鎖的夜市、星數和買過的卡背都會清除，而且無法復原。音樂和音效設定會保留。',
+        title: Text(l10n.settings02, style: TextStyle(color: NightColors.ink, fontWeight: FontWeight.w800)),
+        content: Text(
+          l10n.settings03,
           style: TextStyle(color: NightColors.ink, height: 1.5),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('取消', style: TextStyle(color: NightColors.ink)),
+            child: Text(l10n.settings04, style: TextStyle(color: NightColors.ink)),
           ),
           TextButton(
             key: const ValueKey('confirm_reset'),
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('重置', style: TextStyle(color: Color(0xFFC0392B), fontWeight: FontWeight.w700)),
+            child: Text(l10n.settings05, style: TextStyle(color: Color(0xFFC0392B), fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -189,7 +190,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (ok != true) return;
     await _store.resetProgress();
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('已重置遊戲進度')));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.settings06)));
     setState(() {});
   }
 
@@ -209,16 +210,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
     const labelStyle = TextStyle(color: NightColors.paper, fontSize: 16);
 
     return NightScaffold(
-      title: '設定',
+      title: l10n.settings07,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         children: [
-          section('聲音與震動'),
+          section(l10n.settings08),
           group([
             SwitchListTile(
               key: const ValueKey('music_switch'),
               secondary: const Icon(Icons.music_note_rounded, color: NightColors.glow),
-              title: const Text('背景音樂', style: labelStyle),
+              title: Text(l10n.settings09, style: labelStyle),
               value: _sounds.musicOn,
               activeThumbColor: NightColors.glow,
               onChanged: _setMusic,
@@ -233,7 +234,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             SwitchListTile(
               key: const ValueKey('sfx_switch'),
               secondary: const Icon(Icons.volume_up_rounded, color: NightColors.glow),
-              title: const Text('音效', style: labelStyle),
+              title: Text(l10n.settings10, style: labelStyle),
               value: !_sounds.muted,
               activeThumbColor: NightColors.glow,
               onChanged: _setSfx,
@@ -248,21 +249,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
             SwitchListTile(
               key: const ValueKey('haptics_switch'),
               secondary: const Icon(Icons.vibration_rounded, color: NightColors.glow),
-              title: const Text('震動', style: labelStyle),
-              subtitle: const Text('配對成功時震一下', style: TextStyle(color: NightColors.mist, fontSize: 13)),
+              title: Text(l10n.settings11, style: labelStyle),
+              subtitle: Text(l10n.settings12, style: TextStyle(color: NightColors.mist, fontSize: 13)),
               value: _store.hapticsOn,
               activeThumbColor: NightColors.glow,
               onChanged: _setHaptics,
             ),
           ]),
           if (widget.reminders != null) ...[
-            section('通知'),
+            section(l10n.settings13),
             group([
               SwitchListTile(
                 key: const ValueKey('reminder_switch'),
                 secondary: const Icon(Icons.notifications_rounded, color: NightColors.glow),
-                title: const Text('每日提醒', style: labelStyle),
-                subtitle: Text('晚上 8 點提醒簽到${widget.purchases.open ? '、轉盤和月卡' : '和轉盤'}，一天最多一則',
+                title: Text(l10n.settings14, style: labelStyle),
+                subtitle: Text(widget.purchases.open ? l10n.settings15 : l10n.settings15NoShop,
                     style: const TextStyle(color: NightColors.mist, fontSize: 13)),
                 value: _store.reminderOn,
                 activeThumbColor: NightColors.glow,
@@ -271,14 +272,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ]),
           ],
           if (widget.purchases.open) ...[
-            section('購買'),
+            section(l10n.settings16),
             group([
               ListTile(
                 key: const ValueKey('restore_purchases'),
                 leading: const Icon(Icons.restore_rounded, color: NightColors.glow),
-                title: const Text('恢復購買', style: labelStyle),
+                title: Text(l10n.settings17, style: labelStyle),
                 subtitle: Text(
-                  _store.adsRemoved ? '已永久移除廣告' : '換手機後拿回「永久移除廣告」',
+                  _store.adsRemoved ? l10n.settings18 : l10n.settings19,
                   style: const TextStyle(color: NightColors.mist, fontSize: 13),
                 ),
                 onTap: _restore,
@@ -286,38 +287,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ]),
           ],
           if (widget.adPrivacy?.privacyOptionsRequired ?? false) ...[
-            section('隱私權'),
+            section(l10n.settings20),
             group([
               ListTile(
                 key: const ValueKey('privacy_options'),
                 leading: const Icon(Icons.privacy_tip_outlined, color: NightColors.glow),
-                title: const Text('廣告隱私權設定', style: labelStyle),
-                subtitle: const Text('重新選擇是否同意個人化廣告', style: TextStyle(color: NightColors.mist, fontSize: 13)),
+                title: Text(l10n.settings21, style: labelStyle),
+                subtitle: Text(l10n.settings22, style: TextStyle(color: NightColors.mist, fontSize: 13)),
                 trailing: const Icon(Icons.chevron_right_rounded, color: NightColors.mist),
                 onTap: () => widget.adPrivacy!.showPrivacyOptions(),
               ),
             ]),
           ],
-          section('遊戲資料'),
+          section(l10n.settings23),
           group([
             ListTile(
               key: const ValueKey('reset'),
               leading: const Icon(Icons.restart_alt_rounded, color: Color(0xFFE8735F)),
-              title: const Text('重置遊戲進度', style: TextStyle(color: Color(0xFFE8735F), fontSize: 16)),
+              title: Text(l10n.settings24, style: TextStyle(color: Color(0xFFE8735F), fontSize: 16)),
               onTap: _confirmReset,
             ),
           ]),
-          section('關於'),
+          section(l10n.settings25),
           group([
-            const ListTile(
+            ListTile(
               leading: Icon(Icons.info_outline_rounded, color: NightColors.mist),
-              title: Text('版本', style: labelStyle),
+              title: Text(l10n.settings26, style: labelStyle),
               trailing: Text(appVersion, style: TextStyle(color: NightColors.mist)),
             ),
             ListTile(
               key: const ValueKey('licenses'),
               leading: const Icon(Icons.description_outlined, color: NightColors.mist),
-              title: const Text('開源授權', style: labelStyle),
+              title: Text(l10n.settings27, style: labelStyle),
               trailing: const Icon(Icons.chevron_right_rounded, color: NightColors.mist),
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const LicensesScreen())),
             ),

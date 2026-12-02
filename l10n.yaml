@@ -1,0 +1,9 @@
+# 多語系設定：文字放在 lib/l10n/app_zh.arb，執行 flutter gen-l10n（或 flutter run/build 時自動）產生 AppLocalizations。
+# 之後要加英文，複製一份成 app_en.arb 翻譯即可。
+arb-dir: lib/l10n
+template-arb-file: app_zh.arb
+output-dir: lib/l10n
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+nullable-getter: false
+use-escaping: true

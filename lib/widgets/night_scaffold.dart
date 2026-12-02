@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme.dart';
 import 'coin.dart';
+import '../l10n/l10n.dart';
 
 /// 所有畫面共用的夜空背景：深色底加上方暖色燈光暈染。
 class NightScaffold extends StatelessWidget {
@@ -172,7 +173,7 @@ class MenuButton extends StatelessWidget {
 
 /// 金幣數量標籤。
 class CoinBadge extends StatelessWidget {
-  const CoinBadge({super.key, required this.coins, this.onTopUp, this.topUpLabel = '儲值金幣'});
+  CoinBadge({super.key, required this.coins, this.onTopUp, String? topUpLabel}) : topUpLabel = topUpLabel ?? l10n.scaffold01;
   final int coins;
 
   /// 有給的話，顯示成金色膠囊加上發光的「＋」，點下去去儲值（首頁用）。

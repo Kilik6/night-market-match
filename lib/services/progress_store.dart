@@ -198,12 +198,38 @@ class ProgressStore {
 
   int get bestCombo => _prefs.getInt(_bestComboKey) ?? 0;
   int get perfectRuns => _prefs.getInt(_perfectRunsKey) ?? 0;
-  Set<String> get discoveredFoods => (_prefs.getStringList(_foodsKey) ?? const []).toSet();
+  /// 已收錄的小吃代號（[Food.id]）。1.0.2 以前存的是中文名稱，讀的時候順便換成代號。
+  Set<String> get discoveredFoods =>
+      (_prefs.getStringList(_foodsKey) ?? const []).map((s) => _legacyFoodIds[s] ?? s).toSet();
+
+  /// 1.0.2 以前圖鑑存的是小吃的中文名稱，對照到現在的代號。不要刪，舊玩家的存檔還會用到。
+  static const _legacyFoodIds = {
+    '雞排': 'chicken_cutlet',
+    '珍珠奶茶': 'bubble_tea',
+    '蚵仔煎': 'oyster_omelette',
+    '烤魷魚': 'grilled_squid',
+    '小籠包': 'xiaolongbao',
+    '牛肉麵': 'beef_noodles',
+    '糖葫蘆': 'tanghulu',
+    '烤玉米': 'grilled_corn',
+    '芒果冰': 'mango_ice',
+    '大腸包小腸': 'sausage_bun',
+    '地瓜球': 'sweet_potato_balls',
+    '茶葉蛋': 'tea_egg',
+    '黑輪': 'heilun',
+    '炸蝦': 'fried_shrimp',
+    '霜淇淋': 'soft_serve',
+    '烤肉串': 'meat_skewer',
+    '雞蛋糕': 'egg_cake',
+    '布丁': 'pudding',
+    '木瓜牛奶': 'papaya_milk',
+    '飯糰': 'rice_roll',
+  };
 
   /// 每配對成功一組就呼叫。回傳這次是否收錄了新的小吃。
   Future<bool> recordMatch(Food food, int combo) async {
     final found = discoveredFoods;
-    final isNew = found.add(food.name);
+    final isNew = found.add(food.id);
     if (isNew) await _prefs.setStringList(_foodsKey, found.toList());
     if (combo > bestCombo) await _prefs.setInt(_bestComboKey, combo);
     _bumpDaily('match');

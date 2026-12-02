@@ -25,6 +25,7 @@ import 'how_to_play_screen.dart';
 import 'level_select_screen.dart';
 import 'settings_screen.dart';
 import 'shop_screen.dart';
+import '../l10n/l10n.dart';
 
 /// 首頁：夜市大胃王（大按鈕）、每日挑戰和夜市走透透（並排半寬，走透透先進選擇夜市再開始闖關）、卡背商店、每日任務、成就、圖鑑、玩法說明、設定。
 class HomeScreen extends StatefulWidget {
@@ -127,7 +128,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 // 金幣旁的「＋」直接打開商店的儲值分頁
                 CoinBadge(
                   coins: _store.coins,
-                  topUpLabel: _purchases.open ? '儲值金幣' : '看廣告領金幣',
+                  topUpLabel: _purchases.open ? l10n.home01 : l10n.home02,
                   onTopUp: () => _open(ShopScreen(
                     store: _store,
                     sounds: widget.sounds,
@@ -144,7 +145,7 @@ class _HomeScreenState extends State<HomeScreen> {
               primary: true,
               icon: Icons.ramen_dining_rounded,
               label: EndlessScreen.title,
-              subtitle: _store.endlessBest > 0 ? '最高分 ${_store.endlessBest}' : '無盡挑戰，吃越多分越高',
+              subtitle: _store.endlessBest > 0 ? l10n.home03(_store.endlessBest) : l10n.home04,
               onPressed: _openEndless,
             ),
             const SizedBox(height: 10),
@@ -158,7 +159,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     'daily_challenge',
                     Icons.event_rounded,
                     EndlessScreen.dailyTitle,
-                    _store.dailyChallengePlayed ? '今天 ${_store.dailyChallengeBest} 分' : _store.dailyRule.title,
+                    _store.dailyChallengePlayed ? l10n.home05(_store.dailyChallengeBest) : _store.dailyRule.title,
                     _store.dailyChallengePlayed ? _dailyDone : () => _openEndless(daily: true),
                     dot: !_store.dailyChallengePlayed,
                     dim: _store.dailyChallengePlayed,
@@ -168,8 +169,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   _halfMode(
                     'start',
                     Icons.map_rounded,
-                    '夜市走透透',
-                    '第 ${_latestLevel + 1} 攤・${latest.name}',
+                    l10n.home06,
+                    l10n.home07(_latestLevel + 1, latest.name),
                     // 先到選擇夜市的列表，選好一攤才開始
                     () => _open(LevelSelectScreen(store: _store, sounds: widget.sounds, gameBuilder: _game)),
                     green: true,
@@ -183,16 +184,16 @@ class _HomeScreenState extends State<HomeScreen> {
                 _tile(
                     'shop',
                     Icons.storefront_rounded,
-                    '夜市商店',
+                    l10n.home08,
                     () => _open(
                         ShopScreen(store: _store, sounds: widget.sounds, purchases: _purchases, ads: widget.ads))),
                 const SizedBox(width: 10),
-                _tile('daily', Icons.today_rounded, '每日任務',
+                _tile('daily', Icons.today_rounded, l10n.home09,
                     () => _open(DailyScreen(
                         store: _store, sounds: widget.sounds, ads: widget.ads, reminders: widget.reminders)),
                     dot: _store.hasClaimableDaily),
                 const SizedBox(width: 10),
-                _tile('achievements', Icons.emoji_events_rounded, '成就',
+                _tile('achievements', Icons.emoji_events_rounded, l10n.home10,
                     () => _open(AchievementsScreen(store: _store, sounds: widget.sounds)),
                     dot: _store.hasClaimableAchievement),
               ],
@@ -200,11 +201,11 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 10),
             Row(
               children: [
-                _tile('guide', Icons.menu_book_rounded, '小吃圖鑑', () => _open(FoodGuideScreen(store: _store))),
+                _tile('guide', Icons.menu_book_rounded, l10n.home11, () => _open(FoodGuideScreen(store: _store))),
                 const SizedBox(width: 10),
-                _tile('howto', Icons.lightbulb_rounded, '玩法說明', () => _open(const HowToPlayScreen())),
+                _tile('howto', Icons.lightbulb_rounded, l10n.home12, () => _open(const HowToPlayScreen())),
                 const SizedBox(width: 10),
-                _tile('settings', Icons.settings_rounded, '設定',
+                _tile('settings', Icons.settings_rounded, l10n.home13,
                     () => _open(SettingsScreen(
                           store: _store,
                           sounds: widget.sounds,
@@ -289,8 +290,8 @@ class _HomeScreenState extends State<HomeScreen> {
   void _dailyDone() {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(
-        content: Text('今天的每日挑戰已經玩過了，明天換一盤再來！'),
+      ..showSnackBar(SnackBar(
+        content: Text(l10n.home14),
         duration: Duration(seconds: 2),
       ));
   }
@@ -354,7 +355,7 @@ class _Hero extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              '夜市翻牌',
+              l10n.home15,
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: NightColors.glow,
@@ -365,8 +366,8 @@ class _Hero extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
-              '逛遍台灣夜市，記住每一攤的小吃',
+            Text(
+              l10n.home16,
               style: TextStyle(color: NightColors.mist, fontSize: 14, letterSpacing: 1),
             ),
             // 小螢幕上卡片會被按鈕擠得太小，就只留標題，不畫一小團卡片
@@ -396,7 +397,7 @@ class _Hero extends StatelessWidget {
                             children: [
                               FoodIcon(food: foods[1], size: cardW * 0.42),
                               Text(
-                                '珍珠奶茶',
+                                l10n.home17,
                                 style: TextStyle(
                                   color: NightColors.ink,
                                   fontWeight: FontWeight.w700,

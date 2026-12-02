@@ -47,6 +47,9 @@ dependencies:
   in_app_purchase_storekit: ^0.4.4
   package_info_plus: ^9.0.1
   url_launcher: ^6.3.3
+  flutter_localizations:
+    sdk: flutter
+  intl: any
 
 dev_dependencies:
   flutter_test:
@@ -73,6 +76,9 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # 多語系：依 lib/l10n/*.arb 產生 AppLocalizations（flutter gen-l10n）
+  generate: true
 
   assets:
     - assets/sounds/

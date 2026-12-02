@@ -21,10 +21,11 @@ import '../widgets/game_widgets.dart';
 import '../widgets/match_effects.dart';
 import '../widgets/night_scaffold.dart';
 import 'shop_screen.dart';
+import '../l10n/l10n.dart';
 
 /// 闖關畫面：招牌（返回鍵、夜市名稱、金幣）、時間／分數／連擊、牌桌、廣告按鈕。
 class GameScreen extends StatefulWidget {
-  const GameScreen({
+  GameScreen({
     super.key,
     required this.levelIndex,
     required this.store,
@@ -33,8 +34,8 @@ class GameScreen extends StatefulWidget {
     this.random,
     this.previewSeconds = previewMemorizeSeconds,
     this.purchases,
-    this.levelList = levels,
-  });
+    List<Level>? levelList,
+  }) : levelList = levelList ?? levels;
 
   /// 關卡列表。遊戲用正式的 [levels]；測試可以換成固定的關卡，讓遊戲機制的測試不受關卡調整影響。
   final List<Level> levelList;
@@ -94,7 +95,7 @@ class _GameScreenState extends State<GameScreen> {
 
   /// 播廣告、問要不要離開時暫停倒數。
   bool _paused = false;
-  String _message = '翻兩張一樣的小吃就能配對';
+  String _message = l10n.game01;
 
   ProgressStore get _store => widget.store;
   SoundService get _sounds => widget.sounds;
@@ -133,7 +134,7 @@ class _GameScreenState extends State<GameScreen> {
       firstMissForgiven: GearEffects.firstMissForgiven(_store.gearLevel(GearType.lunchBag)),
     );
     _achievedAtStart = {for (final a in achievements) if (_store.isAchieved(a)) a.id};
-    _message = '翻兩張一樣的小吃就能配對';
+    _message = l10n.game01;
     _startPreview();
   }
 
@@ -149,7 +150,7 @@ class _GameScreenState extends State<GameScreen> {
     }
     // 牌全部翻開，牌桌中央的提示框倒數
     _game.startPreview();
-    _message = '倒數結束就會蓋牌';
+    _message = l10n.game02;
     _sounds.play(Sfx.countdown);
     _previewTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted || _paused) return; // 問要不要離開時先停住
@@ -161,7 +162,7 @@ class _GameScreenState extends State<GameScreen> {
       timer.cancel();
       setState(() {
         _game.endPreview();
-        _message = '翻兩張一樣的小吃就能配對';
+        _message = l10n.game01;
       });
       _startClock();
     });
@@ -206,17 +207,17 @@ class _GameScreenState extends State<GameScreen> {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: NightColors.paper,
-        title: const Text('重新開始這一攤？', style: TextStyle(color: NightColors.ink, fontWeight: FontWeight.w800)),
-        content: const Text('這一局的進度不會保存。', style: TextStyle(color: NightColors.ink)),
+        title: Text(l10n.game03, style: TextStyle(color: NightColors.ink, fontWeight: FontWeight.w800)),
+        content: Text(l10n.game04, style: TextStyle(color: NightColors.ink)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('繼續玩', style: TextStyle(color: NightColors.ink)),
+            child: Text(l10n.game05, style: TextStyle(color: NightColors.ink)),
           ),
           TextButton(
             key: const ValueKey('confirm_restart'),
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('重新開始', style: TextStyle(color: Color(0xFFC0392B), fontWeight: FontWeight.w700)),
+            child: Text(l10n.game06, style: TextStyle(color: Color(0xFFC0392B), fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -241,17 +242,17 @@ class _GameScreenState extends State<GameScreen> {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: NightColors.paper,
-        title: const Text('離開這一攤？', style: TextStyle(color: NightColors.ink, fontWeight: FontWeight.w800)),
-        content: const Text('這一局的進度不會保存。', style: TextStyle(color: NightColors.ink)),
+        title: Text(l10n.game07, style: TextStyle(color: NightColors.ink, fontWeight: FontWeight.w800)),
+        content: Text(l10n.game04, style: TextStyle(color: NightColors.ink)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('繼續玩', style: TextStyle(color: NightColors.ink)),
+            child: Text(l10n.game05, style: TextStyle(color: NightColors.ink)),
           ),
           TextButton(
             key: const ValueKey('confirm_leave'),
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('離開', style: TextStyle(color: Color(0xFFC0392B), fontWeight: FontWeight.w700)),
+            child: Text(l10n.game08, style: TextStyle(color: Color(0xFFC0392B), fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -280,7 +281,7 @@ class _GameScreenState extends State<GameScreen> {
     setState(() => _paused = true);
     final earned = await _duringAd(widget.ads.showRewarded);
     if (mounted) setState(() => _paused = false);
-    if (!earned && mounted) _toast('廣告目前無法播放，請稍後再試');
+    if (!earned && mounted) _toast(l10n.game09);
     return earned;
   }
 
@@ -296,7 +297,7 @@ class _GameScreenState extends State<GameScreen> {
       case PickResult.mismatched:
         _sounds.play(Sfx.miss);
         final saved = _game.combo > 1 && !_game.charmActive && _game.usedItems.contains(ItemType.charm);
-        setState(() => _message = saved ? '護身符保住了連擊！' : '不一樣，連擊中斷');
+        setState(() => _message = saved ? l10n.game10 : l10n.game11);
         _hideTimer = Timer(const Duration(milliseconds: 700), () {
           if (mounted) setState(_game.hideMismatched);
         });
@@ -310,15 +311,15 @@ class _GameScreenState extends State<GameScreen> {
   void _onMatched() {
     final food = _game.lastMatched!;
     _addBursts();
-    final isNew = !_store.discoveredFoods.contains(food.name);
+    final isNew = !_store.discoveredFoods.contains(food.id);
     _store.recordMatch(food, _game.lastCombo);
     _sounds.play(_game.isWon ? Sfx.win : (_game.lastCombo >= 3 ? Sfx.combo : Sfx.match));
     vibrateOnMatch(_store, strong: _game.isWon || _game.lastCombo >= 3);
     setState(() {
       final head = _game.lastCombo > 1
-          ? '${food.name}！${_game.lastCombo} 連擊 +${_game.lastPoints}'
-          : '${food.name}，配對成功 +${_game.lastPoints}';
-      _message = isNew ? '$head・收錄圖鑑' : head;
+          ? l10n.game12(food.name, _game.lastCombo, _game.lastPoints)
+          : l10n.game13(food.name, _game.lastPoints);
+      _message = isNew ? l10n.game14(head) : head;
     });
     if (_game.isWon) {
       _clock?.cancel();
@@ -342,7 +343,7 @@ class _GameScreenState extends State<GameScreen> {
         intensity: intensity,
         seed: _burstCount++,
         label: '+${_game.lastPoints}',
-        sublabel: combo > 1 ? '$combo 連擊' : null,
+        sublabel: combo > 1 ? l10n.game15(combo) : null,
       ));
   }
 
@@ -359,13 +360,13 @@ class _GameScreenState extends State<GameScreen> {
         _onMatched();
       case ItemType.hourglass:
         _sounds.play(Sfx.coin);
-        setState(() => _message = '時間 +${MatchingGame.hourglassSeconds} 秒');
+        setState(() => _message = l10n.game16(MatchingGame.hourglassSeconds));
       case ItemType.charm:
         _sounds.play(Sfx.coin);
-        setState(() => _message = '護身符生效：下一次翻錯不會中斷連擊');
+        setState(() => _message = l10n.game17);
       case ItemType.luckyCat:
         _sounds.play(Sfx.coin);
-        setState(() => _message = '招財貓生效：這一局金幣 ×1.5');
+        setState(() => _message = l10n.game18);
     }
   }
 
@@ -377,20 +378,20 @@ class _GameScreenState extends State<GameScreen> {
       builder: (context) => AlertDialog(
         backgroundColor: NightColors.paper,
         title: Text(
-          '${type.emoji} ${type.label}用完了',
+          l10n.game19(type.emoji, type.label),
           style: const TextStyle(color: NightColors.ink, fontWeight: FontWeight.w800),
         ),
         content: Text(type.description, style: const TextStyle(color: NightColors.ink)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('取消', style: TextStyle(color: NightColors.ink)),
+            child: Text(l10n.game20, style: TextStyle(color: NightColors.ink)),
           ),
           TextButton(
             key: const ValueKey('free_item'),
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text(
-              '看廣告領 1 個',
+            child: Text(
+              l10n.game21,
               style: TextStyle(color: Color(0xFFA2580A), fontWeight: FontWeight.w700),
             ),
           ),
@@ -406,7 +407,7 @@ class _GameScreenState extends State<GameScreen> {
       await _store.addItem(type);
       if (mounted) {
         setState(() {});
-        _toast('獲得 1 個${type.label}');
+        _toast(l10n.game22(type.label));
       }
     }
   }
@@ -420,7 +421,7 @@ class _GameScreenState extends State<GameScreen> {
     _sounds.play(Sfx.flip);
     setState(() {
       _game.startPeek();
-      _message = '記住位置！';
+      _message = l10n.game23;
     });
     _peekTimer = Timer(peekDuration, () {
       if (mounted) setState(_game.endPeek);
@@ -443,23 +444,23 @@ class _GameScreenState extends State<GameScreen> {
       context: context,
       barrierDismissible: false,
       builder: (context) => ResultDialog(
-        title: '收攤！${_game.level.name}完成',
+        title: l10n.game24(_game.level.name),
         stars: _game.stars,
         lines: [
-          '剩餘 ${_game.timeLeft} 秒，時間獎勵 +${_game.timeBonus}',
+          l10n.game25(_game.timeLeft, _game.timeBonus),
           if (previousBest == 0)
-            '總分 ${_game.score}，獲得 🪙 $earned'
+            l10n.game26(_game.score, earned)
           else if (gained > 0)
-            '新紀錄！總分 ${_game.score}（比之前多 $gained 分），獲得 🪙 $earned'
+            l10n.game27(_game.score, gained, earned)
           else
-            '總分 ${_game.score}，沒有破紀錄（最高 $previousBest 分），這次沒有金幣',
-          if (isRecord && _game.stars > 1) '刷新這一攤的最佳紀錄！',
-          if (!hasNext) '恭喜逛完所有夜市！',
-          for (final a in newAchievements) '🏆 成就達成：${a.name}',
+            l10n.game28(_game.score, previousBest),
+          if (isRecord && _game.stars > 1) l10n.game29,
+          if (!hasNext) l10n.game30,
+          for (final a in newAchievements) l10n.game31(a.name),
         ],
-        adLabel: earned > 0 ? '看廣告，金幣 ×2' : null,
-        primaryLabel: hasNext ? '前往下一攤：${widget.levelList[_levelIndex + 1].name}' : '再玩一次',
-        leaveLabel: '回到夜市列表',
+        adLabel: earned > 0 ? l10n.game32 : null,
+        primaryLabel: hasNext ? l10n.game33(widget.levelList[_levelIndex + 1].name) : l10n.game34,
+        leaveLabel: l10n.game35,
       ),
     );
     if (!mounted) return;
@@ -474,7 +475,7 @@ class _GameScreenState extends State<GameScreen> {
     await _store.addCoins(coins);
     if (!mounted) return;
     _sounds.play(Sfx.coin);
-    if (watchedAd) _toast('金幣 ×2，獲得 🪙 $coins');
+    if (watchedAd) _toast(l10n.game36(coins));
 
     // 每過 3 關播一次插頁式廣告；剛看完獎勵型廣告的那次不播，買了移除廣告也不播
     if (clears % interstitialEvery == 0 && !watchedAd && !_store.adsRemoved) {
@@ -517,13 +518,13 @@ class _GameScreenState extends State<GameScreen> {
       context: context,
       barrierDismissible: false,
       builder: (context) => ResultDialog(
-        title: '時間到了',
-        lines: ['還差 ${_game.pairsLeft} 組就收攤了'],
-        adLabel: _game.canRevive ? '看廣告 +${MatchingGame.reviveSeconds} 秒繼續' : null,
-        primaryLabel: '重新開始這一攤',
-        leaveLabel: '回到夜市列表',
+        title: l10n.game37,
+        lines: [l10n.game38(_game.pairsLeft)],
+        adLabel: _game.canRevive ? l10n.game39(MatchingGame.reviveSeconds) : null,
+        primaryLabel: l10n.game40,
+        leaveLabel: l10n.game35,
         emphasizeAd: true,
-        upgradeLabel: advice == null ? null : '強化裝備再挑戰',
+        upgradeLabel: advice == null ? null : l10n.game41,
         upgradeHint: advice?.message,
       ),
     );
@@ -534,7 +535,7 @@ class _GameScreenState extends State<GameScreen> {
         final earned = await _watchRewarded();
         if (!mounted) return;
         if (earned && _game.revive()) {
-          setState(() => _message = '多 ${MatchingGame.reviveSeconds} 秒，加油！');
+          setState(() => _message = l10n.game42(MatchingGame.reviveSeconds));
           _startClock();
         } else {
           await _showLoseDialog(); // 廣告沒播成功，回到時間到的視窗
@@ -599,7 +600,7 @@ class _GameScreenState extends State<GameScreen> {
               key: ValueKey('item_${type.name}'),
               emoji: type.emoji,
               label: type.label,
-              badge: _game.usedItems.contains(type) ? '已用' : '×${_store.itemCount(type)}',
+              badge: _game.usedItems.contains(type) ? l10n.game43 : '×${_store.itemCount(type)}',
               onTap: !_paused && _game.canUseItem(type) ? () => _onItem(type) : null,
             ),
           ),
@@ -609,8 +610,8 @@ class _GameScreenState extends State<GameScreen> {
           child: ItemTile(
             key: const ValueKey('peek'),
             emoji: '👀',
-            label: '偷看',
-            badge: '廣告',
+            label: l10n.game44,
+            badge: l10n.game45,
             onTap: _game.canPeek && !_paused ? _onPeek : null,
           ),
         ),
@@ -631,7 +632,7 @@ class _GameScreenState extends State<GameScreen> {
         children: [
           IconButton(
             key: const ValueKey('back'),
-            tooltip: '返回',
+            tooltip: l10n.game46,
             onPressed: _onBack,
             color: NightColors.paper,
             icon: const Icon(Icons.arrow_back_rounded),
@@ -659,7 +660,7 @@ class _GameScreenState extends State<GameScreen> {
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    '第 ${_levelIndex + 1} 攤・${_game.level.city}',
+                    l10n.game47(_levelIndex + 1, _game.level.city),
                     style: const TextStyle(color: NightColors.mist, fontSize: 13, letterSpacing: 1),
                   ),
                 ),
@@ -668,7 +669,7 @@ class _GameScreenState extends State<GameScreen> {
           ),
           IconButton(
             key: const ValueKey('restart'),
-            tooltip: '重新開始',
+            tooltip: l10n.game06,
             onPressed: _onRestart,
             color: NightColors.paper,
             icon: const Icon(Icons.refresh_rounded),
@@ -707,11 +708,11 @@ class _GameScreenState extends State<GameScreen> {
         );
     return Row(
       children: [
-        cell('時間', '${_game.timeLeft}', const ValueKey('time'), 0),
+        cell(l10n.game48, '${_game.timeLeft}', const ValueKey('time'), 0),
         const SizedBox(width: 8),
-        cell('分數', '${_game.score}', const ValueKey('score'), _game.score),
+        cell(l10n.game49, '${_game.score}', const ValueKey('score'), _game.score),
         const SizedBox(width: 8),
-        cell('連擊', '×${_game.combo}', const ValueKey('combo'), _game.combo),
+        cell(l10n.game50, '×${_game.combo}', const ValueKey('combo'), _game.combo),
       ],
     );
   }

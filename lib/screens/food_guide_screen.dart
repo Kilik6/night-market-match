@@ -5,6 +5,7 @@ import '../services/progress_store.dart';
 import '../theme.dart';
 import '../widgets/food_icon.dart';
 import '../widgets/night_scaffold.dart';
+import '../l10n/l10n.dart';
 
 /// 小吃圖鑑：配對過的小吃會收錄，點開看介紹。
 class FoodGuideScreen extends StatelessWidget {
@@ -30,7 +31,7 @@ class FoodGuideScreen extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('關閉', style: TextStyle(color: NightColors.ink)),
+            child: Text(l10n.foodGuide01, style: TextStyle(color: NightColors.ink)),
           ),
         ],
       ),
@@ -41,7 +42,7 @@ class FoodGuideScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final found = store.discoveredFoods;
     return NightScaffold(
-      title: '小吃圖鑑 ${found.length} / ${foods.length}',
+      title: l10n.foodGuide02(found.length, foods.length),
       child: GridView.builder(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -53,7 +54,7 @@ class FoodGuideScreen extends StatelessWidget {
         itemCount: foods.length,
         itemBuilder: (context, i) {
           final food = foods[i];
-          final isFound = found.contains(food.name);
+          final isFound = found.contains(food.id);
           return Material(
             color: isFound ? NightColors.paper : NightColors.stall,
             borderRadius: BorderRadius.circular(10),
@@ -74,7 +75,7 @@ class FoodGuideScreen extends StatelessWidget {
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
-                        isFound ? food.name : '尚未收錄',
+                        isFound ? food.name : l10n.foodGuide03,
                         style: TextStyle(
                           color: isFound ? NightColors.ink : NightColors.mist,
                           fontSize: 12,

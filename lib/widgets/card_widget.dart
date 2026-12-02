@@ -8,6 +8,7 @@ import '../theme.dart';
 import 'card_patterns.dart';
 import 'food_icon.dart';
 import 'match_effects.dart';
+import '../l10n/l10n.dart';
 
 /// 單張夜市卡片：卡背依造型（預設紅色寫「夜」），翻開是小吃 emoji 和名稱，有 3D 翻牌動畫。
 class CardWidget extends StatelessWidget {
@@ -42,7 +43,7 @@ class CardWidget extends StatelessWidget {
       glow: NightColors.jade,
       child: Semantics(
         button: true,
-        label: isShow ? food.name : '蓋著的卡片',
+        label: isShow ? food.name : l10n.card01,
         child: GestureDetector(
           onTap: onTap,
           child: TweenAnimationBuilder<double>(

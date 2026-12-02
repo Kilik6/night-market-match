@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'progress_store.dart';
+import '../l10n/l10n.dart';
 
 /// 儲值金幣方案。id 是商店後台（App Store Connect、Google Play Console）的商品 ID，上架後不要改。
 class CoinPack {
@@ -27,13 +28,13 @@ class CoinPack {
 }
 
 /// 六種儲值方案，由小到大。基本換算 NT$1 約 33 枚，買越多送越多，最多多送約 15%。
-const coinPacks = <CoinPack>[
-  CoinPack(id: 'coins_30', name: '一把零錢', emoji: '🪙', priceNtd: 30, coins: 1000),
-  CoinPack(id: 'coins_90', name: '小紅包', emoji: '🧧', priceNtd: 90, coins: 3100),
-  CoinPack(id: 'coins_170', name: '錢袋', emoji: '💰', priceNtd: 170, coins: 6000),
-  CoinPack(id: 'coins_330', name: '聚寶盆', emoji: '🏺', priceNtd: 330, coins: 12000),
-  CoinPack(id: 'coins_590', name: '金元寶箱', emoji: '🧰', priceNtd: 590, coins: 22000),
-  CoinPack(id: 'coins_990', name: '老闆的錢櫃', emoji: '🏪', priceNtd: 990, coins: 38000),
+final coinPacks = <CoinPack>[
+  CoinPack(id: 'coins_30', name: l10n.purchase01, emoji: '🪙', priceNtd: 30, coins: 1000),
+  CoinPack(id: 'coins_90', name: l10n.purchase02, emoji: '🧧', priceNtd: 90, coins: 3100),
+  CoinPack(id: 'coins_170', name: l10n.purchase03, emoji: '💰', priceNtd: 170, coins: 6000),
+  CoinPack(id: 'coins_330', name: l10n.purchase04, emoji: '🏺', priceNtd: 330, coins: 12000),
+  CoinPack(id: 'coins_590', name: l10n.purchase05, emoji: '🧰', priceNtd: 590, coins: 22000),
+  CoinPack(id: 'coins_990', name: l10n.purchase06, emoji: '🏪', priceNtd: 990, coins: 38000),
 ];
 
 /// 新手禮包：每個人只能買一次的超值包，金幣、每種道具各幾個，加上限定卡背。

@@ -1,0 +1,2522 @@
+{
+  "@@locale": "zh",
+  "foodName": "{id, select, chicken_cutlet{雞排} bubble_tea{珍珠奶茶} oyster_omelette{蚵仔煎} grilled_squid{烤魷魚} xiaolongbao{小籠包} beef_noodles{牛肉麵} tanghulu{糖葫蘆} grilled_corn{烤玉米} mango_ice{芒果冰} sausage_bun{大腸包小腸} sweet_potato_balls{地瓜球} tea_egg{茶葉蛋} heilun{黑輪} fried_shrimp{炸蝦} soft_serve{霜淇淋} meat_skewer{烤肉串} egg_cake{雞蛋糕} pudding{布丁} papaya_milk{木瓜牛奶} rice_roll{飯糰} other{}}",
+  "@foodName": {
+    "description": "小吃名稱，id 是 night_market_data.dart 的 Food.id",
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "foodDescription": "{id, select, chicken_cutlet{夜市人氣王，炸得酥脆再撒上胡椒鹽，有些攤位的雞排比臉還大。} bubble_tea{1980 年代誕生於台灣的手搖飲，Q 彈的粉圓現在紅遍全世界。} oyster_omelette{鮮蚵加上地瓜粉漿和雞蛋煎成，淋上甜辣醬是經典吃法。} grilled_squid{刷上醬料在炭火上烤，還沒走到攤位就先聞到香味。} xiaolongbao{薄皮裡包著鮮肉和湯汁，咬開前要小心燙口。} beef_noodles{紅燒或清燉的湯頭配上大塊牛肉，是台灣代表性的麵食。} tanghulu{水果裹上一層薄薄的糖衣，咬下去又脆又酸甜。} grilled_corn{一邊烤一邊刷上特製醬料，帶點焦香是好吃的關鍵。} mango_ice{綿密的冰品鋪上大塊芒果，是台灣夏天最受歡迎的甜點。} sausage_bun{用糯米腸當麵包夾住台式香腸，再加上蒜片和酸菜。} sweet_potato_balls{用剪刀壓一壓就會膨起來，外酥內 Q，一口一顆剛剛好。} tea_egg{用茶葉和滷料慢慢浸煮，蛋白上有漂亮的大理石紋路。} heilun{源自日本關東煮的魚漿製品，沾上甜辣醬，冬天吃特別暖。} fried_shrimp{裹粉炸得金黃酥脆，連蝦殼都能一起吃下去。} soft_serve{綿密的口感在夜市很受歡迎，常見牛奶和抹茶口味。} meat_skewer{肉串烤得滋滋作響，撒上孜然或胡椒粉一起吃。} egg_cake{用各種造型的模具烤成小蛋糕，外皮香、裡面鬆軟。} pudding{滑嫩的雞蛋布丁配上焦糖，有些攤位還會現場烤。} papaya_milk{新鮮木瓜和牛奶打成的飲品，是夜市常見的果汁攤招牌。} rice_roll{糯米包著油條、肉鬆和菜脯，台式飯糰一個就很有飽足感。} other{}}",
+  "@foodDescription": {
+    "description": "小吃圖鑑介紹",
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "achievement01": "初逛夜市",
+  "@achievement01": {
+    "description": "achievements.dart"
+  },
+  "achievement02": "通過第 1 攤",
+  "@achievement02": {
+    "description": "achievements.dart"
+  },
+  "achievement03": "連擊高手",
+  "@achievement03": {
+    "description": "achievements.dart"
+  },
+  "achievement04": "達成 5 連擊",
+  "@achievement04": {
+    "description": "achievements.dart"
+  },
+  "achievement05": "零失誤",
+  "@achievement05": {
+    "description": "achievements.dart"
+  },
+  "achievement06": "一局完全沒翻錯就過關",
+  "@achievement06": {
+    "description": "achievements.dart"
+  },
+  "achievement07": "火眼金睛",
+  "@achievement07": {
+    "description": "achievements.dart"
+  },
+  "achievement08": "累積零失誤過關 10 次",
+  "@achievement08": {
+    "description": "achievements.dart"
+  },
+  "achievement09": "小有名氣",
+  "@achievement09": {
+    "description": "achievements.dart"
+  },
+  "achievement10": "累積 10 顆星",
+  "@achievement10": {
+    "description": "achievements.dart"
+  },
+  "achievement11": "愛吃鬼",
+  "@achievement11": {
+    "description": "achievements.dart"
+  },
+  "achievement12": "圖鑑收集 10 種小吃",
+  "@achievement12": {
+    "description": "achievements.dart"
+  },
+  "achievement13": "小吃通",
+  "@achievement13": {
+    "description": "achievements.dart"
+  },
+  "achievement14": "圖鑑收集全部 20 種小吃",
+  "@achievement14": {
+    "description": "achievements.dart"
+  },
+  "achievement15": "夜市常客",
+  "@achievement15": {
+    "description": "achievements.dart"
+  },
+  "achievement16": "累積過關 50 次",
+  "@achievement16": {
+    "description": "achievements.dart"
+  },
+  "achievement17": "全台走透透",
+  "@achievement17": {
+    "description": "achievements.dart"
+  },
+  "achievement18": "通過全部 18 攤",
+  "@achievement18": {
+    "description": "achievements.dart"
+  },
+  "achievement19": "夜市之神",
+  "@achievement19": {
+    "description": "achievements.dart"
+  },
+  "achievement20": "54 顆星全部拿到",
+  "@achievement20": {
+    "description": "achievements.dart"
+  },
+  "achievement21": "開吃！",
+  "@achievement21": {
+    "description": "achievements.dart"
+  },
+  "achievement22": "玩完 1 輪夜市大胃王",
+  "@achievement22": {
+    "description": "achievements.dart"
+  },
+  "achievement23": "吃飽飽",
+  "@achievement23": {
+    "description": "achievements.dart"
+  },
+  "achievement24": "夜市大胃王單輪 50000 分",
+  "@achievement24": {
+    "description": "achievements.dart"
+  },
+  "achievement25": "越吃越順",
+  "@achievement25": {
+    "description": "achievements.dart"
+  },
+  "achievement26": "夜市大胃王單輪 100000 分",
+  "@achievement26": {
+    "description": "achievements.dart"
+  },
+  "achievement27": "吃不停",
+  "@achievement27": {
+    "description": "achievements.dart"
+  },
+  "achievement28": "夜市大胃王單輪吃 200 組",
+  "@achievement28": {
+    "description": "achievements.dart"
+  },
+  "achievement29": "大胃王常客",
+  "@achievement29": {
+    "description": "achievements.dart"
+  },
+  "achievement30": "累積玩 20 輪夜市大胃王",
+  "@achievement30": {
+    "description": "achievements.dart"
+  },
+  "achievement31": "夜市饕客",
+  "@achievement31": {
+    "description": "achievements.dart"
+  },
+  "achievement32": "夜市大胃王單輪 200000 分",
+  "@achievement32": {
+    "description": "achievements.dart"
+  },
+  "achievement33": "三天不缺席",
+  "@achievement33": {
+    "description": "achievements.dart"
+  },
+  "achievement34": "每日挑戰連續 3 天",
+  "@achievement34": {
+    "description": "achievements.dart"
+  },
+  "achievement35": "一週打卡",
+  "@achievement35": {
+    "description": "achievements.dart"
+  },
+  "achievement36": "每日挑戰連續 7 天",
+  "@achievement36": {
+    "description": "achievements.dart"
+  },
+  "achievement37": "兩週老主顧",
+  "@achievement37": {
+    "description": "achievements.dart"
+  },
+  "achievement38": "每日挑戰連續 14 天",
+  "@achievement38": {
+    "description": "achievements.dart"
+  },
+  "achievement39": "月光常客",
+  "@achievement39": {
+    "description": "achievements.dart"
+  },
+  "achievement40": "每日挑戰連續 30 天",
+  "@achievement40": {
+    "description": "achievements.dart"
+  },
+  "achievement41": "配對 30 組小吃",
+  "@achievement41": {
+    "description": "achievements.dart"
+  },
+  "achievement42": "配對 100 組小吃",
+  "@achievement42": {
+    "description": "achievements.dart"
+  },
+  "achievement43": "達成 1 次 5 連擊",
+  "@achievement43": {
+    "description": "achievements.dart"
+  },
+  "achievement44": "使用 2 次道具",
+  "@achievement44": {
+    "description": "achievements.dart"
+  },
+  "achievement45": "轉 2 次夜市轉盤",
+  "@achievement45": {
+    "description": "achievements.dart"
+  },
+  "achievement46": "挑戰 1 次每日挑戰",
+  "@achievement46": {
+    "description": "achievements.dart"
+  },
+  "achievement47": "把桌上全部吃光 3 次",
+  "@achievement47": {
+    "description": "achievements.dart"
+  },
+  "achievement48": "進入 2 次大胃王時間",
+  "@achievement48": {
+    "description": "achievements.dart"
+  },
+  "achievement49": "過關 3 次",
+  "@achievement49": {
+    "description": "achievements.dart"
+  },
+  "achievement50": "拿到 1 次三星",
+  "@achievement50": {
+    "description": "achievements.dart"
+  },
+  "achievement51": "零失誤過關 1 次",
+  "@achievement51": {
+    "description": "achievements.dart"
+  },
+  "achievement52": "玩 2 輪夜市大胃王",
+  "@achievement52": {
+    "description": "achievements.dart"
+  },
+  "achievement53": "夜市大胃王單輪 10000 分",
+  "@achievement53": {
+    "description": "achievements.dart"
+  },
+  "skin01": "紅燈籠",
+  "@skin01": {
+    "description": "card_skins.dart"
+  },
+  "skin02": "夜",
+  "@skin02": {
+    "description": "card_skins.dart"
+  },
+  "skin03": "招財金",
+  "@skin03": {
+    "description": "card_skins.dart"
+  },
+  "skin04": "福",
+  "@skin04": {
+    "description": "card_skins.dart"
+  },
+  "skin05": "夜空藍",
+  "@skin05": {
+    "description": "card_skins.dart"
+  },
+  "skin06": "摸麻將",
+  "@skin06": {
+    "description": "card_skins.dart"
+  },
+  "skin07": "發",
+  "@skin07": {
+    "description": "card_skins.dart"
+  },
+  "skin08": "戳戳樂",
+  "@skin08": {
+    "description": "card_skins.dart"
+  },
+  "skin09": "撈金魚",
+  "@skin09": {
+    "description": "card_skins.dart"
+  },
+  "skin10": "射氣球",
+  "@skin10": {
+    "description": "card_skins.dart"
+  },
+  "skin11": "套圈圈",
+  "@skin11": {
+    "description": "card_skins.dart"
+  },
+  "skin12": "夜市燈會",
+  "@skin12": {
+    "description": "card_skins.dart"
+  },
+  "skin13": "開張大吉",
+  "@skin13": {
+    "description": "card_skins.dart"
+  },
+  "skin14": "開",
+  "@skin14": {
+    "description": "card_skins.dart"
+  },
+  "skin15": "全台走透透",
+  "@skin15": {
+    "description": "card_skins.dart"
+  },
+  "skin16": "夜市之神",
+  "@skin16": {
+    "description": "card_skins.dart"
+  },
+  "skin17": "神",
+  "@skin17": {
+    "description": "card_skins.dart"
+  },
+  "skin18": "饕客",
+  "@skin18": {
+    "description": "card_skins.dart"
+  },
+  "skin19": "饕",
+  "@skin19": {
+    "description": "card_skins.dart"
+  },
+  "skin20": "月光常客",
+  "@skin20": {
+    "description": "card_skins.dart"
+  },
+  "skin21": "月",
+  "@skin21": {
+    "description": "card_skins.dart"
+  },
+  "skin22": "小吃王",
+  "@skin22": {
+    "description": "card_skins.dart"
+  },
+  "skin23": "火眼金睛",
+  "@skin23": {
+    "description": "card_skins.dart"
+  },
+  "challenge01": "連擊加倍日",
+  "@challenge01": {
+    "description": "daily_challenge.dart"
+  },
+  "challenge02": "連擊上限從 ×5 提高到 ×10",
+  "@challenge02": {
+    "description": "daily_challenge.dart"
+  },
+  "challenge03": "快手日",
+  "@challenge03": {
+    "description": "daily_challenge.dart"
+  },
+  "challenge04": "上菜只翻開 1 秒，眼明手快！",
+  "@challenge04": {
+    "description": "daily_challenge.dart"
+  },
+  "challenge05": "吃光日",
+  "@challenge05": {
+    "description": "daily_challenge.dart"
+  },
+  "challenge06": "全部吃光的獎勵 ×3",
+  "@challenge06": {
+    "description": "daily_challenge.dart"
+  },
+  "challenge07": "老闆休假日",
+  "@challenge07": {
+    "description": "daily_challenge.dart"
+  },
+  "challenge08": "老闆休假，沒有提示，全靠自己記",
+  "@challenge08": {
+    "description": "daily_challenge.dart"
+  },
+  "challenge09": "大胃王日",
+  "@challenge09": {
+    "description": "daily_challenge.dart"
+  },
+  "challenge10": "連續配對 3 組就進入大胃王時間",
+  "@challenge10": {
+    "description": "daily_challenge.dart"
+  },
+  "gear01": "只差 {pairsLeft} 組就收攤了！",
+  "@gear01": {
+    "description": "gear_advice.dart",
+    "placeholders": {
+      "pairsLeft": {}
+    }
+  },
+  "gear02": "連擊已經衝到上限 ×{comboCap}！",
+  "@gear02": {
+    "description": "gear_advice.dart",
+    "placeholders": {
+      "comboCap": {}
+    }
+  },
+  "gear03": "這一局翻錯了 {mistakes} 次！",
+  "@gear03": {
+    "description": "gear_advice.dart",
+    "placeholders": {
+      "mistakes": {}
+    }
+  },
+  "gear04": "{label}升到 Lv.{next}，",
+  "@gear04": {
+    "description": "gear_advice.dart",
+    "placeholders": {
+      "label": {},
+      "next": {}
+    }
+  },
+  "gear05": "每局時間 +{bonusSecondsValue} 秒",
+  "@gear05": {
+    "description": "gear_advice.dart",
+    "placeholders": {
+      "bonusSecondsValue": {}
+    }
+  },
+  "gear06": "連擊上限提高到 ×{comboCapValue}，分數更高",
+  "@gear06": {
+    "description": "gear_advice.dart",
+    "placeholders": {
+      "comboCapValue": {}
+    }
+  },
+  "gear07": "金幣再 +{currentValue}%",
+  "@gear07": {
+    "description": "gear_advice.dart",
+    "placeholders": {
+      "currentValue": {}
+    }
+  },
+  "gear08": "翻牌記憶多 {previewBonusSecondsValue} 秒，更容易記住",
+  "@gear08": {
+    "description": "gear_advice.dart",
+    "placeholders": {
+      "previewBonusSecondsValue": {}
+    }
+  },
+  "gear09": "每局第一次翻錯完全不扣連擊",
+  "@gear09": {
+    "description": "gear_advice.dart"
+  },
+  "gear10": "翻錯時連擊只少 1 段，不會歸零",
+  "@gear10": {
+    "description": "gear_advice.dart"
+  },
+  "gear11": "全部吃光的獎勵再 +{currentValue}%",
+  "@gear11": {
+    "description": "gear_advice.dart",
+    "placeholders": {
+      "currentValue": {}
+    }
+  },
+  "gear12": "老闆提示的冷卻再少 1 組，卡住時更快拿到提示",
+  "@gear12": {
+    "description": "gear_advice.dart"
+  },
+  "gear13": "（🪙 {cost}，現在就升得起）",
+  "@gear13": {
+    "description": "gear_advice.dart",
+    "placeholders": {
+      "cost": {}
+    }
+  },
+  "gear14": "（🪙 {cost}）",
+  "@gear14": {
+    "description": "gear_advice.dart",
+    "placeholders": {
+      "cost": {}
+    }
+  },
+  "item01": "放大鏡",
+  "@item01": {
+    "description": "items.dart"
+  },
+  "item02": "自動配對一組牌",
+  "@item02": {
+    "description": "items.dart"
+  },
+  "item03": "沙漏",
+  "@item03": {
+    "description": "items.dart"
+  },
+  "item04": "時間 +10 秒",
+  "@item04": {
+    "description": "items.dart"
+  },
+  "item05": "護身符",
+  "@item05": {
+    "description": "items.dart"
+  },
+  "item06": "下一次翻錯不會中斷連擊",
+  "@item06": {
+    "description": "items.dart"
+  },
+  "item07": "招財貓",
+  "@item07": {
+    "description": "items.dart"
+  },
+  "item08": "這一局金幣 ×1.5",
+  "@item08": {
+    "description": "items.dart"
+  },
+  "item09": "老闆的帽子",
+  "@item09": {
+    "description": "items.dart"
+  },
+  "item10": "算盤",
+  "@item10": {
+    "description": "items.dart"
+  },
+  "item11": "攤車",
+  "@item11": {
+    "description": "items.dart"
+  },
+  "item12": "老花眼鏡",
+  "@item12": {
+    "description": "items.dart"
+  },
+  "item13": "保溫便當袋",
+  "@item13": {
+    "description": "items.dart"
+  },
+  "item14": "大胃王背包",
+  "@item14": {
+    "description": "items.dart"
+  },
+  "item15": "老闆的人情",
+  "@item15": {
+    "description": "items.dart"
+  },
+  "item16": "（大胃王限定）",
+  "@item16": {
+    "description": "items.dart"
+  },
+  "item17": "（走透透限定）",
+  "@item17": {
+    "description": "items.dart"
+  },
+  "item18": "每局時間 +{value} 秒",
+  "@item18": {
+    "description": "items.dart",
+    "placeholders": {
+      "value": {}
+    }
+  },
+  "item19": "過關金幣 +{value}%",
+  "@item19": {
+    "description": "items.dart",
+    "placeholders": {
+      "value": {}
+    }
+  },
+  "item20": "連擊上限 ×{value}",
+  "@item20": {
+    "description": "items.dart",
+    "placeholders": {
+      "value": {}
+    }
+  },
+  "item21": "翻牌記憶 +{previewBonusSecondsValue} 秒",
+  "@item21": {
+    "description": "items.dart",
+    "placeholders": {
+      "previewBonusSecondsValue": {}
+    }
+  },
+  "item22": "翻錯時連擊只少 1 段，每局第一次翻錯不扣",
+  "@item22": {
+    "description": "items.dart"
+  },
+  "item23": "翻錯時連擊只少 1 段，不會歸零",
+  "@item23": {
+    "description": "items.dart"
+  },
+  "item24": "大胃王全部吃光的獎勵 +{value}%",
+  "@item24": {
+    "description": "items.dart",
+    "placeholders": {
+      "value": {}
+    }
+  },
+  "item25": "大胃王老闆提示的冷卻少 {bossHintCooldownCutValue} 組",
+  "@item25": {
+    "description": "items.dart",
+    "placeholders": {
+      "bossHintCooldownCutValue": {}
+    }
+  },
+  "market01": "南機場夜市",
+  "@market01": {
+    "description": "night_market_data.dart"
+  },
+  "market02": "台北",
+  "@market02": {
+    "description": "night_market_data.dart"
+  },
+  "market03": "城隍廟夜市",
+  "@market03": {
+    "description": "night_market_data.dart"
+  },
+  "market04": "新竹",
+  "@market04": {
+    "description": "night_market_data.dart"
+  },
+  "market05": "中壢觀光夜市",
+  "@market05": {
+    "description": "night_market_data.dart"
+  },
+  "market06": "桃園",
+  "@market06": {
+    "description": "night_market_data.dart"
+  },
+  "market07": "樂華夜市",
+  "@market07": {
+    "description": "night_market_data.dart"
+  },
+  "market08": "新北",
+  "@market08": {
+    "description": "night_market_data.dart"
+  },
+  "market09": "華西街夜市",
+  "@market09": {
+    "description": "night_market_data.dart"
+  },
+  "market10": "大東夜市",
+  "@market10": {
+    "description": "night_market_data.dart"
+  },
+  "market11": "台南",
+  "@market11": {
+    "description": "night_market_data.dart"
+  },
+  "market12": "文化路夜市",
+  "@market12": {
+    "description": "night_market_data.dart"
+  },
+  "market13": "嘉義",
+  "@market13": {
+    "description": "night_market_data.dart"
+  },
+  "market14": "東大門夜市",
+  "@market14": {
+    "description": "night_market_data.dart"
+  },
+  "market15": "花蓮",
+  "@market15": {
+    "description": "night_market_data.dart"
+  },
+  "market16": "一中街",
+  "@market16": {
+    "description": "night_market_data.dart"
+  },
+  "market17": "台中",
+  "@market17": {
+    "description": "night_market_data.dart"
+  },
+  "market18": "瑞豐夜市",
+  "@market18": {
+    "description": "night_market_data.dart"
+  },
+  "market19": "高雄",
+  "@market19": {
+    "description": "night_market_data.dart"
+  },
+  "market20": "寧夏夜市",
+  "@market20": {
+    "description": "night_market_data.dart"
+  },
+  "market21": "羅東夜市",
+  "@market21": {
+    "description": "night_market_data.dart"
+  },
+  "market22": "宜蘭",
+  "@market22": {
+    "description": "night_market_data.dart"
+  },
+  "market23": "基隆廟口夜市",
+  "@market23": {
+    "description": "night_market_data.dart"
+  },
+  "market24": "基隆",
+  "@market24": {
+    "description": "night_market_data.dart"
+  },
+  "market25": "花園夜市",
+  "@market25": {
+    "description": "night_market_data.dart"
+  },
+  "market26": "六合夜市",
+  "@market26": {
+    "description": "night_market_data.dart"
+  },
+  "market27": "饒河街夜市",
+  "@market27": {
+    "description": "night_market_data.dart"
+  },
+  "market28": "逢甲夜市",
+  "@market28": {
+    "description": "night_market_data.dart"
+  },
+  "market29": "士林夜市",
+  "@market29": {
+    "description": "night_market_data.dart"
+  },
+  "app01": "購買完成，商品已經發放囉！",
+  "@app01": {
+    "description": "main.dart"
+  },
+  "app02": "夜市翻牌",
+  "@app02": {
+    "description": "main.dart"
+  },
+  "achievementsScreen01": "卡背「{skinIdValue}」",
+  "@achievementsScreen01": {
+    "description": "achievements_screen.dart",
+    "placeholders": {
+      "skinIdValue": {}
+    }
+  },
+  "achievementsScreen02": "獲得 {reward}",
+  "@achievementsScreen02": {
+    "description": "achievements_screen.dart",
+    "placeholders": {
+      "reward": {}
+    }
+  },
+  "achievementsScreen03": "成就 {done} / {achievementsLength}",
+  "@achievementsScreen03": {
+    "description": "achievements_screen.dart",
+    "placeholders": {
+      "done": {},
+      "achievementsLength": {}
+    }
+  },
+  "achievementsScreen04": "{progress} / {target}・獎勵：{reward}",
+  "@achievementsScreen04": {
+    "description": "achievements_screen.dart",
+    "placeholders": {
+      "progress": {},
+      "target": {},
+      "reward": {}
+    }
+  },
+  "achievementsScreen05": "已領取",
+  "@achievementsScreen05": {
+    "description": "achievements_screen.dart"
+  },
+  "achievementsScreen06": "領取",
+  "@achievementsScreen06": {
+    "description": "achievements_screen.dart"
+  },
+  "daily01": "廣告目前無法播放，請稍後再試",
+  "@daily01": {
+    "description": "daily_screen.dart"
+  },
+  "daily02": "轉到 {emoji} {label} ×1！",
+  "@daily02": {
+    "description": "daily_screen.dart",
+    "placeholders": {
+      "emoji": {},
+      "label": {}
+    }
+  },
+  "daily03": "轉到 🪙 {coins}！",
+  "@daily03": {
+    "description": "daily_screen.dart",
+    "placeholders": {
+      "coins": {}
+    }
+  },
+  "daily04": "免費轉一次",
+  "@daily04": {
+    "description": "daily_screen.dart"
+  },
+  "daily05": "看廣告再轉一次（今天還剩 {adLeft} 次）",
+  "@daily05": {
+    "description": "daily_screen.dart",
+    "placeholders": {
+      "adLeft": {}
+    }
+  },
+  "daily06": "今天的轉盤轉完了，明天再來！",
+  "@daily06": {
+    "description": "daily_screen.dart"
+  },
+  "daily07": "夜市轉盤",
+  "@daily07": {
+    "description": "daily_screen.dart"
+  },
+  "daily08": "再領一次簽到獎勵，獲得 🪙 {coins}",
+  "@daily08": {
+    "description": "daily_screen.dart",
+    "placeholders": {
+      "coins": {}
+    }
+  },
+  "daily09": "簽到成功，獲得 🪙 {coins}",
+  "@daily09": {
+    "description": "daily_screen.dart",
+    "placeholders": {
+      "coins": {}
+    }
+  },
+  "daily10": "每天提醒你簽到？",
+  "@daily10": {
+    "description": "daily_screen.dart"
+  },
+  "daily11": "連續簽到獎勵越來越多。每天晚上 8 點提醒一次，隨時可以在設定裡關掉。",
+  "@daily11": {
+    "description": "daily_screen.dart"
+  },
+  "daily12": "不用了",
+  "@daily12": {
+    "description": "daily_screen.dart"
+  },
+  "daily13": "好，提醒我",
+  "@daily13": {
+    "description": "daily_screen.dart"
+  },
+  "daily14": "月卡今日獎勵，獲得 🪙 {coins}",
+  "@daily14": {
+    "description": "daily_screen.dart",
+    "placeholders": {
+      "coins": {}
+    }
+  },
+  "daily15": "夜市月卡",
+  "@daily15": {
+    "description": "daily_screen.dart"
+  },
+  "daily16": "每天 🪙 {monthCardDailyCoins}・還剩 {monthCardDaysLeft} 天",
+  "@daily16": {
+    "description": "daily_screen.dart",
+    "placeholders": {
+      "monthCardDailyCoins": {},
+      "monthCardDaysLeft": {}
+    }
+  },
+  "daily17": "領取",
+  "@daily17": {
+    "description": "daily_screen.dart"
+  },
+  "daily18": "今天已領",
+  "@daily18": {
+    "description": "daily_screen.dart"
+  },
+  "daily19": "獲得 🪙 {coinsValue}",
+  "@daily19": {
+    "description": "daily_screen.dart",
+    "placeholders": {
+      "coinsValue": {}
+    }
+  },
+  "daily20": "寶箱打開了！獲得 🪙 {dailyChestCoinsValue} 和 {emoji} {label}",
+  "@daily20": {
+    "description": "daily_screen.dart",
+    "placeholders": {
+      "dailyChestCoinsValue": {},
+      "emoji": {},
+      "label": {}
+    }
+  },
+  "daily21": "全部完成寶箱",
+  "@daily21": {
+    "description": "daily_screen.dart"
+  },
+  "daily22": "明天再來開新的寶箱",
+  "@daily22": {
+    "description": "daily_screen.dart"
+  },
+  "daily23": "{claimed} / {total} 個任務已領・🪙 {dailyChestCoins} ＋ {emoji} {label}",
+  "@daily23": {
+    "description": "daily_screen.dart",
+    "placeholders": {
+      "claimed": {},
+      "total": {},
+      "dailyChestCoins": {},
+      "emoji": {},
+      "label": {}
+    }
+  },
+  "daily24": "已開啟",
+  "@daily24": {
+    "description": "daily_screen.dart"
+  },
+  "daily25": "廣告 ×2",
+  "@daily25": {
+    "description": "daily_screen.dart"
+  },
+  "daily26": "開啟",
+  "@daily26": {
+    "description": "daily_screen.dart"
+  },
+  "daily27": "每日任務",
+  "@daily27": {
+    "description": "daily_screen.dart"
+  },
+  "daily28": "連續簽到",
+  "@daily28": {
+    "description": "daily_screen.dart"
+  },
+  "daily29": "簽到領 🪙 {checkInRewardsValue}",
+  "@daily29": {
+    "description": "daily_screen.dart",
+    "placeholders": {
+      "checkInRewardsValue": {}
+    }
+  },
+  "daily30": "今天已經簽到了",
+  "@daily30": {
+    "description": "daily_screen.dart"
+  },
+  "daily31": "看廣告再領一次 🪙 {_storeValue}",
+  "@daily31": {
+    "description": "daily_screen.dart",
+    "placeholders": {
+      "_storeValue": {}
+    }
+  },
+  "daily32": "今日任務",
+  "@daily32": {
+    "description": "daily_screen.dart"
+  },
+  "daily33": "{progress} / {target}・獎勵 🪙 {coins}",
+  "@daily33": {
+    "description": "daily_screen.dart",
+    "placeholders": {
+      "progress": {},
+      "target": {},
+      "coins": {}
+    }
+  },
+  "daily34": "已領取",
+  "@daily34": {
+    "description": "daily_screen.dart"
+  },
+  "endless01": "夜市大胃王",
+  "@endless01": {
+    "description": "endless_screen.dart"
+  },
+  "endless02": "每日挑戰",
+  "@endless02": {
+    "description": "endless_screen.dart"
+  },
+  "endless03": "老闆會一直上菜，桌子塞滿就收攤！",
+  "@endless03": {
+    "description": "endless_screen.dart"
+  },
+  "endless04": "只有 {dailyTurnLimit} 翻，每一翻都要算準！",
+  "@endless04": {
+    "description": "endless_screen.dart",
+    "placeholders": {
+      "dailyTurnLimit": {}
+    }
+  },
+  "endless05": "開吃！",
+  "@endless05": {
+    "description": "endless_screen.dart"
+  },
+  "endless06": "重新開始這一輪？",
+  "@endless06": {
+    "description": "endless_screen.dart"
+  },
+  "endless07": "這一輪的分數和金幣不會保存。",
+  "@endless07": {
+    "description": "endless_screen.dart"
+  },
+  "endless08": "繼續吃",
+  "@endless08": {
+    "description": "endless_screen.dart"
+  },
+  "endless09": "重新開始",
+  "@endless09": {
+    "description": "endless_screen.dart"
+  },
+  "endless10": "不吃了嗎？",
+  "@endless10": {
+    "description": "endless_screen.dart"
+  },
+  "endless11": "每日挑戰一天只能玩一次，現在離開就結束今天的挑戰，以目前的 {score} 分記錄。",
+  "@endless11": {
+    "description": "endless_screen.dart",
+    "placeholders": {
+      "score": {}
+    }
+  },
+  "endless12": "離開",
+  "@endless12": {
+    "description": "endless_screen.dart"
+  },
+  "endless13": "廣告目前無法播放，請稍後再試",
+  "@endless13": {
+    "description": "endless_screen.dart"
+  },
+  "endless14": "護身符保住了連擊！",
+  "@endless14": {
+    "description": "endless_screen.dart"
+  },
+  "endless15": "不一樣，連擊中斷",
+  "@endless15": {
+    "description": "endless_screen.dart"
+  },
+  "endless16": "翻錯 {missesPerPenalty} 次，老闆加菜！{_servedNoteValue}",
+  "@endless16": {
+    "description": "endless_screen.dart",
+    "placeholders": {
+      "missesPerPenalty": {},
+      "_servedNoteValue": {}
+    }
+  },
+  "endless17": "翻錯了！再錯 {missesUntilPenalty} 次老闆就加菜",
+  "@endless17": {
+    "description": "endless_screen.dart",
+    "placeholders": {
+      "missesUntilPenalty": {}
+    }
+  },
+  "endless17Served": "翻錯了！再錯 {missesUntilPenalty} 次老闆就加菜・老闆上菜",
+  "@endless17Served": {
+    "description": "endless_screen.dart（這次翻牌老闆有上菜）",
+    "placeholders": {
+      "missesUntilPenalty": {}
+    }
+  },
+  "endless18": "又上了 {pairs} 組菜",
+  "@endless18": {
+    "description": "endless_screen.dart",
+    "placeholders": {
+      "pairs": {}
+    }
+  },
+  "endless19": "老闆偷偷告訴你：這兩張是一對！",
+  "@endless19": {
+    "description": "endless_screen.dart"
+  },
+  "endless20": "大胃王時間 ",
+  "@endless20": {
+    "description": "endless_screen.dart"
+  },
+  "endless21": "{foodName}！{fever}{lastCombo} 連擊 +{lastPoints}",
+  "@endless21": {
+    "description": "endless_screen.dart",
+    "placeholders": {
+      "foodName": {},
+      "fever": {},
+      "lastCombo": {},
+      "lastPoints": {}
+    }
+  },
+  "endless22": "・老闆上菜",
+  "@endless22": {
+    "description": "endless_screen.dart"
+  },
+  "endless23": "{head}・收錄圖鑑{served}",
+  "@endless23": {
+    "description": "endless_screen.dart",
+    "placeholders": {
+      "head": {},
+      "served": {}
+    }
+  },
+  "endless24": "大胃王時間！接下來 {feverMatches} 組分數 ×{feverMultiplier}",
+  "@endless24": {
+    "description": "endless_screen.dart",
+    "placeholders": {
+      "feverMatches": {},
+      "feverMultiplier": {}
+    }
+  },
+  "endless25": "全部吃光 +{bonus}！記住新的牌",
+  "@endless25": {
+    "description": "endless_screen.dart",
+    "placeholders": {
+      "bonus": {}
+    }
+  },
+  "endless26": "全部吃光 +{bonus}！繼續吃",
+  "@endless26": {
+    "description": "endless_screen.dart",
+    "placeholders": {
+      "bonus": {}
+    }
+  },
+  "endless27": "{dailyTurnLimit} 翻用完，今日挑戰結束！",
+  "@endless27": {
+    "description": "endless_screen.dart",
+    "placeholders": {
+      "dailyTurnLimit": {}
+    }
+  },
+  "endless28": "桌子塞滿了，吃不下了！",
+  "@endless28": {
+    "description": "endless_screen.dart"
+  },
+  "endless29": "護身符生效：下一次翻錯不會中斷連擊",
+  "@endless29": {
+    "description": "endless_screen.dart"
+  },
+  "endless30": "招財貓生效：這一輪金幣 ×1.5",
+  "@endless30": {
+    "description": "endless_screen.dart"
+  },
+  "endless31": "{emoji} {label}用完了",
+  "@endless31": {
+    "description": "endless_screen.dart",
+    "placeholders": {
+      "emoji": {},
+      "label": {}
+    }
+  },
+  "endless32": "取消",
+  "@endless32": {
+    "description": "endless_screen.dart"
+  },
+  "endless33": "看廣告領 1 個",
+  "@endless33": {
+    "description": "endless_screen.dart"
+  },
+  "endless34": "獲得 1 個{label}",
+  "@endless34": {
+    "description": "endless_screen.dart",
+    "placeholders": {
+      "label": {}
+    }
+  },
+  "endless35": "記住位置！",
+  "@endless35": {
+    "description": "endless_screen.dart"
+  },
+  "endless36": "分享失敗，請稍後再試",
+  "@endless36": {
+    "description": "endless_screen.dart"
+  },
+  "endless37": "今日挑戰結束",
+  "@endless37": {
+    "description": "endless_screen.dart"
+  },
+  "endless38": "新紀錄！吃飽收攤",
+  "@endless38": {
+    "description": "endless_screen.dart"
+  },
+  "endless39": "吃飽收攤",
+  "@endless39": {
+    "description": "endless_screen.dart"
+  },
+  "endless40": "吃了 {matches} 組，最高 {bestCombo} 連擊",
+  "@endless40": {
+    "description": "endless_screen.dart",
+    "placeholders": {
+      "matches": {},
+      "bestCombo": {}
+    }
+  },
+  "endless41": "全部吃光 {allClears} 次",
+  "@endless41": {
+    "description": "endless_screen.dart",
+    "placeholders": {
+      "allClears": {}
+    }
+  },
+  "endless42": "總分 {score}",
+  "@endless42": {
+    "description": "endless_screen.dart",
+    "placeholders": {
+      "score": {}
+    }
+  },
+  "endless43": "{title}・🔥 連續挑戰 {dailyStreak} 天",
+  "@endless43": {
+    "description": "endless_screen.dart",
+    "placeholders": {
+      "title": {},
+      "dailyStreak": {}
+    }
+  },
+  "endless44": "明天換一盤，再來挑戰！",
+  "@endless44": {
+    "description": "endless_screen.dart"
+  },
+  "endless45": "刷新最高分！（原本 {_bestAtStart}）",
+  "@endless45": {
+    "description": "endless_screen.dart",
+    "placeholders": {
+      "_bestAtStart": {}
+    }
+  },
+  "endless46": "最高分 {endlessBest}",
+  "@endless46": {
+    "description": "endless_screen.dart",
+    "placeholders": {
+      "endlessBest": {}
+    }
+  },
+  "endless47": "獲得 🪙 {coins}",
+  "@endless47": {
+    "description": "endless_screen.dart",
+    "placeholders": {
+      "coins": {}
+    }
+  },
+  "endless48": "🏆 成就達成：{aName}",
+  "@endless48": {
+    "description": "endless_screen.dart",
+    "placeholders": {
+      "aName": {}
+    }
+  },
+  "endless49": "看廣告金幣 ×2",
+  "@endless49": {
+    "description": "endless_screen.dart"
+  },
+  "endless50": "看廣告喝酸梅湯，收掉 {endlessGameValue} 張",
+  "@endless50": {
+    "description": "endless_screen.dart",
+    "placeholders": {
+      "endlessGameValue": {}
+    }
+  },
+  "endless51": "再吃一輪",
+  "@endless51": {
+    "description": "endless_screen.dart"
+  },
+  "endless52": "回到首頁",
+  "@endless52": {
+    "description": "endless_screen.dart"
+  },
+  "endless53": "強化裝備再挑戰",
+  "@endless53": {
+    "description": "endless_screen.dart"
+  },
+  "endless54": "金幣 ×2，獲得 🪙 {value}",
+  "@endless54": {
+    "description": "endless_screen.dart",
+    "placeholders": {
+      "value": {}
+    }
+  },
+  "endless55": "喝了酸梅湯，桌上收掉 {endlessGameValue} 張，繼續吃！",
+  "@endless55": {
+    "description": "endless_screen.dart",
+    "placeholders": {
+      "endlessGameValue": {}
+    }
+  },
+  "endless56": "今日規則：{title}",
+  "@endless56": {
+    "description": "endless_screen.dart",
+    "placeholders": {
+      "title": {}
+    }
+  },
+  "endless57": "{description}・不能用道具",
+  "@endless57": {
+    "description": "endless_screen.dart",
+    "placeholders": {
+      "description": {}
+    }
+  },
+  "endless58": "走透透用",
+  "@endless58": {
+    "description": "endless_screen.dart"
+  },
+  "endless59": "已用",
+  "@endless59": {
+    "description": "endless_screen.dart"
+  },
+  "endless60": "偷看",
+  "@endless60": {
+    "description": "endless_screen.dart"
+  },
+  "endless61": "廣告",
+  "@endless61": {
+    "description": "endless_screen.dart"
+  },
+  "endless62": "返回",
+  "@endless62": {
+    "description": "endless_screen.dart"
+  },
+  "endless63": "今天每日挑戰的最高分",
+  "@endless63": {
+    "description": "endless_screen.dart"
+  },
+  "endless64": "最高分",
+  "@endless64": {
+    "description": "endless_screen.dart"
+  },
+  "endless65": "排行榜",
+  "@endless65": {
+    "description": "endless_screen.dart"
+  },
+  "endless66": "🔥 大胃王時間 ×{feverMultiplier}・{combo} 連擊・剩 {feverLeft} 組",
+  "@endless66": {
+    "description": "endless_screen.dart",
+    "placeholders": {
+      "feverMultiplier": {},
+      "combo": {},
+      "feverLeft": {}
+    }
+  },
+  "endless67": "×{combo} 連擊",
+  "@endless67": {
+    "description": "endless_screen.dart",
+    "placeholders": {
+      "combo": {}
+    }
+  },
+  "endless68": "桌面",
+  "@endless68": {
+    "description": "endless_screen.dart"
+  },
+  "endless69": "剩 {left} 翻",
+  "@endless69": {
+    "description": "endless_screen.dart",
+    "placeholders": {
+      "left": {}
+    }
+  },
+  "endless70": "再翻 {turnsUntilServe} 次上菜",
+  "@endless70": {
+    "description": "endless_screen.dart",
+    "placeholders": {
+      "turnsUntilServe": {}
+    }
+  },
+  "endless71": "{combo} 連擊",
+  "@endless71": {
+    "description": "endless_screen.dart",
+    "placeholders": {
+      "combo": {}
+    }
+  },
+  "foodGuide01": "關閉",
+  "@foodGuide01": {
+    "description": "food_guide_screen.dart"
+  },
+  "foodGuide02": "小吃圖鑑 {foundLength} / {foodsLength}",
+  "@foodGuide02": {
+    "description": "food_guide_screen.dart",
+    "placeholders": {
+      "foundLength": {},
+      "foodsLength": {}
+    }
+  },
+  "foodGuide03": "尚未收錄",
+  "@foodGuide03": {
+    "description": "food_guide_screen.dart"
+  },
+  "game01": "翻兩張一樣的小吃就能配對",
+  "@game01": {
+    "description": "game_screen.dart"
+  },
+  "game02": "倒數結束就會蓋牌",
+  "@game02": {
+    "description": "game_screen.dart"
+  },
+  "game03": "重新開始這一攤？",
+  "@game03": {
+    "description": "game_screen.dart"
+  },
+  "game04": "這一局的進度不會保存。",
+  "@game04": {
+    "description": "game_screen.dart"
+  },
+  "game05": "繼續玩",
+  "@game05": {
+    "description": "game_screen.dart"
+  },
+  "game06": "重新開始",
+  "@game06": {
+    "description": "game_screen.dart"
+  },
+  "game07": "離開這一攤？",
+  "@game07": {
+    "description": "game_screen.dart"
+  },
+  "game08": "離開",
+  "@game08": {
+    "description": "game_screen.dart"
+  },
+  "game09": "廣告目前無法播放，請稍後再試",
+  "@game09": {
+    "description": "game_screen.dart"
+  },
+  "game10": "護身符保住了連擊！",
+  "@game10": {
+    "description": "game_screen.dart"
+  },
+  "game11": "不一樣，連擊中斷",
+  "@game11": {
+    "description": "game_screen.dart"
+  },
+  "game12": "{foodName}！{lastCombo} 連擊 +{lastPoints}",
+  "@game12": {
+    "description": "game_screen.dart",
+    "placeholders": {
+      "foodName": {},
+      "lastCombo": {},
+      "lastPoints": {}
+    }
+  },
+  "game13": "{foodName}，配對成功 +{lastPoints}",
+  "@game13": {
+    "description": "game_screen.dart",
+    "placeholders": {
+      "foodName": {},
+      "lastPoints": {}
+    }
+  },
+  "game14": "{head}・收錄圖鑑",
+  "@game14": {
+    "description": "game_screen.dart",
+    "placeholders": {
+      "head": {}
+    }
+  },
+  "game15": "{combo} 連擊",
+  "@game15": {
+    "description": "game_screen.dart",
+    "placeholders": {
+      "combo": {}
+    }
+  },
+  "game16": "時間 +{hourglassSeconds} 秒",
+  "@game16": {
+    "description": "game_screen.dart",
+    "placeholders": {
+      "hourglassSeconds": {}
+    }
+  },
+  "game17": "護身符生效：下一次翻錯不會中斷連擊",
+  "@game17": {
+    "description": "game_screen.dart"
+  },
+  "game18": "招財貓生效：這一局金幣 ×1.5",
+  "@game18": {
+    "description": "game_screen.dart"
+  },
+  "game19": "{emoji} {label}用完了",
+  "@game19": {
+    "description": "game_screen.dart",
+    "placeholders": {
+      "emoji": {},
+      "label": {}
+    }
+  },
+  "game20": "取消",
+  "@game20": {
+    "description": "game_screen.dart"
+  },
+  "game21": "看廣告領 1 個",
+  "@game21": {
+    "description": "game_screen.dart"
+  },
+  "game22": "獲得 1 個{label}",
+  "@game22": {
+    "description": "game_screen.dart",
+    "placeholders": {
+      "label": {}
+    }
+  },
+  "game23": "記住位置！",
+  "@game23": {
+    "description": "game_screen.dart"
+  },
+  "game24": "收攤！{levelName}完成",
+  "@game24": {
+    "description": "game_screen.dart",
+    "placeholders": {
+      "levelName": {}
+    }
+  },
+  "game25": "剩餘 {timeLeft} 秒，時間獎勵 +{timeBonus}",
+  "@game25": {
+    "description": "game_screen.dart",
+    "placeholders": {
+      "timeLeft": {},
+      "timeBonus": {}
+    }
+  },
+  "game26": "總分 {score}，獲得 🪙 {earned}",
+  "@game26": {
+    "description": "game_screen.dart",
+    "placeholders": {
+      "score": {},
+      "earned": {}
+    }
+  },
+  "game27": "新紀錄！總分 {score}（比之前多 {gained} 分），獲得 🪙 {earned}",
+  "@game27": {
+    "description": "game_screen.dart",
+    "placeholders": {
+      "score": {},
+      "gained": {},
+      "earned": {}
+    }
+  },
+  "game28": "總分 {score}，沒有破紀錄（最高 {previousBest} 分），這次沒有金幣",
+  "@game28": {
+    "description": "game_screen.dart",
+    "placeholders": {
+      "score": {},
+      "previousBest": {}
+    }
+  },
+  "game29": "刷新這一攤的最佳紀錄！",
+  "@game29": {
+    "description": "game_screen.dart"
+  },
+  "game30": "恭喜逛完所有夜市！",
+  "@game30": {
+    "description": "game_screen.dart"
+  },
+  "game31": "🏆 成就達成：{aName}",
+  "@game31": {
+    "description": "game_screen.dart",
+    "placeholders": {
+      "aName": {}
+    }
+  },
+  "game32": "看廣告，金幣 ×2",
+  "@game32": {
+    "description": "game_screen.dart"
+  },
+  "game33": "前往下一攤：{_levelIndexValue}",
+  "@game33": {
+    "description": "game_screen.dart",
+    "placeholders": {
+      "_levelIndexValue": {}
+    }
+  },
+  "game34": "再玩一次",
+  "@game34": {
+    "description": "game_screen.dart"
+  },
+  "game35": "回到夜市列表",
+  "@game35": {
+    "description": "game_screen.dart"
+  },
+  "game36": "金幣 ×2，獲得 🪙 {coins}",
+  "@game36": {
+    "description": "game_screen.dart",
+    "placeholders": {
+      "coins": {}
+    }
+  },
+  "game37": "時間到了",
+  "@game37": {
+    "description": "game_screen.dart"
+  },
+  "game38": "還差 {pairsLeft} 組就收攤了",
+  "@game38": {
+    "description": "game_screen.dart",
+    "placeholders": {
+      "pairsLeft": {}
+    }
+  },
+  "game39": "看廣告 +{reviveSeconds} 秒繼續",
+  "@game39": {
+    "description": "game_screen.dart",
+    "placeholders": {
+      "reviveSeconds": {}
+    }
+  },
+  "game40": "重新開始這一攤",
+  "@game40": {
+    "description": "game_screen.dart"
+  },
+  "game41": "強化裝備再挑戰",
+  "@game41": {
+    "description": "game_screen.dart"
+  },
+  "game42": "多 {reviveSeconds} 秒，加油！",
+  "@game42": {
+    "description": "game_screen.dart",
+    "placeholders": {
+      "reviveSeconds": {}
+    }
+  },
+  "game43": "已用",
+  "@game43": {
+    "description": "game_screen.dart"
+  },
+  "game44": "偷看",
+  "@game44": {
+    "description": "game_screen.dart"
+  },
+  "game45": "廣告",
+  "@game45": {
+    "description": "game_screen.dart"
+  },
+  "game46": "返回",
+  "@game46": {
+    "description": "game_screen.dart"
+  },
+  "game47": "第 {value} 攤・{city}",
+  "@game47": {
+    "description": "game_screen.dart",
+    "placeholders": {
+      "value": {},
+      "city": {}
+    }
+  },
+  "game48": "時間",
+  "@game48": {
+    "description": "game_screen.dart"
+  },
+  "game49": "分數",
+  "@game49": {
+    "description": "game_screen.dart"
+  },
+  "game50": "連擊",
+  "@game50": {
+    "description": "game_screen.dart"
+  },
+  "home01": "儲值金幣",
+  "@home01": {
+    "description": "home_screen.dart"
+  },
+  "home02": "看廣告領金幣",
+  "@home02": {
+    "description": "home_screen.dart"
+  },
+  "home03": "最高分 {endlessBest}",
+  "@home03": {
+    "description": "home_screen.dart",
+    "placeholders": {
+      "endlessBest": {}
+    }
+  },
+  "home04": "無盡挑戰，吃越多分越高",
+  "@home04": {
+    "description": "home_screen.dart"
+  },
+  "home05": "今天 {dailyChallengeBest} 分",
+  "@home05": {
+    "description": "home_screen.dart",
+    "placeholders": {
+      "dailyChallengeBest": {}
+    }
+  },
+  "home06": "夜市走透透",
+  "@home06": {
+    "description": "home_screen.dart"
+  },
+  "home07": "第 {value} 攤・{latestName}",
+  "@home07": {
+    "description": "home_screen.dart",
+    "placeholders": {
+      "value": {},
+      "latestName": {}
+    }
+  },
+  "home08": "夜市商店",
+  "@home08": {
+    "description": "home_screen.dart"
+  },
+  "home09": "每日任務",
+  "@home09": {
+    "description": "home_screen.dart"
+  },
+  "home10": "成就",
+  "@home10": {
+    "description": "home_screen.dart"
+  },
+  "home11": "小吃圖鑑",
+  "@home11": {
+    "description": "home_screen.dart"
+  },
+  "home12": "玩法說明",
+  "@home12": {
+    "description": "home_screen.dart"
+  },
+  "home13": "設定",
+  "@home13": {
+    "description": "home_screen.dart"
+  },
+  "home14": "今天的每日挑戰已經玩過了，明天換一盤再來！",
+  "@home14": {
+    "description": "home_screen.dart"
+  },
+  "home15": "夜市翻牌",
+  "@home15": {
+    "description": "home_screen.dart"
+  },
+  "home16": "逛遍台灣夜市，記住每一攤的小吃",
+  "@home16": {
+    "description": "home_screen.dart"
+  },
+  "home17": "珍珠奶茶",
+  "@home17": {
+    "description": "home_screen.dart"
+  },
+  "howTo01": "玩法說明",
+  "@howTo01": {
+    "description": "how_to_play_screen.dart"
+  },
+  "howTo02": "基本玩法",
+  "@howTo02": {
+    "description": "how_to_play_screen.dart"
+  },
+  "howTo03": "每一局開始時，所有卡牌會先翻開 {previewMemorizeSeconds} 秒讓你記住位置，倒數結束蓋回去後才開始計時。",
+  "@howTo03": {
+    "description": "how_to_play_screen.dart",
+    "placeholders": {
+      "previewMemorizeSeconds": {}
+    }
+  },
+  "howTo04": "一次翻開兩張牌，是同一種小吃就配對成功。",
+  "@howTo04": {
+    "description": "how_to_play_screen.dart"
+  },
+  "howTo05": "不一樣的話牌會蓋回去，記住每張牌的位置是過關的關鍵。",
+  "@howTo05": {
+    "description": "how_to_play_screen.dart"
+  },
+  "howTo06": "連續配對成功會累積連擊，每組得分 {points} × 連擊（最高 ×{combo}），翻錯就中斷連擊。",
+  "@howTo06": {
+    "description": "how_to_play_screen.dart",
+    "placeholders": {
+      "points": {},
+      "combo": {}
+    }
+  },
+  "howTo07": "夜市走透透",
+  "@howTo07": {
+    "description": "how_to_play_screen.dart"
+  },
+  "howTo08": "從南機場夜市逛到士林夜市，共 {levelsLength} 攤，越後面時間越緊。",
+  "@howTo08": {
+    "description": "how_to_play_screen.dart",
+    "placeholders": {
+      "levelsLength": {}
+    }
+  },
+  "howTo09": "在時間內把牌全部配完就過關，並解鎖下一攤。",
+  "@howTo09": {
+    "description": "how_to_play_screen.dart"
+  },
+  "howTo10": "剩下的時間每秒再加 {bonusPerSecond} 分。剩下超過一半的時間拿 3 顆星、超過 1/4 拿 2 顆星，其餘 1 顆星。",
+  "@howTo10": {
+    "description": "how_to_play_screen.dart",
+    "placeholders": {
+      "bonusPerSecond": {}
+    }
+  },
+  "howTo11": "過關金幣是分數 ÷ 10。重玩同一攤時，要分數破紀錄才有金幣，而且只算比之前多出來的分數。",
+  "@howTo11": {
+    "description": "how_to_play_screen.dart"
+  },
+  "howTo12": "夜市大胃王",
+  "@howTo12": {
+    "description": "how_to_play_screen.dart"
+  },
+  "howTo13": "沒有時間限制，可以慢慢想。桌子有 {capacity} 個位子，開局先上一組菜並翻開讓你記。",
+  "@howTo13": {
+    "description": "how_to_play_screen.dart",
+    "placeholders": {
+      "capacity": {}
+    }
+  },
+  "howTo14": "老闆會一直上菜：每翻一次牌，上菜進度就前進一點，新菜是蓋著上桌的；吃得越多，上得越快。",
+  "@howTo14": {
+    "description": "how_to_play_screen.dart"
+  },
+  "howTo15": "每翻錯 {missesPerPenalty} 次，老闆會多加一組菜。要上菜時桌子已經塞滿，就吃不下收攤了，挑戰最高分。",
+  "@howTo15": {
+    "description": "how_to_play_screen.dart",
+    "placeholders": {
+      "missesPerPenalty": {}
+    }
+  },
+  "howTo16": "每組得分 {pointsPerMatch} × 連擊。連續配對 {feverAt} 組進入「大胃王時間」，接下來 {feverMatches} 組分數 ×{feverMultiplier}，翻錯就結束。",
+  "@howTo16": {
+    "description": "how_to_play_screen.dart",
+    "placeholders": {
+      "pointsPerMatch": {},
+      "feverAt": {},
+      "feverMatches": {},
+      "feverMultiplier": {}
+    }
+  },
+  "howTo17": "把桌上全部吃光有獎勵（第幾次吃光 × {allClearBonus} 分），下一波菜會一次上好幾組並翻開讓你記。",
+  "@howTo17": {
+    "description": "how_to_play_screen.dart",
+    "placeholders": {
+      "allClearBonus": {}
+    }
+  },
+  "howTo18": "連續翻錯 {bossHintAfterMisses} 次，老闆會偷偷亮出一組對子；提示過後要再配對 {bossHintCooldownMatches} 組才會再提示。",
+  "@howTo18": {
+    "description": "how_to_play_screen.dart",
+    "placeholders": {
+      "bossHintAfterMisses": {},
+      "bossHintCooldownMatches": {}
+    }
+  },
+  "howTo19": "桌子塞滿時可以看廣告「喝酸梅湯」，收掉 {endlessGameValue} 張牌繼續吃，每輪一次。",
+  "@howTo19": {
+    "description": "how_to_play_screen.dart",
+    "placeholders": {
+      "endlessGameValue": {}
+    }
+  },
+  "howTo20": "金幣是分數 ÷ {scorePerCoin}。",
+  "@howTo20": {
+    "description": "how_to_play_screen.dart",
+    "placeholders": {
+      "scorePerCoin": {}
+    }
+  },
+  "howTo21": "道具",
+  "@howTo21": {
+    "description": "how_to_play_screen.dart"
+  },
+  "howTo22": "{emoji} {label}：{description}",
+  "@howTo22": {
+    "description": "how_to_play_screen.dart",
+    "placeholders": {
+      "emoji": {},
+      "label": {},
+      "description": {}
+    }
+  },
+  "howTo23": "每一局每種道具只能用一次。用完了可以在商店買，或在遊戲中看廣告免費領 1 個。沙漏是加時間的，只能在夜市走透透用。",
+  "@howTo23": {
+    "description": "how_to_play_screen.dart"
+  },
+  "howTo24": "裝備",
+  "@howTo24": {
+    "description": "how_to_play_screen.dart"
+  },
+  "howTo25": "在商店用金幣升級，效果永久有效；標示「大胃王限定」或「走透透限定」的只在那個模式有效果。",
+  "@howTo25": {
+    "description": "how_to_play_screen.dart"
+  },
+  "howTo26": "{emoji} {label}{modeTag}：每升一級，每局時間 +{gearEffectsValue} 秒。",
+  "@howTo26": {
+    "description": "how_to_play_screen.dart",
+    "placeholders": {
+      "emoji": {},
+      "label": {},
+      "modeTag": {},
+      "gearEffectsValue": {}
+    }
+  },
+  "howTo27": "{emoji} {label}：每升一級，金幣 +{coinMultiplierValue}%。",
+  "@howTo27": {
+    "description": "how_to_play_screen.dart",
+    "placeholders": {
+      "emoji": {},
+      "label": {},
+      "coinMultiplierValue": {}
+    }
+  },
+  "howTo28": "{emoji} {label}：每升一級，連擊上限 +{gearEffectsValue}。",
+  "@howTo28": {
+    "description": "how_to_play_screen.dart",
+    "placeholders": {
+      "emoji": {},
+      "label": {},
+      "gearEffectsValue": {}
+    }
+  },
+  "howTo29": "{emoji} {label}：每升一級，翻牌記憶時間 +{gearEffectsValue} 秒。",
+  "@howTo29": {
+    "description": "how_to_play_screen.dart",
+    "placeholders": {
+      "emoji": {},
+      "label": {},
+      "gearEffectsValue": {}
+    }
+  },
+  "howTo30": "{emoji} {label}：Lv.1 翻錯時連擊只少 1 段、不會歸零；Lv.2 每局第一次翻錯完全不扣。",
+  "@howTo30": {
+    "description": "how_to_play_screen.dart",
+    "placeholders": {
+      "emoji": {},
+      "label": {}
+    }
+  },
+  "howTo31": "{emoji} {label}（大胃王限定）：每升一級，全部吃光的獎勵 +{clearBonusMultiplierValue}%。",
+  "@howTo31": {
+    "description": "how_to_play_screen.dart",
+    "placeholders": {
+      "emoji": {},
+      "label": {},
+      "clearBonusMultiplierValue": {}
+    }
+  },
+  "howTo32": "{emoji} {label}（大胃王限定）：每升一級，老闆提示的冷卻少 {gearEffectsValue} 組。",
+  "@howTo32": {
+    "description": "how_to_play_screen.dart",
+    "placeholders": {
+      "emoji": {},
+      "label": {},
+      "gearEffectsValue": {}
+    }
+  },
+  "howTo33": "看廣告的獎勵",
+  "@howTo33": {
+    "description": "how_to_play_screen.dart"
+  },
+  "howTo34": "👀 偷看：所有牌翻開 2 秒，每局一次。",
+  "@howTo34": {
+    "description": "how_to_play_screen.dart"
+  },
+  "howTo35": "⏳ 時間到了：看廣告多 {reviveSeconds} 秒繼續，每局一次。",
+  "@howTo35": {
+    "description": "how_to_play_screen.dart",
+    "placeholders": {
+      "reviveSeconds": {}
+    }
+  },
+  "howTo36": "🪙 走透透過關：看廣告金幣 ×2。",
+  "@howTo36": {
+    "description": "how_to_play_screen.dart"
+  },
+  "howTo37": "更多獎勵",
+  "@howTo37": {
+    "description": "how_to_play_screen.dart"
+  },
+  "howTo38": "每日任務：每天 {dailyTaskCount} 個任務，走透透、大胃王、每日挑戰和轉盤都有，完成就能領金幣；連續簽到獎勵越來越多。任務和簽到都可以看廣告多領一次。",
+  "@howTo38": {
+    "description": "how_to_play_screen.dart",
+    "placeholders": {
+      "dailyTaskCount": {}
+    }
+  },
+  "howTo39": "夜市轉盤：每天免費轉一次，看廣告每天最多再轉 3 次，抽金幣或道具。",
+  "@howTo39": {
+    "description": "how_to_play_screen.dart"
+  },
+  "howTo40": "每日挑戰：一天只能玩一次，大家吃同一盤、都只有 {dailyTurnLimit} 翻，翻完就結束。每天還有一條特殊規則（連擊加倍、快手、吃光獎勵 ×3、老闆休假、大胃王日輪流）。為了公平不能用道具和裝備加成；中途離開以當下分數記錄。連續每天挑戰有成就獎勵，30 天送限定卡背。",
+  "@howTo40": {
+    "description": "how_to_play_screen.dart",
+    "placeholders": {
+      "dailyTurnLimit": {}
+    }
+  },
+  "howTo41": "成就：達成條件領金幣，部分成就送限定卡背。",
+  "@howTo41": {
+    "description": "how_to_play_screen.dart"
+  },
+  "howTo42": "小吃圖鑑：配對過的小吃會收錄進圖鑑，看看每一樣小吃的介紹。",
+  "@howTo42": {
+    "description": "how_to_play_screen.dart"
+  },
+  "levelSelect01": "選擇夜市",
+  "@levelSelect01": {
+    "description": "level_select_screen.dart"
+  },
+  "levelSelect02": "先通過「{iValue}」才能解鎖",
+  "@levelSelect02": {
+    "description": "level_select_screen.dart",
+    "placeholders": {
+      "iValue": {}
+    }
+  },
+  "levelSelect03": "{levelValue} 張牌・{seconds} 秒",
+  "@levelSelect03": {
+    "description": "level_select_screen.dart",
+    "placeholders": {
+      "levelValue": {},
+      "seconds": {}
+    }
+  },
+  "licenses01": "開源授權",
+  "@licenses01": {
+    "description": "licenses_screen.dart"
+  },
+  "licenses02": "夜市翻牌使用了以下開源軟體，感謝這些作者。點選套件可以看授權全文。",
+  "@licenses02": {
+    "description": "licenses_screen.dart"
+  },
+  "licenses03": "{textsLength} 份授權",
+  "@licenses03": {
+    "description": "licenses_screen.dart",
+    "placeholders": {
+      "textsLength": {}
+    }
+  },
+  "settings01": "沒有通知權限，請到手機的「設定」允許夜市翻牌傳送通知",
+  "@settings01": {
+    "description": "settings_screen.dart"
+  },
+  "settings02": "重置遊戲進度？",
+  "@settings02": {
+    "description": "settings_screen.dart"
+  },
+  "settings03": "金幣、解鎖的夜市、星數和買過的卡背都會清除，而且無法復原。音樂和音效設定會保留。",
+  "@settings03": {
+    "description": "settings_screen.dart"
+  },
+  "settings04": "取消",
+  "@settings04": {
+    "description": "settings_screen.dart"
+  },
+  "settings05": "重置",
+  "@settings05": {
+    "description": "settings_screen.dart"
+  },
+  "settings06": "已重置遊戲進度",
+  "@settings06": {
+    "description": "settings_screen.dart"
+  },
+  "settings07": "設定",
+  "@settings07": {
+    "description": "settings_screen.dart"
+  },
+  "settings08": "聲音與震動",
+  "@settings08": {
+    "description": "settings_screen.dart"
+  },
+  "settings09": "背景音樂",
+  "@settings09": {
+    "description": "settings_screen.dart"
+  },
+  "settings10": "音效",
+  "@settings10": {
+    "description": "settings_screen.dart"
+  },
+  "settings11": "震動",
+  "@settings11": {
+    "description": "settings_screen.dart"
+  },
+  "settings12": "配對成功時震一下",
+  "@settings12": {
+    "description": "settings_screen.dart"
+  },
+  "settings13": "通知",
+  "@settings13": {
+    "description": "settings_screen.dart"
+  },
+  "settings14": "每日提醒",
+  "@settings14": {
+    "description": "settings_screen.dart"
+  },
+  "settings15": "晚上 8 點提醒簽到、轉盤和月卡，一天最多一則",
+  "@settings15": {
+    "description": "settings_screen.dart（有開放儲值）"
+  },
+  "settings15NoShop": "晚上 8 點提醒簽到和轉盤，一天最多一則",
+  "@settings15NoShop": {
+    "description": "settings_screen.dart（還沒開放儲值）"
+  },
+  "settings16": "購買",
+  "@settings16": {
+    "description": "settings_screen.dart"
+  },
+  "settings17": "恢復購買",
+  "@settings17": {
+    "description": "settings_screen.dart"
+  },
+  "settings18": "已永久移除廣告",
+  "@settings18": {
+    "description": "settings_screen.dart"
+  },
+  "settings19": "換手機後拿回「永久移除廣告」",
+  "@settings19": {
+    "description": "settings_screen.dart"
+  },
+  "settings20": "隱私權",
+  "@settings20": {
+    "description": "settings_screen.dart"
+  },
+  "settings21": "廣告隱私權設定",
+  "@settings21": {
+    "description": "settings_screen.dart"
+  },
+  "settings22": "重新選擇是否同意個人化廣告",
+  "@settings22": {
+    "description": "settings_screen.dart"
+  },
+  "settings23": "遊戲資料",
+  "@settings23": {
+    "description": "settings_screen.dart"
+  },
+  "settings24": "重置遊戲進度",
+  "@settings24": {
+    "description": "settings_screen.dart"
+  },
+  "settings25": "關於",
+  "@settings25": {
+    "description": "settings_screen.dart"
+  },
+  "settings26": "版本",
+  "@settings26": {
+    "description": "settings_screen.dart"
+  },
+  "settings27": "開源授權",
+  "@settings27": {
+    "description": "settings_screen.dart"
+  },
+  "shop01": "金幣不夠，還差 🪙 {_storeValue}",
+  "@shop01": {
+    "description": "shop_screen.dart",
+    "placeholders": {
+      "_storeValue": {}
+    }
+  },
+  "shop02": "去儲值",
+  "@shop02": {
+    "description": "shop_screen.dart"
+  },
+  "shop03": "領金幣",
+  "@shop03": {
+    "description": "shop_screen.dart"
+  },
+  "shop04": "付款處理中，完成後會自動發放",
+  "@shop04": {
+    "description": "shop_screen.dart"
+  },
+  "shop05": "購買沒有完成，沒有扣款，請稍後再試",
+  "@shop05": {
+    "description": "shop_screen.dart"
+  },
+  "shop06": "儲值功能即將開放，敬請期待",
+  "@shop06": {
+    "description": "shop_screen.dart"
+  },
+  "shop07": "付款處理中…",
+  "@shop07": {
+    "description": "shop_screen.dart"
+  },
+  "shop08": "購買成功，獲得 🪙 {coins}",
+  "@shop08": {
+    "description": "shop_screen.dart",
+    "placeholders": {
+      "coins": {}
+    }
+  },
+  "shop09": "購買成功，獲得 🪙 {monthCardInstantCoins}！每天記得到「每日任務」領 🪙 {monthCardDailyCoins}",
+  "@shop09": {
+    "description": "shop_screen.dart",
+    "placeholders": {
+      "monthCardInstantCoins": {},
+      "monthCardDailyCoins": {}
+    }
+  },
+  "shop10": "購買成功！獲得 🪙 {starterPackCoins}、每種道具各 {starterPackItemsEach} 個和限定卡背",
+  "@shop10": {
+    "description": "shop_screen.dart",
+    "placeholders": {
+      "starterPackCoins": {},
+      "starterPackItemsEach": {}
+    }
+  },
+  "shop11": "新手禮包",
+  "@shop11": {
+    "description": "shop_screen.dart"
+  },
+  "shop12": "限購一次",
+  "@shop12": {
+    "description": "shop_screen.dart"
+  },
+  "shop13": "🪙 {starterPackCoins}・每種道具各 {starterPackItemsEach} 個・限定卡背「{skinName}」",
+  "@shop13": {
+    "description": "shop_screen.dart",
+    "placeholders": {
+      "starterPackCoins": {},
+      "starterPackItemsEach": {},
+      "skinName": {}
+    }
+  },
+  "shop14": "廣告目前無法播放，請稍後再試",
+  "@shop14": {
+    "description": "shop_screen.dart"
+  },
+  "shop15": "獲得 🪙 {coins}",
+  "@shop15": {
+    "description": "shop_screen.dart",
+    "placeholders": {
+      "coins": {}
+    }
+  },
+  "shop16": "看廣告領金幣",
+  "@shop16": {
+    "description": "shop_screen.dart"
+  },
+  "shop17": "每次 🪙 {shopAdCoins}・今天還剩 {left} 次",
+  "@shop17": {
+    "description": "shop_screen.dart",
+    "placeholders": {
+      "shopAdCoins": {},
+      "left": {}
+    }
+  },
+  "shop18": "今天的次數用完了，明天再來",
+  "@shop18": {
+    "description": "shop_screen.dart"
+  },
+  "shop19": "看廣告",
+  "@shop19": {
+    "description": "shop_screen.dart"
+  },
+  "shop20": "夜市月卡",
+  "@shop20": {
+    "description": "shop_screen.dart"
+  },
+  "shop21": "最划算",
+  "@shop21": {
+    "description": "shop_screen.dart"
+  },
+  "shop22": "馬上得到 🪙 {monthCardInstantCoins}，之後 {monthCardDays} 天每天到「每日任務」領 🪙 {monthCardDailyCoins}，共 🪙 {monthCardTotalCoins}",
+  "@shop22": {
+    "description": "shop_screen.dart",
+    "placeholders": {
+      "monthCardInstantCoins": {},
+      "monthCardDays": {},
+      "monthCardDailyCoins": {},
+      "monthCardTotalCoins": {}
+    }
+  },
+  "shop23": "月卡剩 {daysLeft} 天，現在續購會接在後面",
+  "@shop23": {
+    "description": "shop_screen.dart",
+    "placeholders": {
+      "daysLeft": {}
+    }
+  },
+  "shop24": "月卡剩 {daysLeft} 天，剩 {monthCardDays} 天以內才能續購",
+  "@shop24": {
+    "description": "shop_screen.dart",
+    "placeholders": {
+      "daysLeft": {},
+      "monthCardDays": {}
+    }
+  },
+  "shop25": "已永久移除廣告，謝謝支持！",
+  "@shop25": {
+    "description": "shop_screen.dart"
+  },
+  "shop26": "恢復購買中…",
+  "@shop26": {
+    "description": "shop_screen.dart"
+  },
+  "shop27": "完成成就「{skinName}」就能獲得",
+  "@shop27": {
+    "description": "shop_screen.dart",
+    "placeholders": {
+      "skinName": {}
+    }
+  },
+  "shop28": "新手禮包限定卡背，到「儲值」分頁看看",
+  "@shop28": {
+    "description": "shop_screen.dart"
+  },
+  "shop29": "解鎖「{skinName}」，已經換上了",
+  "@shop29": {
+    "description": "shop_screen.dart",
+    "placeholders": {
+      "skinName": {}
+    }
+  },
+  "shop30": "夜市商店",
+  "@shop30": {
+    "description": "shop_screen.dart"
+  },
+  "shop31": "道具",
+  "@shop31": {
+    "description": "shop_screen.dart"
+  },
+  "shop32": "裝備",
+  "@shop32": {
+    "description": "shop_screen.dart"
+  },
+  "shop33": "卡背",
+  "@shop33": {
+    "description": "shop_screen.dart"
+  },
+  "shop34": "儲值",
+  "@shop34": {
+    "description": "shop_screen.dart"
+  },
+  "shop35": "請稍候，不要關閉 App",
+  "@shop35": {
+    "description": "shop_screen.dart"
+  },
+  "shop36": "{label}（持有 {itemCountValue}）",
+  "@shop36": {
+    "description": "shop_screen.dart",
+    "placeholders": {
+      "label": {},
+      "itemCountValue": {}
+    }
+  },
+  "shop37": "已達最高等級",
+  "@shop37": {
+    "description": "shop_screen.dart"
+  },
+  "shop38": "下一級：{effectValue}",
+  "@shop38": {
+    "description": "shop_screen.dart",
+    "placeholders": {
+      "effectValue": {}
+    }
+  },
+  "shop39": "滿級",
+  "@shop39": {
+    "description": "shop_screen.dart"
+  },
+  "shop40": "使用中",
+  "@shop40": {
+    "description": "shop_screen.dart"
+  },
+  "shop41": "換上",
+  "@shop41": {
+    "description": "shop_screen.dart"
+  },
+  "shop42": "🏆 成就獎勵",
+  "@shop42": {
+    "description": "shop_screen.dart"
+  },
+  "shop43": "🎁 新手禮包",
+  "@shop43": {
+    "description": "shop_screen.dart"
+  },
+  "shop44": "永久移除廣告",
+  "@shop44": {
+    "description": "shop_screen.dart"
+  },
+  "shop45": "不再自動跳出插頁廣告。想要偷看、續命、金幣 ×2 時，仍然可以自己選擇看廣告領獎勵。",
+  "@shop45": {
+    "description": "shop_screen.dart"
+  },
+  "shop46": "已購買",
+  "@shop46": {
+    "description": "shop_screen.dart"
+  },
+  "shop47": "儲值金幣",
+  "@shop47": {
+    "description": "shop_screen.dart"
+  },
+  "shop48": "購買的金幣和月卡存在這支手機裡，刪除 App 或換手機後不會保留。「永久移除廣告」換手機後可以按下面的「恢復購買」取回。",
+  "@shop48": {
+    "description": "shop_screen.dart"
+  },
+  "shop49": "恢復購買",
+  "@shop49": {
+    "description": "shop_screen.dart"
+  },
+  "shopPackBonus": "多送 {percent}%",
+  "@shopPackBonus": {
+    "description": "shop_screen.dart 金幣包的加碼比例",
+    "placeholders": {
+      "percent": {}
+    }
+  },
+  "shopPackBasic": "基本方案",
+  "@shopPackBasic": {
+    "description": "shop_screen.dart 沒有加碼的金幣包"
+  },
+  "splash01": "夜市翻牌",
+  "@splash01": {
+    "description": "splash_screen.dart"
+  },
+  "splash02": "翻開每一攤的好味道",
+  "@splash02": {
+    "description": "splash_screen.dart"
+  },
+  "splash03": "．",
+  "@splash03": {
+    "description": "splash_screen.dart"
+  },
+  "splash04": "開市囉！",
+  "@splash04": {
+    "description": "splash_screen.dart"
+  },
+  "splash05": "攤位準備中{dotsValue}",
+  "@splash05": {
+    "description": "splash_screen.dart",
+    "placeholders": {
+      "dotsValue": {}
+    }
+  },
+  "purchase01": "一把零錢",
+  "@purchase01": {
+    "description": "purchase_service.dart"
+  },
+  "purchase02": "小紅包",
+  "@purchase02": {
+    "description": "purchase_service.dart"
+  },
+  "purchase03": "錢袋",
+  "@purchase03": {
+    "description": "purchase_service.dart"
+  },
+  "purchase04": "聚寶盆",
+  "@purchase04": {
+    "description": "purchase_service.dart"
+  },
+  "purchase05": "金元寶箱",
+  "@purchase05": {
+    "description": "purchase_service.dart"
+  },
+  "purchase06": "老闆的錢櫃",
+  "@purchase06": {
+    "description": "purchase_service.dart"
+  },
+  "reminder01": "月卡的金幣",
+  "@reminder01": {
+    "description": "reminder_service.dart"
+  },
+  "reminder02": "簽到獎勵",
+  "@reminder02": {
+    "description": "reminder_service.dart"
+  },
+  "reminder03": "免費轉盤",
+  "@reminder03": {
+    "description": "reminder_service.dart"
+  },
+  "reminder04": "夜市開張囉！",
+  "@reminder04": {
+    "description": "reminder_service.dart"
+  },
+  "reminder05": "今天的{pendingValue}還沒領，快來領！",
+  "@reminder05": {
+    "description": "reminder_service.dart",
+    "placeholders": {
+      "pendingValue": {}
+    }
+  },
+  "reminder06": "月卡今天的金幣、簽到和免費轉盤都等你來領！",
+  "@reminder06": {
+    "description": "reminder_service.dart"
+  },
+  "reminder07": "今天的簽到和免費轉盤等你來領，順便挑戰每日挑戰！",
+  "@reminder07": {
+    "description": "reminder_service.dart"
+  },
+  "reminder08": "每日提醒",
+  "@reminder08": {
+    "description": "reminder_service.dart"
+  },
+  "reminder09": "每天提醒還沒領的獎勵",
+  "@reminder09": {
+    "description": "reminder_service.dart"
+  },
+  "share01": "我在《夜市翻牌》的{title}吃了 {score} 分！你能吃多少？",
+  "@share01": {
+    "description": "share_service.dart",
+    "placeholders": {
+      "title": {},
+      "score": {}
+    }
+  },
+  "share02": "夜市翻牌",
+  "@share02": {
+    "description": "share_service.dart"
+  },
+  "share03": "🎉 新紀錄！",
+  "@share03": {
+    "description": "share_service.dart"
+  },
+  "share04": "吃了 {matches} 組・最高 {bestCombo} 連擊",
+  "@share04": {
+    "description": "share_service.dart",
+    "placeholders": {
+      "matches": {},
+      "bestCombo": {}
+    }
+  },
+  "share05": "全部吃光 {allClears} 次",
+  "@share05": {
+    "description": "share_service.dart",
+    "placeholders": {
+      "allClears": {}
+    }
+  },
+  "share06": "你能吃多少？",
+  "@share06": {
+    "description": "share_service.dart"
+  },
+  "card01": "蓋著的卡片",
+  "@card01": {
+    "description": "card_widget.dart"
+  },
+  "coin01": "金幣",
+  "@coin01": {
+    "description": "coin.dart"
+  },
+  "widgets01": "廣告",
+  "@widgets01": {
+    "description": "game_widgets.dart"
+  },
+  "widgets02": "分享成績",
+  "@widgets02": {
+    "description": "game_widgets.dart"
+  },
+  "widgets03": "記住所有卡牌！",
+  "@widgets03": {
+    "description": "game_widgets.dart"
+  },
+  "scaffold01": "儲值金幣",
+  "@scaffold01": {
+    "description": "night_scaffold.dart"
+  },
+  "restore01": "恢復購買？",
+  "@restore01": {
+    "description": "restore_dialog.dart"
+  },
+  "restore02": "會向商店查詢你買過的永久項目，拿回「永久移除廣告」和新手禮包的限定卡背。\n\n金幣、道具和月卡用掉就沒了，換手機或重裝後無法恢復。",
+  "@restore02": {
+    "description": "restore_dialog.dart"
+  },
+  "restore03": "取消",
+  "@restore03": {
+    "description": "restore_dialog.dart"
+  },
+  "restore04": "恢復",
+  "@restore04": {
+    "description": "restore_dialog.dart"
+  },
+  "restore05": "儲值功能即將開放，敬請期待",
+  "@restore05": {
+    "description": "restore_dialog.dart"
+  },
+  "restore06": "已恢復永久移除廣告和限定卡背（金幣、道具和月卡無法恢復）",
+  "@restore06": {
+    "description": "restore_dialog.dart"
+  },
+  "restore07": "沒有可以恢復的永久項目（金幣、道具和月卡無法恢復）",
+  "@restore07": {
+    "description": "restore_dialog.dart"
+  },
+  "update01": "夜市有新版本囉！",
+  "@update01": {
+    "description": "update_gate.dart"
+  },
+  "update02": "這個版本已經停止支援，請更新到最新版本再繼續玩。\n\n你的遊戲進度都保存在手機裡，更新後不會不見。",
+  "@update02": {
+    "description": "update_gate.dart"
+  },
+  "update03": "前往更新",
+  "@update03": {
+    "description": "update_gate.dart"
+  }
+}

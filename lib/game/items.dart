@@ -1,34 +1,55 @@
+import '../l10n/l10n.dart';
+
 /// 道具：用金幣購買，帶進關卡使用，用一次少一個。每局每種限用一次。
 /// 價格約是一關收入的一半（走透透一關約 300～500 枚，看廣告翻倍）。
 /// enum 的 name 會寫進存檔，上架後不要改。
 enum ItemType {
-  magnifier('🔍', '放大鏡', '自動配對一組牌', 250),
-  hourglass('⏳', '沙漏', '時間 +10 秒', 300),
-  charm('🧧', '護身符', '下一次翻錯不會中斷連擊', 200),
-  luckyCat('🐱', '招財貓', '這一局金幣 ×1.5', 600);
+  magnifier('🔍', 250),
+  hourglass('⏳', 300),
+  charm('🧧', 200),
+  luckyCat('🐱', 600);
 
-  const ItemType(this.emoji, this.label, this.description, this.price);
+  const ItemType(this.emoji, this.price);
 
   final String emoji;
-  final String label;
-  final String description;
+  String get label => switch (this) {
+        ItemType.magnifier => l10n.item01,
+        ItemType.hourglass => l10n.item03,
+        ItemType.charm => l10n.item05,
+        ItemType.luckyCat => l10n.item07,
+      };
+  String get description => switch (this) {
+        ItemType.magnifier => l10n.item02,
+        ItemType.hourglass => l10n.item04,
+        ItemType.charm => l10n.item06,
+        ItemType.luckyCat => l10n.item08,
+      };
   final int price;
 }
 
 /// 裝備：用金幣升級，效果永久有效。enum 的 name 會寫進存檔，上架後不要改。
 enum GearType {
-  hat('🧢', '老闆的帽子', [2000, 4000, 7000], tourOnly: true),
-  abacus('🧮', '算盤', [2000, 4000, 7000]),
-  cart('🛒', '攤車', [3000, 8000]),
-  glasses('👓', '老花眼鏡', [2500, 5000, 8000]),
-  lunchBag('🍱', '保溫便當袋', [3000, 9000]),
-  backpack('🎒', '大胃王背包', [2000, 4500, 8000], endlessOnly: true),
-  favor('🧧', '老闆的人情', [2500, 6000], endlessOnly: true);
+  hat('🧢', [2000, 4000, 7000], tourOnly: true),
+  abacus('🧮', [2000, 4000, 7000]),
+  cart('🛒', [3000, 8000]),
+  glasses('👓', [2500, 5000, 8000]),
+  lunchBag('🍱', [3000, 9000]),
+  backpack('🎒', [2000, 4500, 8000], endlessOnly: true),
+  favor('🧧', [2500, 6000], endlessOnly: true);
 
-  const GearType(this.emoji, this.label, this.costs, {this.endlessOnly = false, this.tourOnly = false});
+  const GearType(this.emoji, this.costs, {this.endlessOnly = false, this.tourOnly = false});
 
   final String emoji;
-  final String label;
+
+  String get label => switch (this) {
+        GearType.hat => l10n.item09,
+        GearType.abacus => l10n.item10,
+        GearType.cart => l10n.item11,
+        GearType.glasses => l10n.item12,
+        GearType.lunchBag => l10n.item13,
+        GearType.backpack => l10n.item14,
+        GearType.favor => l10n.item15,
+      };
 
   /// 只在夜市大胃王有效果。
   final bool endlessOnly;
@@ -37,7 +58,7 @@ enum GearType {
   final bool tourOnly;
 
   /// 商店和說明裡的限定標示。
-  String get modeTag => endlessOnly ? '（大胃王限定）' : (tourOnly ? '（走透透限定）' : '');
+  String get modeTag => endlessOnly ? l10n.item16 : (tourOnly ? l10n.item17 : '');
 
   /// 每一級的升級費用，長度就是最高等級。
   final List<int> costs;
@@ -46,13 +67,13 @@ enum GearType {
 
   /// 目前等級的效果說明。
   String effect(int level) => switch (this) {
-        GearType.hat => '每局時間 +${level * 2} 秒',
-        GearType.abacus => '過關金幣 +${level * 10}%',
-        GearType.cart => '連擊上限 ×${5 + level}',
-        GearType.glasses => '翻牌記憶 +${GearEffects.previewBonusSeconds(level)} 秒',
-        GearType.lunchBag => level >= 2 ? '翻錯時連擊只少 1 段，每局第一次翻錯不扣' : '翻錯時連擊只少 1 段，不會歸零',
-        GearType.backpack => '大胃王全部吃光的獎勵 +${level * 10}%',
-        GearType.favor => '大胃王老闆提示的冷卻少 ${GearEffects.bossHintCooldownCut(level)} 組',
+        GearType.hat => l10n.item18(level * 2),
+        GearType.abacus => l10n.item19(level * 10),
+        GearType.cart => l10n.item20(5 + level),
+        GearType.glasses => l10n.item21(GearEffects.previewBonusSeconds(level)),
+        GearType.lunchBag => level >= 2 ? l10n.item22 : l10n.item23,
+        GearType.backpack => l10n.item24(level * 10),
+        GearType.favor => l10n.item25(GearEffects.bossHintCooldownCut(level)),
       };
 }
 

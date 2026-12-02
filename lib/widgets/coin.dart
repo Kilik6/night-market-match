@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import '../l10n/l10n.dart';
 
 /// 卡通風格的金幣圖示：亮黃色圓形、深金色外框、中間一道凸起的直條，左上角有反光。
 class CoinIcon extends StatelessWidget {
@@ -108,7 +109,7 @@ class CoinText extends StatelessWidget {
         ],
       ),
       textAlign: textAlign,
-      semanticsLabel: text.replaceAll(marker, '金幣'),
+      semanticsLabel: text.replaceAll(marker, l10n.coin01),
     );
   }
 }

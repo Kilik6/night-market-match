@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme.dart';
 import 'coin.dart';
+import '../l10n/l10n.dart';
 
 /// 結算視窗的選項。
 enum ResultChoice { primary, watchAd, leave, upgrade }
@@ -88,7 +89,7 @@ class AdButton extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
               // 和時間到視窗的廣告標籤一樣：深黃底、淺色字
               decoration: BoxDecoration(color: const Color(0xFFA2580A), borderRadius: BorderRadius.circular(4)),
-              child: const Text('廣告', style: TextStyle(fontSize: 11, color: NightColors.paper)),
+              child: Text(l10n.widgets01, style: TextStyle(fontSize: 11, color: NightColors.paper)),
             ),
             const SizedBox(width: 8),
             // 深黃色字（和原本廣告按鈕同色）
@@ -121,7 +122,7 @@ class AdButton extends StatelessWidget {
               borderRadius: BorderRadius.circular(4),
             ),
             child: Text(
-              '廣告',
+              l10n.widgets01,
               style: TextStyle(fontSize: 11, color: onPaper ? NightColors.paper : NightColors.ink),
             ),
           ),
@@ -277,7 +278,7 @@ class ResultDialog extends StatelessWidget {
                               onShare!(box == null ? null : box.localToGlobal(Offset.zero) & box.size);
                             },
                             icon: const Icon(Icons.ios_share_rounded, size: 18, color: Color(0xFFA2580A)),
-                            label: const Text('分享成績',
+                            label: Text(l10n.widgets02,
                                 style: TextStyle(color: Color(0xFFA2580A), fontWeight: FontWeight.w700)),
                           ),
                         ),
@@ -404,8 +405,8 @@ class PreviewHint extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text(
-            '記住所有卡牌！',
+          Text(
+            l10n.widgets03,
             style: TextStyle(color: NightColors.ink, fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 2),
           ),
           // 每換一個數字就重建，從大縮回正常大小

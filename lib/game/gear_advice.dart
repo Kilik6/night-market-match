@@ -1,4 +1,5 @@
 import 'items.dart';
+import '../l10n/l10n.dart';
 
 /// 一局結束的時候，依這一局的情況建議玩家升級哪一件裝備。
 class GearAdvice {
@@ -63,24 +64,24 @@ GearAdvice? adviseGear({
   final next = current + 1;
   final cost = type.costs[current];
   final reason = switch (type) {
-    GearType.hat when closeToWin => '只差 $pairsLeft 組就收攤了！',
-    GearType.cart when hitComboCap => '連擊已經衝到上限 ×$comboCap！',
-    GearType.glasses || GearType.lunchBag when forgetful => '這一局翻錯了 $mistakes 次！',
+    GearType.hat when closeToWin => l10n.gear01(pairsLeft),
+    GearType.cart when hitComboCap => l10n.gear02(comboCap),
+    GearType.glasses || GearType.lunchBag when forgetful => l10n.gear03(mistakes),
     _ => '',
   };
-  final upgrade = '${type.label}升到 Lv.$next，';
+  final upgrade = l10n.gear04(type.label, next);
   final effect = switch (type) {
-    GearType.hat => '每局時間 +${GearEffects.bonusSeconds(next) - GearEffects.bonusSeconds(current)} 秒',
-    GearType.cart => '連擊上限提高到 ×${GearEffects.comboCap(next)}，分數更高',
+    GearType.hat => l10n.gear05(GearEffects.bonusSeconds(next) - GearEffects.bonusSeconds(current)),
+    GearType.cart => l10n.gear06(GearEffects.comboCap(next)),
     GearType.abacus =>
-      '金幣再 +${((GearEffects.coinMultiplier(next) - GearEffects.coinMultiplier(current)) * 100).round()}%',
+      l10n.gear07(((GearEffects.coinMultiplier(next) - GearEffects.coinMultiplier(current)) * 100).round()),
     GearType.glasses =>
-      '翻牌記憶多 ${GearEffects.previewBonusSeconds(next) - GearEffects.previewBonusSeconds(current)} 秒，更容易記住',
-    GearType.lunchBag => next >= 2 ? '每局第一次翻錯完全不扣連擊' : '翻錯時連擊只少 1 段，不會歸零',
+      l10n.gear08(GearEffects.previewBonusSeconds(next) - GearEffects.previewBonusSeconds(current)),
+    GearType.lunchBag => next >= 2 ? l10n.gear09 : l10n.gear10,
     GearType.backpack =>
-      '全部吃光的獎勵再 +${((GearEffects.clearBonusMultiplier(next) - GearEffects.clearBonusMultiplier(current)) * 100).round()}%',
-    GearType.favor => '老闆提示的冷卻再少 1 組，卡住時更快拿到提示',
+      l10n.gear11(((GearEffects.clearBonusMultiplier(next) - GearEffects.clearBonusMultiplier(current)) * 100).round()),
+    GearType.favor => l10n.gear12,
   };
-  final price = coins >= cost ? '（🪙 $cost，現在就升得起）' : '（🪙 $cost）';
+  final price = coins >= cost ? l10n.gear13(cost) : l10n.gear14(cost);
   return GearAdvice(type: type, nextLevel: next, cost: cost, message: '$reason$upgrade$effect$price');
 }

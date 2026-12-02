@@ -15,6 +15,7 @@ import '../widgets/card_widget.dart';
 import '../widgets/coin.dart';
 import '../widgets/night_scaffold.dart';
 import '../widgets/restore_dialog.dart';
+import '../l10n/l10n.dart';
 
 /// 夜市商店：道具、裝備、卡背、儲值四個分頁。沒開放儲值的版本（[PurchaseService.open] 是 false）
 /// 最後一頁改成「領金幣」，只有看廣告領金幣；連廣告都沒有的話就沒有這一頁。
@@ -141,11 +142,11 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
 
   /// 金幣不夠：提示還差多少，旁邊可以直接去儲值（沒開放儲值時去看廣告領金幣）。
   void _notEnough(int price) => _toast(
-        '金幣不夠，還差 🪙 ${price - _store.coins}',
+        l10n.shop01(price - _store.coins),
         action: _hasTopUpTab
             ? SnackBarAction(
                 key: const ValueKey('go_top_up'),
-                label: _open ? '去儲值' : '領金幣',
+                label: _open ? l10n.shop02 : l10n.shop03,
                 textColor: NightColors.glow,
                 onPressed: () => _tabs.animateTo(ShopScreen.topUpTab),
               )
@@ -167,36 +168,36 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
       case PurchaseResult.cancelled:
         return false;
       case PurchaseResult.pending:
-        _toast('付款處理中，完成後會自動發放');
+        _toast(l10n.shop04);
       case PurchaseResult.failed:
-        _toast('購買沒有完成，沒有扣款，請稍後再試');
+        _toast(l10n.shop05);
       case PurchaseResult.unavailable:
-        _toast('儲值功能即將開放，敬請期待');
+        _toast(l10n.shop06);
     }
     return false;
   }
 
   Future<void> _buyPack(CoinPack pack) async {
     if (_buying) return;
-    final result = await _waitForStore('付款處理中…', () => buyCoinPack(widget.purchases, _store, pack));
+    final result = await _waitForStore(l10n.shop07, () => buyCoinPack(widget.purchases, _store, pack));
     if (!mounted) return;
-    _report(result, '購買成功，獲得 🪙 ${pack.coins}');
+    _report(result, l10n.shop08(pack.coins));
   }
 
   Future<void> _buyMonthCard() async {
     if (_buying) return;
-    final result = await _waitForStore('付款處理中…', () => buyMonthCard(widget.purchases, _store));
+    final result = await _waitForStore(l10n.shop07, () => buyMonthCard(widget.purchases, _store));
     if (!mounted) return;
     if (result == null) return; // 天數還很多，按鈕本來就是關的
-    _report(result, '購買成功，獲得 🪙 $monthCardInstantCoins！每天記得到「每日任務」領 🪙 $monthCardDailyCoins');
+    _report(result, l10n.shop09(monthCardInstantCoins, monthCardDailyCoins));
   }
 
   Future<void> _buyStarterPack() async {
     if (_buying) return;
-    final result = await _waitForStore('付款處理中…', () => buyStarterPack(widget.purchases, _store));
+    final result = await _waitForStore(l10n.shop07, () => buyStarterPack(widget.purchases, _store));
     if (!mounted) return;
     if (result == null) return;
-    _report(result, '購買成功！獲得 🪙 $starterPackCoins、每種道具各 $starterPackItemsEach 個和限定卡背');
+    _report(result, l10n.shop10(starterPackCoins, starterPackItemsEach));
   }
 
   /// 新手禮包：限購一次，金幣、道具、限定卡背。
@@ -228,19 +229,19 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
                   runSpacing: 4,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    const Text('新手禮包',
+                    Text(l10n.shop11,
                         style: TextStyle(color: Color(0xFFFFD43B), fontSize: 17, fontWeight: FontWeight.w800)),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                       decoration: BoxDecoration(color: NightColors.lantern, borderRadius: BorderRadius.circular(6)),
-                      child: const Text('限購一次',
+                      child: Text(l10n.shop12,
                           style: TextStyle(color: NightColors.paper, fontSize: 11, fontWeight: FontWeight.w700)),
                     ),
                   ],
                 ),
                 const SizedBox(height: 4),
                 CoinText(
-                  '🪙 $starterPackCoins・每種道具各 $starterPackItemsEach 個・限定卡背「${skin.name}」',
+                  l10n.shop13(starterPackCoins, starterPackItemsEach, skin.name),
                   style: const TextStyle(color: NightColors.mist, fontSize: 13, height: 1.4),
                 ),
               ],
@@ -264,23 +265,23 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
     if (!mounted) return;
     setState(() => _buying = false);
     if (!earned) {
-      _toast('廣告目前無法播放，請稍後再試');
+      _toast(l10n.shop14);
       return;
     }
     final coins = await _store.claimShopAdCoins();
     if (!mounted || coins == 0) return;
     widget.sounds.play(Sfx.coin);
     setState(() {});
-    _toast('獲得 🪙 $coins');
+    _toast(l10n.shop15(coins));
   }
 
   Widget _adCoinsCard() {
     final left = _store.shopAdCoinsLeft;
     return _row(
       emoji: '📺',
-      title: '看廣告領金幣',
-      subtitle: left > 0 ? '每次 🪙 $shopAdCoins・今天還剩 $left 次' : '今天的次數用完了，明天再來',
-      action: _buyButton(const ValueKey('ad_coins'), '看廣告', left > 0 && !_buying ? _watchAdForCoins : null),
+      title: l10n.shop16,
+      subtitle: left > 0 ? l10n.shop17(shopAdCoins, left) : l10n.shop18,
+      action: _buyButton(const ValueKey('ad_coins'), l10n.shop19, left > 0 && !_buying ? _watchAdForCoins : null),
     );
   }
 
@@ -315,26 +316,25 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
                   runSpacing: 4,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    const Text('夜市月卡',
+                    Text(l10n.shop20,
                         style: TextStyle(color: NightColors.glow, fontSize: 17, fontWeight: FontWeight.w800)),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                       decoration: BoxDecoration(color: NightColors.lantern, borderRadius: BorderRadius.circular(6)),
-                      child: const Text('最划算',
+                      child: Text(l10n.shop21,
                           style: TextStyle(color: NightColors.paper, fontSize: 11, fontWeight: FontWeight.w700)),
                     ),
                   ],
                 ),
                 const SizedBox(height: 4),
                 CoinText(
-                  '馬上得到 🪙 $monthCardInstantCoins，之後 $monthCardDays 天每天到「每日任務」領 🪙 $monthCardDailyCoins，'
-                  '共 🪙 $monthCardTotalCoins',
+                  l10n.shop22(monthCardInstantCoins, monthCardDays, monthCardDailyCoins, monthCardTotalCoins),
                   style: const TextStyle(color: NightColors.mist, fontSize: 13, height: 1.4),
                 ),
                 if (daysLeft > 0) ...[
                   const SizedBox(height: 4),
                   Text(
-                    canBuy ? '月卡剩 $daysLeft 天，現在續購會接在後面' : '月卡剩 $daysLeft 天，剩 $monthCardDays 天以內才能續購',
+                    canBuy ? l10n.shop23(daysLeft) : l10n.shop24(daysLeft, monthCardDays),
                     key: const ValueKey('month_card_days'),
                     style: const TextStyle(color: NightColors.jade, fontSize: 13, fontWeight: FontWeight.w700),
                   ),
@@ -352,14 +352,14 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
 
   Future<void> _buyRemoveAds() async {
     if (_buying || _store.adsRemoved) return;
-    final result = await _waitForStore('付款處理中…', () => buyRemoveAds(widget.purchases, _store));
+    final result = await _waitForStore(l10n.shop07, () => buyRemoveAds(widget.purchases, _store));
     if (!mounted) return;
-    _report(result, '已永久移除廣告，謝謝支持！');
+    _report(result, l10n.shop25);
   }
 
   Future<void> _restore() async {
     if (_buying || !await confirmRestore(context) || !mounted) return;
-    final restored = await _waitForStore('恢復購買中…', () => restorePurchases(widget.purchases, _store));
+    final restored = await _waitForStore(l10n.shop26, () => restorePurchases(widget.purchases, _store));
     if (!mounted) return;
     _toast(restoreResultText(restored));
   }
@@ -392,11 +392,11 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
       return;
     }
     if (skin.achievementOnly) {
-      _toast('完成成就「${skin.name}」就能獲得');
+      _toast(l10n.shop27(skin.name));
       return;
     }
     if (skin.packOnly) {
-      _toast('新手禮包限定卡背，到「儲值」分頁看看');
+      _toast(l10n.shop28);
       _tabs.animateTo(ShopScreen.topUpTab);
       return;
     }
@@ -410,7 +410,7 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
     widget.sounds.play(Sfx.coin);
     if (!mounted) return;
     setState(() {});
-    _toast('解鎖「${skin.name}」，已經換上了');
+    _toast(l10n.shop29(skin.name));
   }
 
   @override
@@ -420,7 +420,7 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
       appBar: AppBar(
         backgroundColor: NightColors.night,
         foregroundColor: NightColors.paper,
-        title: const Text('夜市商店', style: TextStyle(fontWeight: FontWeight.w700)),
+        title: Text(l10n.shop30, style: TextStyle(fontWeight: FontWeight.w700)),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 16),
@@ -433,10 +433,10 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
           unselectedLabelColor: NightColors.mist,
           indicatorColor: NightColors.glow,
           tabs: [
-            const Tab(text: '道具'),
-            const Tab(text: '裝備'),
-            const Tab(text: '卡背'),
-            if (_hasTopUpTab) Tab(key: const ValueKey('tab_top_up'), text: _open ? '儲值' : '領金幣'),
+            Tab(text: l10n.shop31),
+            Tab(text: l10n.shop32),
+            Tab(text: l10n.shop33),
+            if (_hasTopUpTab) Tab(key: const ValueKey('tab_top_up'), text: _open ? l10n.shop34 : l10n.shop03),
           ],
         ),
       ),
@@ -473,7 +473,7 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
               const SizedBox(height: 16),
               Text(text, style: const TextStyle(color: NightColors.paper, fontSize: 16, fontWeight: FontWeight.w700)),
               const SizedBox(height: 4),
-              const Text('請稍候，不要關閉 App', style: TextStyle(color: NightColors.mist, fontSize: 13)),
+              Text(l10n.shop35, style: TextStyle(color: NightColors.mist, fontSize: 13)),
             ],
           ),
         ),
@@ -532,7 +532,7 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
         final type = ShopScreen.sortedItems[i];
         return _row(
           emoji: type.emoji,
-          title: '${type.label}（持有 ${_store.itemCount(type)}）',
+          title: l10n.shop36(type.label, _store.itemCount(type)),
           subtitle: type.description,
           action: _buyButton(ValueKey('buy_${type.name}'), '🪙 ${type.price}', () => _buyItem(type)),
         );
@@ -549,13 +549,13 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
         final type = ShopScreen.sortedGear[i];
         final level = _store.gearLevel(type);
         final cost = _store.upgradeCost(type);
-        final next = cost == null ? '已達最高等級' : '下一級：${type.effect(level + 1)}';
+        final next = cost == null ? l10n.shop37 : l10n.shop38(type.effect(level + 1));
         return _row(
           emoji: type.emoji,
           title: '${type.label}${type.modeTag}  Lv.$level / ${type.maxLevel}',
           subtitle: level == 0 ? next : '${type.effect(level)}\n$next',
           action: cost == null
-              ? const Text('滿級', style: TextStyle(color: NightColors.jade, fontWeight: FontWeight.w700))
+              ? Text(l10n.shop39, style: TextStyle(color: NightColors.jade, fontWeight: FontWeight.w700))
               : _buyButton(ValueKey('upgrade_${type.name}'), '🪙 $cost', () => _upgrade(type)),
         );
       },
@@ -581,13 +581,13 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
         final isEquipped = skin.id == equipped;
         final String label;
         if (isEquipped) {
-          label = '使用中';
+          label = l10n.shop40;
         } else if (isOwned) {
-          label = '換上';
+          label = l10n.shop41;
         } else if (skin.achievementOnly) {
-          label = '🏆 成就獎勵';
+          label = l10n.shop42;
         } else if (skin.packOnly) {
-          label = '🎁 新手禮包';
+          label = l10n.shop43;
         } else {
           label = '🪙 ${skin.price}';
         }
@@ -669,21 +669,21 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
             children: [
               const Text('🚫', style: TextStyle(fontSize: 30)),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('永久移除廣告',
+                    Text(l10n.shop44,
                         style: TextStyle(color: NightColors.glow, fontSize: 17, fontWeight: FontWeight.w800)),
                     SizedBox(height: 2),
-                    Text('不再自動跳出插頁廣告。想要偷看、續命、金幣 ×2 時，仍然可以自己選擇看廣告領獎勵。',
+                    Text(l10n.shop45,
                         style: TextStyle(color: NightColors.mist, fontSize: 13, height: 1.4)),
                   ],
                 ),
               ),
               const SizedBox(width: 8),
               removed
-                  ? const Text('已購買',
+                  ? Text(l10n.shop46,
                       key: ValueKey('remove_ads_owned'),
                       style: TextStyle(color: NightColors.jade, fontWeight: FontWeight.w700))
                   : _buyButton(
@@ -692,23 +692,23 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
           ),
         ),
         const SizedBox(height: 18),
-        const Padding(
+        Padding(
           padding: EdgeInsets.only(left: 4, bottom: 8),
-          child: Text('儲值金幣', style: TextStyle(color: NightColors.mist, fontSize: 13, letterSpacing: 1.5)),
+          child: Text(l10n.shop47, style: TextStyle(color: NightColors.mist, fontSize: 13, letterSpacing: 1.5)),
         ),
         for (final pack in coinPacks) ...[
           // 金幣數量放在名稱下面，右邊只放價格，窄螢幕也放得下
           _row(
             emoji: pack.emoji,
             title: pack.name,
-            subtitle: '🪙 ${pack.coins}・${pack.bonus >= 0.01 ? '多送 ${(pack.bonus * 100).round()}%' : '基本方案'}',
+            subtitle: '🪙 ${pack.coins}・${pack.bonus >= 0.01 ? l10n.shopPackBonus((pack.bonus * 100).round()) : l10n.shopPackBasic}',
             action: _buyButton(ValueKey('pack_${pack.id}'), _price(pack.id), _buying ? null : () => _buyPack(pack)),
           ),
           const SizedBox(height: 10),
         ],
         const SizedBox(height: 6),
-        const Text(
-          '購買的金幣和月卡存在這支手機裡，刪除 App 或換手機後不會保留。「永久移除廣告」換手機後可以按下面的「恢復購買」取回。',
+        Text(
+          l10n.shop48,
           style: TextStyle(color: NightColors.mist, fontSize: 12, height: 1.5),
         ),
         const SizedBox(height: 10),
@@ -717,7 +717,7 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
             key: const ValueKey('restore'),
             onPressed: _buying ? null : _restore,
             icon: const Icon(Icons.restore_rounded, color: NightColors.mist),
-            label: const Text('恢復購買', style: TextStyle(color: NightColors.mist)),
+            label: Text(l10n.shop49, style: TextStyle(color: NightColors.mist)),
           ),
         ),
       ],

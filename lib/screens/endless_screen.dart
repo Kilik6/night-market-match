@@ -25,6 +25,7 @@ import '../widgets/match_effects.dart';
 import '../widgets/night_scaffold.dart';
 import '../widgets/rolling_number.dart';
 import 'shop_screen.dart';
+import '../l10n/l10n.dart';
 
 /// 「夜市大胃王」無盡模式：沒有時間限制，老闆一直上菜，桌子塞滿就收攤，挑戰最高分。
 class EndlessScreen extends StatefulWidget {
@@ -57,8 +58,8 @@ class EndlessScreen extends StatefulWidget {
   /// 商店付款（「強化裝備」打開的商店會用到）。沒給就用開發測試用的假商店。
   final PurchaseService? purchases;
 
-  static const title = '夜市大胃王';
-  static const dailyTitle = '每日挑戰';
+  static final title = l10n.endless01;
+  static final dailyTitle = l10n.endless02;
 
   final ProgressStore store;
   final AdService ads;
@@ -151,8 +152,8 @@ class EndlessScreenState extends State<EndlessScreen> {
   /// 桌上的牌到這個數字，桌面條變紅提醒（桌子 8 成滿）。
   static const crowdedCards = 16;
 
-  static const _intro = '老闆會一直上菜，桌子塞滿就收攤！';
-  static const _dailyIntro = '只有 $dailyTurnLimit 翻，每一翻都要算準！';
+  static final _intro = l10n.endless03;
+  static final _dailyIntro = l10n.endless04(dailyTurnLimit);
 
   /// 每日挑戰的月光配色。
   static const moonGlow = Color(0xFF8FA8FF);
@@ -319,7 +320,7 @@ class EndlessScreenState extends State<EndlessScreen> {
       timer.cancel();
       setState(() {
         _game.endPreview();
-        _message = _game.wave == 1 ? _introText : '開吃！';
+        _message = _game.wave == 1 ? _introText : l10n.endless05;
       });
     });
   }
@@ -339,17 +340,17 @@ class EndlessScreenState extends State<EndlessScreen> {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: NightColors.paper,
-        title: const Text('重新開始這一輪？', style: TextStyle(color: NightColors.ink, fontWeight: FontWeight.w800)),
-        content: const Text('這一輪的分數和金幣不會保存。', style: TextStyle(color: NightColors.ink)),
+        title: Text(l10n.endless06, style: TextStyle(color: NightColors.ink, fontWeight: FontWeight.w800)),
+        content: Text(l10n.endless07, style: TextStyle(color: NightColors.ink)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('繼續吃', style: TextStyle(color: NightColors.ink)),
+            child: Text(l10n.endless08, style: TextStyle(color: NightColors.ink)),
           ),
           TextButton(
             key: const ValueKey('confirm_restart'),
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('重新開始', style: TextStyle(color: Color(0xFFC0392B), fontWeight: FontWeight.w700)),
+            child: Text(l10n.endless09, style: TextStyle(color: Color(0xFFC0392B), fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -374,22 +375,22 @@ class EndlessScreenState extends State<EndlessScreen> {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: NightColors.paper,
-        title: const Text('不吃了嗎？', style: TextStyle(color: NightColors.ink, fontWeight: FontWeight.w800)),
+        title: Text(l10n.endless10, style: TextStyle(color: NightColors.ink, fontWeight: FontWeight.w800)),
         content: Text(
           widget.dailyChallenge
-              ? '每日挑戰一天只能玩一次，現在離開就結束今天的挑戰，以目前的 ${_game.score} 分記錄。'
-              : '這一輪的分數和金幣不會保存。',
+              ? l10n.endless11(_game.score)
+              : l10n.endless07,
           style: const TextStyle(color: NightColors.ink),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('繼續吃', style: TextStyle(color: NightColors.ink)),
+            child: Text(l10n.endless08, style: TextStyle(color: NightColors.ink)),
           ),
           TextButton(
             key: const ValueKey('confirm_leave'),
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('離開', style: TextStyle(color: Color(0xFFC0392B), fontWeight: FontWeight.w700)),
+            child: Text(l10n.endless12, style: TextStyle(color: Color(0xFFC0392B), fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -428,7 +429,7 @@ class EndlessScreenState extends State<EndlessScreen> {
     setState(() => _paused = true);
     final earned = await _duringAd(widget.ads.showRewarded);
     if (mounted) setState(() => _paused = false);
-    if (!earned && mounted) _toast('廣告目前無法播放，請稍後再試');
+    if (!earned && mounted) _toast(l10n.endless13);
     return earned;
   }
 
@@ -444,7 +445,7 @@ class EndlessScreenState extends State<EndlessScreen> {
       case PickResult.mismatched:
         _sounds.play(Sfx.miss);
         final saved = !_game.charmActive && _game.usedItems.contains(ItemType.charm) && _game.combo > 1;
-        setState(() => _message = saved ? '護身符保住了連擊！' : '不一樣，連擊中斷');
+        setState(() => _message = saved ? l10n.endless14 : l10n.endless15);
         _hideTimer = Timer(const Duration(milliseconds: 700), _afterMiss);
       case PickResult.matched:
       case PickResult.finished:
@@ -460,8 +461,10 @@ class EndlessScreenState extends State<EndlessScreen> {
       if (!_game.isEnded) {
         final served = _game.lastServedPairs - (_game.lastMissPenalty ? 1 : 0);
         _message = _game.lastMissPenalty
-            ? '翻錯 ${EndlessGame.missesPerPenalty} 次，老闆加菜！${_servedNote(served)}'
-            : '翻錯了！再錯 ${_game.missesUntilPenalty} 次老闆就加菜${served > 0 ? '・老闆上菜' : ''}';
+            ? l10n.endless16(EndlessGame.missesPerPenalty, _servedNote(served))
+            : served > 0
+                ? l10n.endless17Served(_game.missesUntilPenalty)
+                : l10n.endless17(_game.missesUntilPenalty);
       }
     });
     if (_game.isEnded) {
@@ -472,7 +475,7 @@ class EndlessScreenState extends State<EndlessScreen> {
   }
 
   /// 這一回合除了翻錯加的菜，老闆又照進度上了幾組。
-  String _servedNote(int pairs) => pairs > 0 ? '又上了 $pairs 組菜' : '';
+  String _servedNote(int pairs) => pairs > 0 ? l10n.endless18(pairs) : '';
 
   /// 連續翻錯太多次：老闆偷偷亮出一組對子。
   void _maybeBossHint() {
@@ -481,7 +484,7 @@ class EndlessScreenState extends State<EndlessScreen> {
     _sounds.play(Sfx.coin);
     setState(() {
       _bossHint = hint;
-      _message = '老闆偷偷告訴你：這兩張是一對！';
+      _message = l10n.endless19;
     });
     _bossHintTimer?.cancel();
     _bossHintTimer = Timer(bossHintDuration, () {
@@ -503,21 +506,21 @@ class EndlessScreenState extends State<EndlessScreen> {
       ));
     }
     if (reduceMotion) _syncScore();
-    final isNew = !_store.discoveredFoods.contains(food.name);
+    final isNew = !_store.discoveredFoods.contains(food.id);
     _store.recordMatch(food, _game.lastCombo);
     final strong = _game.lastCombo >= 3 || _game.lastFever;
     _sounds.play(strong ? Sfx.combo : Sfx.match);
     vibrateOnMatch(_store, strong: strong);
     setState(() {
-      final fever = _game.lastFever ? '大胃王時間 ' : '';
+      final fever = _game.lastFever ? l10n.endless20 : '';
       final head = _game.lastCombo > 1
-          ? '${food.name}！$fever${_game.lastCombo} 連擊 +${_game.lastPoints}'
+          ? l10n.endless21(food.name, fever, _game.lastCombo, _game.lastPoints)
           : '${food.name} +${_game.lastPoints}';
-      final served = _game.lastServedPairs > 0 ? '・老闆上菜' : '';
-      _message = isNew ? '$head・收錄圖鑑$served' : '$head$served';
+      final served = _game.lastServedPairs > 0 ? l10n.endless22 : '';
+      _message = isNew ? l10n.endless23(head, served) : '$head$served';
       if (_game.feverJustStarted) {
         _store.recordFever();
-        _message = '大胃王時間！接下來 ${EndlessGame.feverMatches} 組分數 ×${EndlessGame.feverMultiplier}';
+        _message = l10n.endless24(EndlessGame.feverMatches, EndlessGame.feverMultiplier);
       }
     });
     if (_game.boardCleared) _store.recordAllClear();
@@ -548,7 +551,7 @@ class EndlessScreenState extends State<EndlessScreen> {
       _game.nextWave();
     });
     _startPreview(quick: true);
-    setState(() => _message = _game.isPreviewing ? '全部吃光 +$bonus！記住新的牌' : '全部吃光 +$bonus！繼續吃');
+    setState(() => _message = _game.isPreviewing ? l10n.endless25(bonus) : l10n.endless26(bonus));
     if (!MediaQuery.of(context).disableAnimations) {
       for (var k = 0; k < fireworks.length; k++) {
         final (at, intensity) = fireworks[k];
@@ -566,7 +569,7 @@ class EndlessScreenState extends State<EndlessScreen> {
     _sounds.play(_game.outOfTurns ? Sfx.win : Sfx.lose);
     setState(() {
       _bossHint = const [];
-      _message = _game.outOfTurns ? '$dailyTurnLimit 翻用完，今日挑戰結束！' : '桌子塞滿了，吃不下了！';
+      _message = _game.outOfTurns ? l10n.endless27(dailyTurnLimit) : l10n.endless28;
       _syncScore();
     });
     _endTimer?.cancel();
@@ -590,10 +593,10 @@ class EndlessScreenState extends State<EndlessScreen> {
         break; // 大胃王不能用
       case ItemType.charm:
         _sounds.play(Sfx.coin);
-        setState(() => _message = '護身符生效：下一次翻錯不會中斷連擊');
+        setState(() => _message = l10n.endless29);
       case ItemType.luckyCat:
         _sounds.play(Sfx.coin);
-        setState(() => _message = '招財貓生效：這一輪金幣 ×1.5');
+        setState(() => _message = l10n.endless30);
     }
   }
 
@@ -605,20 +608,20 @@ class EndlessScreenState extends State<EndlessScreen> {
       builder: (context) => AlertDialog(
         backgroundColor: NightColors.paper,
         title: Text(
-          '${type.emoji} ${type.label}用完了',
+          l10n.endless31(type.emoji, type.label),
           style: const TextStyle(color: NightColors.ink, fontWeight: FontWeight.w800),
         ),
         content: Text(type.description, style: const TextStyle(color: NightColors.ink)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('取消', style: TextStyle(color: NightColors.ink)),
+            child: Text(l10n.endless32, style: TextStyle(color: NightColors.ink)),
           ),
           TextButton(
             key: const ValueKey('free_item'),
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text(
-              '看廣告領 1 個',
+            child: Text(
+              l10n.endless33,
               style: TextStyle(color: Color(0xFFA2580A), fontWeight: FontWeight.w700),
             ),
           ),
@@ -634,7 +637,7 @@ class EndlessScreenState extends State<EndlessScreen> {
       await _store.addItem(type);
       if (mounted) {
         setState(() {});
-        _toast('獲得 1 個${type.label}');
+        _toast(l10n.endless34(type.label));
       }
     }
   }
@@ -652,7 +655,7 @@ class EndlessScreenState extends State<EndlessScreen> {
       return;
     }
     if (!started) return;
-    setState(() => _message = '記住位置！');
+    setState(() => _message = l10n.endless35);
     _peekTimer = Timer(peekDuration, () {
       if (mounted) setState(_game.endPeek);
     });
@@ -674,7 +677,7 @@ class EndlessScreenState extends State<EndlessScreen> {
       );
     } catch (e) {
       debugPrint('分享失敗：$e');
-      if (mounted) _toast('分享失敗，請稍後再試');
+      if (mounted) _toast(l10n.endless36);
     }
   }
 
@@ -726,32 +729,32 @@ class EndlessScreenState extends State<EndlessScreen> {
       barrierDismissible: false,
       builder: (context) => ResultDialog(
         title: widget.dailyChallenge
-            ? '今日挑戰結束'
-            : (isRecord ? '新紀錄！吃飽收攤' : '吃飽收攤'),
+            ? l10n.endless37
+            : (isRecord ? l10n.endless38 : l10n.endless39),
         lines: [
-          '吃了 ${_game.matches} 組，最高 ${_game.bestCombo} 連擊',
-          if (_game.allClears > 0) '全部吃光 ${_game.allClears} 次',
-          '總分 ${_game.score}',
+          l10n.endless40(_game.matches, _game.bestCombo),
+          if (_game.allClears > 0) l10n.endless41(_game.allClears),
+          l10n.endless42(_game.score),
           if (daily) ...[
-            '${_rule.title}・🔥 連續挑戰 ${_store.dailyStreak} 天',
-            '明天換一盤，再來挑戰！',
+            l10n.endless43(_rule.title, _store.dailyStreak),
+            l10n.endless44,
           ]
           else if (isRecord)
-            '刷新最高分！（原本 $_bestAtStart）'
+            l10n.endless45(_bestAtStart)
           else
-            '最高分 ${_store.endlessBest}',
-          '獲得 🪙 $coins',
-          for (final a in newAchievements) '🏆 成就達成：${a.name}',
+            l10n.endless46(_store.endlessBest),
+          l10n.endless47(coins),
+          for (final a in newAchievements) l10n.endless48(a.name),
         ],
         // 每日挑戰為了公平不能喝酸梅湯，改成看廣告金幣 ×2
         adLabel: daily
-            ? (coins > 0 && !_coinsDoubled ? '看廣告金幣 ×2' : null)
-            : (_game.canRevive ? '看廣告喝酸梅湯，收掉 ${EndlessGame.reviveRemovePairs * 2} 張' : null),
+            ? (coins > 0 && !_coinsDoubled ? l10n.endless49 : null)
+            : (_game.canRevive ? l10n.endless50(EndlessGame.reviveRemovePairs * 2) : null),
         // 每日挑戰一天只能玩一次，沒有再一輪
-        primaryLabel: widget.dailyChallenge ? null : '再吃一輪',
-        leaveLabel: '回到首頁',
+        primaryLabel: widget.dailyChallenge ? null : l10n.endless51,
+        leaveLabel: l10n.endless52,
         emphasizeAd: !daily,
-        upgradeLabel: advice == null || widget.dailyChallenge ? null : '強化裝備再挑戰',
+        upgradeLabel: advice == null || widget.dailyChallenge ? null : l10n.endless53,
         upgradeHint: advice?.message,
         onShare: (origin) => _shareScore(isRecord, origin),
       ),
@@ -766,7 +769,7 @@ class EndlessScreenState extends State<EndlessScreen> {
         await _store.addCoins(coins * 2);
         if (!mounted) return;
         _sounds.play(Sfx.coin);
-        _toast('金幣 ×2，獲得 🪙 ${coins * 2}');
+        _toast(l10n.endless54(coins * 2));
         _leave();
       } else {
         await _showEndDialog(); // 廣告沒播成功，回到結算視窗
@@ -778,7 +781,7 @@ class EndlessScreenState extends State<EndlessScreen> {
       final earned = await _watchRewarded();
       if (!mounted) return;
       if (earned && _game.revive()) {
-        setState(() => _message = '喝了酸梅湯，桌上收掉 ${EndlessGame.reviveRemovePairs * 2} 張，繼續吃！');
+        setState(() => _message = l10n.endless55(EndlessGame.reviveRemovePairs * 2));
       } else {
         await _showEndDialog(); // 廣告沒播成功，回到結算視窗
       }
@@ -886,11 +889,11 @@ class EndlessScreenState extends State<EndlessScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('今日規則：${_rule.title}',
+                Text(l10n.endless56(_rule.title),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(color: NightColors.paper, fontSize: 14, fontWeight: FontWeight.w700)),
-                Text('${_rule.description}・不能用道具',
+                Text(l10n.endless57(_rule.description),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(color: NightColors.mist, fontSize: 12)),
@@ -913,8 +916,8 @@ class EndlessScreenState extends State<EndlessScreen> {
               label: type.label,
               // 沙漏是加時間的，大胃王沒有時間限制
               badge: type == ItemType.hourglass
-                  ? '走透透用'
-                  : (_game.usedItems.contains(type) ? '已用' : '×${_store.itemCount(type)}'),
+                  ? l10n.endless58
+                  : (_game.usedItems.contains(type) ? l10n.endless59 : '×${_store.itemCount(type)}'),
               onTap: !_paused && _game.canUseItem(type) ? () => _onItem(type) : null,
             ),
           ),
@@ -924,8 +927,8 @@ class EndlessScreenState extends State<EndlessScreen> {
           child: ItemTile(
             key: const ValueKey('peek'),
             emoji: '👀',
-            label: '偷看',
-            badge: '廣告',
+            label: l10n.endless60,
+            badge: l10n.endless61,
             onTap: _game.canPeek && !_paused ? _onPeek : null,
           ),
         ),
@@ -939,7 +942,7 @@ class EndlessScreenState extends State<EndlessScreen> {
       children: [
         IconButton(
           key: const ValueKey('back'),
-          tooltip: '返回',
+          tooltip: l10n.endless62,
           onPressed: _onBack,
           color: NightColors.paper,
           icon: const Icon(Icons.arrow_back_rounded),
@@ -947,7 +950,7 @@ class EndlessScreenState extends State<EndlessScreen> {
         Text(widget.dailyChallenge ? '📅' : '👑', style: const TextStyle(fontSize: 18)),
         const SizedBox(width: 4),
         Semantics(
-          label: widget.dailyChallenge ? '今天每日挑戰的最高分' : '最高分',
+          label: widget.dailyChallenge ? l10n.endless63 : l10n.endless64,
           child: Text(
             '${max(_best, _game.score)}',
             key: const ValueKey('endless_progress'),
@@ -958,7 +961,7 @@ class EndlessScreenState extends State<EndlessScreen> {
         if (widget.leaderboards.available)
           IconButton(
             key: const ValueKey('leaderboard'),
-            tooltip: '排行榜',
+            tooltip: l10n.endless65,
             onPressed: () => widget.leaderboards.show(_board),
             color: NightColors.paper,
             icon: const Icon(Icons.leaderboard_rounded),
@@ -967,7 +970,7 @@ class EndlessScreenState extends State<EndlessScreen> {
         if (!widget.dailyChallenge)
           IconButton(
             key: const ValueKey('restart'),
-            tooltip: '重新開始',
+            tooltip: l10n.endless09,
             onPressed: _onRestart,
             color: NightColors.paper,
             icon: const Icon(Icons.refresh_rounded),
@@ -1022,8 +1025,8 @@ class EndlessScreenState extends State<EndlessScreen> {
         scale: 1.2,
         child: Text(
           fever
-              ? '🔥 大胃王時間 ×${EndlessGame.feverMultiplier}・${_game.combo} 連擊・剩 ${_game.feverLeft} 組'
-              : '×${_game.combo} 連擊',
+              ? l10n.endless66(EndlessGame.feverMultiplier, _game.combo, _game.feverLeft)
+              : l10n.endless67(_game.combo),
           key: const ValueKey('combo'),
           style: TextStyle(
             color: fever ? NightColors.glow : NightColors.paper,
@@ -1041,7 +1044,7 @@ class EndlessScreenState extends State<EndlessScreen> {
     final crowded = count >= crowdedCards;
     return Row(
       children: [
-        const Text('桌面', style: TextStyle(color: NightColors.mist, fontSize: 12, letterSpacing: 1)),
+        Text(l10n.endless68, style: TextStyle(color: NightColors.mist, fontSize: 12, letterSpacing: 1)),
         const SizedBox(width: 8),
         Expanded(
           child: ClipRRect(
@@ -1074,7 +1077,7 @@ class EndlessScreenState extends State<EndlessScreen> {
         if (_game.turnsLeft case final left?)
           // 每日挑戰：剩幾翻比什麼時候上菜重要，剩 5 翻變紅
           Text(
-            '剩 $left 翻',
+            l10n.endless69(left),
             key: const ValueKey('turns_left'),
             style: TextStyle(
               color: left <= 5 ? NightColors.lantern : moonGlow,
@@ -1085,7 +1088,7 @@ class EndlessScreenState extends State<EndlessScreen> {
           )
         else
           Text(
-            '再翻 ${_game.turnsUntilServe} 次上菜',
+            l10n.endless70(_game.turnsUntilServe),
             key: const ValueKey('next_serve'),
             style: const TextStyle(color: NightColors.mist, fontSize: 12),
           ),
@@ -1240,7 +1243,7 @@ class EndlessScreenState extends State<EndlessScreen> {
         at: at,
         intensity: m.combo + 1,
         seed: _burstCount++,
-        sublabel: m.combo > 1 ? '${m.combo} 連擊' : null,
+        sublabel: m.combo > 1 ? l10n.endless71(m.combo) : null,
       ));
     });
     // 加分的數字從相撞的地方往上飛，撞到總分時才加上去

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../theme.dart';
 import '../widgets/night_scaffold.dart';
+import '../l10n/l10n.dart';
 
 /// 開源授權：列出 App 用到的開源套件（Flutter 打包時自動收集的授權聲明），點進去看全文。
 /// MIT、BSD、Apache 等授權都要求附上原作者的版權聲明。
@@ -34,7 +35,7 @@ class _LicensesScreenState extends State<LicensesScreen> {
   @override
   Widget build(BuildContext context) {
     return NightScaffold(
-      title: '開源授權',
+      title: l10n.licenses01,
       child: FutureBuilder<Map<String, List<String>>>(
         future: _licenses,
         builder: (context, snapshot) {
@@ -45,10 +46,10 @@ class _LicensesScreenState extends State<LicensesScreen> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
             children: [
-              const Padding(
+              Padding(
                 padding: EdgeInsets.fromLTRB(4, 0, 4, 12),
                 child: Text(
-                  '夜市翻牌使用了以下開源軟體，感謝這些作者。點選套件可以看授權全文。',
+                  l10n.licenses02,
                   style: TextStyle(color: NightColors.mist, fontSize: 14, height: 1.5),
                 ),
               ),
@@ -62,7 +63,7 @@ class _LicensesScreenState extends State<LicensesScreen> {
                       ListTile(
                         key: ValueKey('license_$name'),
                         title: Text(name, style: const TextStyle(color: NightColors.paper, fontSize: 15)),
-                        subtitle: Text('${texts.length} 份授權',
+                        subtitle: Text(l10n.licenses03(texts.length),
                             style: const TextStyle(color: NightColors.mist, fontSize: 12)),
                         trailing: const Icon(Icons.chevron_right_rounded, color: NightColors.mist),
                         onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(

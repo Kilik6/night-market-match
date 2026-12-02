@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/l10n.dart';
 
 /// 卡背的底紋。紅燈籠維持單色（[plain]），其他每款各有一種呼應主題的花紋。
 enum CardPattern { plain, lattice, stars, mahjong, poke, waves, confetti, rings, checker, map, rays, chevron, pinstripe, sparkle }
@@ -51,29 +52,29 @@ const defaultSkinId = 'lantern';
 /// emoji 卡背圖案的放大倍率。
 const emojiMarkScale = 1.75;
 
-const cardSkins = <CardSkin>[
+final cardSkins = <CardSkin>[
   CardSkin(
     id: defaultSkinId,
-    name: '紅燈籠',
+    name: l10n.skin01,
     price: 0,
     base: Color(0xFFE8432F),
     edge: Color(0xFFF2735F),
-    mark: '夜',
+    mark: l10n.skin02,
     markColor: Color(0xFFFBF1DC),
   ),
   CardSkin(
     id: 'fortune',
-    name: '招財金',
+    name: l10n.skin03,
     price: 2000,
     base: Color(0xFFD9A21B),
     edge: Color(0xFFF5CB5C),
-    mark: '福',
+    mark: l10n.skin04,
     markColor: Color(0xFF8A1C12),
     pattern: CardPattern.lattice,
   ),
   CardSkin(
     id: 'starry',
-    name: '夜空藍',
+    name: l10n.skin05,
     price: 4000,
     base: Color(0xFF27407A),
     edge: Color(0xFF4F6DB3),
@@ -83,17 +84,17 @@ const cardSkins = <CardSkin>[
   ),
   CardSkin(
     id: 'mahjong',
-    name: '摸麻將',
+    name: l10n.skin06,
     price: 6000,
     base: Color(0xFF1F6B4A),
     edge: Color(0xFFE8D9B5),
-    mark: '發',
+    mark: l10n.skin07,
     markColor: Color(0xFF1E7B3C),
     pattern: CardPattern.mahjong,
   ),
   CardSkin(
     id: 'pokepoke',
-    name: '戳戳樂',
+    name: l10n.skin08,
     price: 9000,
     base: Color(0xFFF2B83A),
     edge: Color(0xFFE84A5F),
@@ -104,7 +105,7 @@ const cardSkins = <CardSkin>[
   ),
   CardSkin(
     id: 'goldfish',
-    name: '撈金魚',
+    name: l10n.skin09,
     price: 3000,
     base: Color(0xFF1E6FA8),
     edge: Color(0xFF5FB8E8),
@@ -115,7 +116,7 @@ const cardSkins = <CardSkin>[
   ),
   CardSkin(
     id: 'balloon',
-    name: '射氣球',
+    name: l10n.skin10,
     price: 5000,
     base: Color(0xFFC23B6A),
     edge: Color(0xFFF08AAE),
@@ -126,7 +127,7 @@ const cardSkins = <CardSkin>[
   ),
   CardSkin(
     id: 'ringtoss',
-    name: '套圈圈',
+    name: l10n.skin11,
     price: 7000,
     base: Color(0xFF2F7F48),
     edge: Color(0xFF5CC47E),
@@ -137,7 +138,7 @@ const cardSkins = <CardSkin>[
   ),
   CardSkin(
     id: 'lantern_fest',
-    name: '夜市燈會',
+    name: l10n.skin12,
     price: 12000,
     base: Color(0xFF6E1010),
     edge: Color(0xFFFFB547),
@@ -148,18 +149,18 @@ const cardSkins = <CardSkin>[
   ),
   CardSkin(
     id: 'grand_opening',
-    name: '開張大吉',
+    name: l10n.skin13,
     price: 0,
     base: Color(0xFFB71C1C),
     edge: Color(0xFFFFD43B),
-    mark: '開',
+    mark: l10n.skin14,
     markColor: Color(0xFFFFD43B),
     pattern: CardPattern.lattice,
     packOnly: true,
   ),
   CardSkin(
     id: 'tour',
-    name: '全台走透透',
+    name: l10n.skin15,
     price: 0,
     base: Color(0xFF1F6F8B),
     edge: Color(0xFF4FA3BF),
@@ -171,40 +172,40 @@ const cardSkins = <CardSkin>[
   ),
   CardSkin(
     id: 'god',
-    name: '夜市之神',
+    name: l10n.skin16,
     price: 0,
     base: Color(0xFF1B1430),
     edge: Color(0xFFFFB547),
-    mark: '神',
+    mark: l10n.skin17,
     markColor: Color(0xFFFFB547),
     achievementOnly: true,
     pattern: CardPattern.rays,
   ),
   CardSkin(
     id: 'gourmet',
-    name: '饕客',
+    name: l10n.skin18,
     price: 0,
     base: Color(0xFF9E2A1F),
     edge: Color(0xFFF5CB5C),
-    mark: '饕',
+    mark: l10n.skin19,
     markColor: Color(0xFFFBF1DC),
     achievementOnly: true,
     pattern: CardPattern.chevron,
   ),
   CardSkin(
     id: 'moonlight',
-    name: '月光常客',
+    name: l10n.skin20,
     price: 0,
     base: Color(0xFF1F2A5C),
     edge: Color(0xFFE8D9A8),
-    mark: '月',
+    mark: l10n.skin21,
     markColor: Color(0xFFF5E6B8),
     achievementOnly: true,
     pattern: CardPattern.stars,
   ),
   CardSkin(
     id: 'foodking',
-    name: '小吃王',
+    name: l10n.skin22,
     price: 0,
     base: Color(0xFF4A2A6B),
     edge: Color(0xFFFFD43B),
@@ -216,7 +217,7 @@ const cardSkins = <CardSkin>[
   ),
   CardSkin(
     id: 'eagle_eye',
-    name: '火眼金睛',
+    name: l10n.skin23,
     price: 0,
     base: Color(0xFFF4A46A),
     edge: Color(0xFFFFF1D6),

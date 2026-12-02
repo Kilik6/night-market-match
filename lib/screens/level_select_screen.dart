@@ -5,6 +5,7 @@ import '../services/progress_store.dart';
 import '../services/sound_service.dart';
 import '../theme.dart';
 import '../widgets/night_scaffold.dart';
+import '../l10n/l10n.dart';
 
 /// 選擇夜市：列出所有夜市，顯示牌數、時間、最佳星數，未解鎖的上鎖。
 class LevelSelectScreen extends StatefulWidget {
@@ -37,7 +38,7 @@ class _LevelSelectScreenState extends State<LevelSelectScreen> {
   Widget build(BuildContext context) {
     final store = widget.store;
     return NightScaffold(
-      title: '選擇夜市',
+      title: l10n.levelSelect01,
       actions: [Padding(padding: const EdgeInsets.only(right: 16), child: Center(child: CoinBadge(coins: store.coins)))],
       child: ListView.separated(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -53,7 +54,7 @@ class _LevelSelectScreenState extends State<LevelSelectScreen> {
             child: InkWell(
               key: ValueKey('level_$i'),
               borderRadius: BorderRadius.circular(12),
-              onTap: locked ? () => _toast('先通過「${levels[i - 1].name}」才能解鎖') : () => _play(i),
+              onTap: locked ? () => _toast(l10n.levelSelect02(levels[i - 1].name)) : () => _play(i),
               child: Opacity(
                 opacity: locked ? 0.45 : 1,
                 child: Padding(
@@ -95,7 +96,7 @@ class _LevelSelectScreenState extends State<LevelSelectScreen> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              '${level.pairs * 2} 張牌・${level.seconds} 秒',
+                              l10n.levelSelect03(level.pairs * 2, level.seconds),
                               style: const TextStyle(color: NightColors.mist, fontSize: 13),
                             ),
                           ],
