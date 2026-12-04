@@ -22,6 +22,11 @@ class FakeBackend implements GameCenterBackend {
 
   @override
   Future<void> show(String id, {required bool today}) async => shown.add((id, today));
+
+  int shownAll = 0;
+
+  @override
+  Future<void> showAll() async => shownAll++;
 }
 
 void main() {
@@ -73,6 +78,16 @@ void main() {
     await s.show(Leaderboard.endless);
     await s.show(Leaderboard.daily);
     expect(backend.shown, [('nightmarket.endless_best', false), ('nightmarket.daily_challenge', true)]);
+  });
+
+  test('打開全部排行榜前會先登入，登入失敗就不打開', () async {
+    final s = service();
+    await s.showAll();
+    expect(backend.shownAll, 1);
+
+    backend = FakeBackend()..signInError = Exception('cancelled');
+    await service().showAll();
+    expect(backend.shownAll, 0);
   });
 
   test('送分數失敗不影響遊戲', () async {

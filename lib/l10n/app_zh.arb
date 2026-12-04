@@ -2518,5 +2518,9 @@
   "update03": "前往更新",
   "@update03": {
     "description": "update_gate.dart"
+  },
+  "home18": "排行榜",
+  "@home18": {
+    "description": "home_screen.dart：金幣旁的排行榜按鈕（螢幕報讀和長按提示）"
   }
 }

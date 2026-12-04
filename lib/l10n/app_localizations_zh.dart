@@ -1867,4 +1867,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get update03 => '前往更新';
+
+  @override
+  String get home18 => '排行榜';
 }

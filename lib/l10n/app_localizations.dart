@@ -3153,6 +3153,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'前往更新'**
   String get update03;
+
+  /// home_screen.dart：金幣旁的排行榜按鈕（螢幕報讀和長按提示）
+  ///
+  /// In zh, this message translates to:
+  /// **'排行榜'**
+  String get home18;
 }
 
 class _AppLocalizationsDelegate

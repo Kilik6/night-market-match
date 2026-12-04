@@ -125,17 +125,42 @@ class _HomeScreenState extends State<HomeScreen> {
                   key: const ValueKey('total_stars'),
                   style: const TextStyle(color: Color(0xFFD9A21B), fontSize: 16, fontWeight: FontWeight.w700),
                 ),
-                // 金幣旁的「＋」直接打開商店的儲值分頁
-                CoinBadge(
-                  coins: _store.coins,
-                  topUpLabel: _purchases.open ? l10n.home01 : l10n.home02,
-                  onTopUp: () => _open(ShopScreen(
-                    store: _store,
-                    sounds: widget.sounds,
-                    purchases: _purchases,
-                    initialTab: ShopScreen.topUpTab,
-                    ads: widget.ads,
-                  )),
+                const SizedBox(width: 8),
+                // 金幣很多、小螢幕放不下時整組等比縮小，不會跑版
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // 金幣旁的「＋」直接打開商店的儲值分頁
+                        CoinBadge(
+                          coins: _store.coins,
+                          topUpLabel: _purchases.open ? l10n.home01 : l10n.home02,
+                          onTopUp: () => _open(ShopScreen(
+                            store: _store,
+                            sounds: widget.sounds,
+                            purchases: _purchases,
+                            initialTab: ShopScreen.topUpTab,
+                            ads: widget.ads,
+                          )),
+                        ),
+                        // 排行榜：iPhone 才有（Game Center），Android 還沒接所以不顯示
+                        if (widget.leaderboards.available) ...[
+                          const SizedBox(width: 4),
+                          IconButton(
+                            key: const ValueKey('home_leaderboard'),
+                            tooltip: l10n.home18,
+                            onPressed: widget.leaderboards.showAll,
+                            color: NightColors.glow,
+                            visualDensity: VisualDensity.compact,
+                            icon: const Icon(Icons.leaderboard_rounded),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -188,7 +213,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     () => _open(
                         ShopScreen(store: _store, sounds: widget.sounds, purchases: _purchases, ads: widget.ads))),
                 const SizedBox(width: 10),
-                _tile('daily', Icons.today_rounded, l10n.home09,
+                _tile(
+                    'daily',
+                    Icons.today_rounded,
+                    l10n.home09,
                     () => _open(DailyScreen(
                         store: _store, sounds: widget.sounds, ads: widget.ads, reminders: widget.reminders)),
                     dot: _store.hasClaimableDaily),
@@ -205,7 +233,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(width: 10),
                 _tile('howto', Icons.lightbulb_rounded, l10n.home12, () => _open(const HowToPlayScreen())),
                 const SizedBox(width: 10),
-                _tile('settings', Icons.settings_rounded, l10n.home13,
+                _tile(
+                    'settings',
+                    Icons.settings_rounded,
+                    l10n.home13,
                     () => _open(SettingsScreen(
                           store: _store,
                           sounds: widget.sounds,

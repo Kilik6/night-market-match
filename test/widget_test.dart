@@ -209,6 +209,11 @@ class FakeLeaderboardService implements LeaderboardService {
 
   @override
   Future<void> show(Leaderboard board) async => shown.add(board);
+
+  int shownAll = 0;
+
+  @override
+  Future<void> showAll() async => shownAll++;
 }
 
 /// 假的分享：記錄分享了什麼。
@@ -1036,10 +1041,12 @@ void main() {
   }
 
   /// 從首頁開始。
-  Future<void> pumpHome(WidgetTester tester, {Map<String, Object> saved = const {}}) async {
+  Future<void> pumpHome(WidgetTester tester,
+      {Map<String, Object> saved = const {}, LeaderboardService leaderboards = const NoLeaderboardService()}) async {
     await setUpStore(tester, saved);
     await tester.pumpWidget(MaterialApp(
-      home: HomeScreen(store: store, ads: ads, sounds: sounds, random: Random(1), previewSeconds: 0),
+      home: HomeScreen(
+          store: store, ads: ads, sounds: sounds, random: Random(1), previewSeconds: 0, leaderboards: leaderboards),
     ));
   }
 
@@ -1657,6 +1664,33 @@ void main() {
         expect(tester.takeException(), isNull, reason: '$size');
         expect(find.text('珍珠奶茶'), findsOneWidget, reason: '$size 招牌卡片要顯示');
       }
+      tester.view.reset();
+    });
+
+    testWidgets('首頁金幣旁的排行榜按鈕：有排行榜才顯示，點了打開全部排行榜', (tester) async {
+      await pumpHome(tester);
+      expect(find.byKey(const ValueKey('home_leaderboard')), findsNothing, reason: 'Android 沒有排行榜，不留空位');
+
+      final board = FakeLeaderboardService();
+      await pumpHome(tester, leaderboards: board);
+      await tester.tap(find.byKey(const ValueKey('home_leaderboard')));
+      await tester.pump();
+      expect(board.shownAll, 1);
+      final coins = tester.getRect(find.byKey(const ValueKey('top_up')));
+      final button = tester.getRect(find.byKey(const ValueKey('home_leaderboard')));
+      expect(button.left, greaterThanOrEqualTo(coins.right), reason: '放在金幣右邊');
+      expect(button.center.dy, closeTo(coins.center.dy, 2), reason: '和金幣同一列');
+    });
+
+    testWidgets('首頁有排行榜按鈕時，最小螢幕、金幣很多也不跑版', (tester) async {
+      tester.view.physicalSize = const Size(640, 1136);
+      tester.view.devicePixelRatio = 2;
+      await pumpHome(tester,
+          saved: {'coins': 9999999, 'unlocked': 18, for (var i = 0; i < 18; i++) 'stars_$i': 3},
+          leaderboards: FakeLeaderboardService());
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const ValueKey('home_leaderboard')), findsOneWidget);
       tester.view.reset();
     });
 

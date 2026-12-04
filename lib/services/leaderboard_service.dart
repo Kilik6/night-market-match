@@ -17,6 +17,9 @@ abstract class LeaderboardService {
 
   /// 打開系統的排行榜畫面。
   Future<void> show(Leaderboard board);
+
+  /// 打開全部排行榜的列表（首頁的排行榜按鈕）。
+  Future<void> showAll();
 }
 
 /// 還沒接上遊戲服務時用：不顯示排行榜，送出分數什麼都不做。
@@ -31,6 +34,9 @@ class NoLeaderboardService implements LeaderboardService {
 
   @override
   Future<void> show(Leaderboard board) async {}
+
+  @override
+  Future<void> showAll() async {}
 }
 
 /// App Store Connect 裡 Game Center 排行榜的代號，要和後台建立的完全一樣。
@@ -48,6 +54,9 @@ abstract class GameCenterBackend {
   Future<void> submit(String id, int score);
 
   Future<void> show(String id, {required bool today});
+
+  /// 打開全部排行榜的列表。
+  Future<void> showAll();
 }
 
 class GamesServicesBackend implements GameCenterBackend {
@@ -68,6 +77,9 @@ class GamesServicesBackend implements GameCenterBackend {
         iOSLeaderboardID: id,
         timeScope: today ? gs.TimeScope.today : gs.TimeScope.allTime,
       );
+
+  @override
+  Future<void> showAll() => gs.Leaderboards.showLeaderboards();
 }
 
 /// iPhone 的 Game Center 排行榜。
@@ -133,6 +145,16 @@ class GameCenterLeaderboardService implements LeaderboardService {
       await backend.show(ids[board]!, today: board == Leaderboard.daily);
     } catch (e) {
       debugPrint('Game Center show failed: $e');
+    }
+  }
+
+  @override
+  Future<void> showAll() async {
+    if (!await signIn()) return;
+    try {
+      await backend.showAll();
+    } catch (e) {
+      debugPrint('Game Center show all failed: $e');
     }
   }
 }
