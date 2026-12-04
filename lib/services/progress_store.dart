@@ -94,6 +94,25 @@ class ProgressStore {
   bool get reminderAsked => _prefs.getBool(_reminderAskedKey) ?? false;
   Future<void> setReminderAsked() => _prefs.setBool(_reminderAskedKey, true);
 
+  static const _reviewFirstSeenKey = 'review_first_seen';
+  static const _reviewAskedVersionKey = 'review_asked_version';
+
+  /// 第一次開到有評分提示的版本的時間（評分提示要等裝了幾天後才問）。重置進度不會清掉。
+  DateTime get reviewFirstSeen {
+    final s = _prefs.getString(_reviewFirstSeenKey);
+    final parsed = s == null ? null : DateTime.tryParse(s);
+    if (parsed != null) return parsed;
+    final now = _clock();
+    _prefs.setString(_reviewFirstSeenKey, now.toIso8601String());
+    return now;
+  }
+
+  /// 上次跳出評分提示時的 App 版本（每個版本最多問一次）。
+  String? get reviewAskedVersion => _prefs.getString(_reviewAskedVersionKey);
+  Future<void> setReviewAskedVersion(String version) => _prefs.setString(_reviewAskedVersionKey, version);
+
+  DateTime get now => _clock();
+
   Future<void> addCoins(int amount) => _prefs.setInt(_coinsKey, coins + amount);
 
   Future<void> unlockUpTo(int count) async {

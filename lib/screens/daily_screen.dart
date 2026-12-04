@@ -10,6 +10,7 @@ import '../services/progress_store.dart';
 import '../services/reminder_service.dart';
 import '../services/purchase_service.dart';
 import '../services/sound_service.dart';
+import '../services/review_service.dart';
 import '../theme.dart';
 import '../widgets/coin.dart';
 import '../widgets/game_widgets.dart';
@@ -28,7 +29,11 @@ class DailyScreen extends StatefulWidget {
     ];
   }
 
-  const DailyScreen({super.key, required this.store, required this.sounds, this.ads, this.random, this.reminders});
+  const DailyScreen(
+      {super.key, required this.store, required this.sounds, this.ads, this.random, this.reminders, this.reviews});
+
+  /// 評分提示：連續簽到第 7 天時問（沒給就不問）。
+  final ReviewPrompter? reviews;
 
   final ProgressStore store;
   final SoundService sounds;
@@ -157,6 +162,7 @@ class _DailyScreenState extends State<DailyScreen> {
     setState(() {});
     _toast(l10n.daily09(coins));
     await _askReminder();
+    if (_store.checkInStreak == 7) await widget.reviews?.maybeAsk(ReviewMoment.checkInStreak);
   }
 
   /// 第一次簽到後問一次要不要每天提醒（不在一打開 App 就跳權限詢問，玩家比較願意答應）。
@@ -170,8 +176,7 @@ class _DailyScreenState extends State<DailyScreen> {
       builder: (context) => AlertDialog(
         backgroundColor: NightColors.paper,
         title: Text(l10n.daily10, style: TextStyle(color: NightColors.ink, fontWeight: FontWeight.w800)),
-        content: Text(l10n.daily11,
-            style: TextStyle(color: NightColors.ink, height: 1.5)),
+        content: Text(l10n.daily11, style: TextStyle(color: NightColors.ink, height: 1.5)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -269,7 +274,8 @@ class _DailyScreenState extends State<DailyScreen> {
       decoration: BoxDecoration(
         color: ready ? const Color(0xFF4A2A0E) : NightColors.stall,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: ready ? NightColors.glow : NightColors.glow.withValues(alpha: 0.3), width: ready ? 2 : 1),
+        border:
+            Border.all(color: ready ? NightColors.glow : NightColors.glow.withValues(alpha: 0.3), width: ready ? 2 : 1),
         boxShadow: ready ? [BoxShadow(color: NightColors.glow.withValues(alpha: 0.35), blurRadius: 14)] : null,
       ),
       child: Row(
@@ -327,7 +333,9 @@ class _DailyScreenState extends State<DailyScreen> {
     final day = _store.nextCheckInDay; // 今天簽到後算第幾天
     return NightScaffold(
       title: l10n.daily27,
-      actions: [Padding(padding: const EdgeInsets.only(right: 16), child: Center(child: CoinBadge(coins: _store.coins)))],
+      actions: [
+        Padding(padding: const EdgeInsets.only(right: 16), child: Center(child: CoinBadge(coins: _store.coins)))
+      ],
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
@@ -422,7 +430,8 @@ class _DailyScreenState extends State<DailyScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(task.description, style: const TextStyle(color: NightColors.paper, fontSize: 16, fontWeight: FontWeight.w700)),
+                Text(task.description,
+                    style: const TextStyle(color: NightColors.paper, fontSize: 16, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
                 CoinText(
                   l10n.daily33(progress, task.target, task.coins),

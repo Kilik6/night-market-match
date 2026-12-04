@@ -24,6 +24,7 @@ import 'package:night_market_match/screens/shop_screen.dart';
 import 'package:night_market_match/screens/splash_screen.dart';
 import 'package:night_market_match/services/ad_service.dart';
 import 'package:night_market_match/services/leaderboard_service.dart';
+import 'package:night_market_match/services/review_service.dart';
 import 'package:night_market_match/services/progress_store.dart';
 import 'package:night_market_match/screens/achievements_screen.dart';
 import 'package:night_market_match/screens/daily_screen.dart';
@@ -222,7 +223,26 @@ class FakeShareService implements ScoreShareService {
 
   @override
   Future<void> share(ScoreCard card, {Rect? origin}) async => shared.add(card);
+
+  final texts = <String>[];
+
+  @override
+  Future<void> shareText(String text, {Rect? origin}) async => texts.add(text);
 }
+
+/// 假的評分視窗：記錄跳了幾次。
+class FakeReviewService implements ReviewService {
+  int requested = 0;
+
+  @override
+  Future<bool> isAvailable() async => true;
+
+  @override
+  Future<void> requestReview() async => requested++;
+}
+
+/// 已經裝了很久、玩過很多局的玩家（評分提示的條件都符合）。
+const reviewReady = <String, Object>{'review_first_seen': '2026-01-01T00:00:00.000', 'stat_endless_rounds': 10};
 
 /// 假的每日提醒：記錄有沒有排程、取消。
 class FakeReminderService implements ReminderService {
@@ -688,7 +708,10 @@ void main() {
       await store.claimWheel(0, byAd: false);
       await store.recordMatch(foods[0], 1);
       expect(
-        {for (final id in ['endless_round', 'endless_score', 'all_clear', 'fever', 'challenge', 'wheel', 'match100']) id: store.dailyProgress(id)},
+        {
+          for (final id in ['endless_round', 'endless_score', 'all_clear', 'fever', 'challenge', 'wheel', 'match100'])
+            id: store.dailyProgress(id)
+        },
         {'endless_round': 1, 'endless_score': 1, 'all_clear': 1, 'fever': 1, 'challenge': 1, 'wheel': 1, 'match100': 1},
       );
     });
@@ -1171,6 +1194,29 @@ void main() {
       expect(store.bestStars(0), 3);
       expect(ads.rewardedShown, 0);
     });
+
+    for (final (watchAd, expected) in [(false, 1), (true, 0)]) {
+      testWidgets('評分提示：第一次拿三顆星跳；看廣告領雙倍那次不跳（${watchAd ? '看廣告' : '沒看廣告'}）', (tester) async {
+        await setUpStore(tester, reviewReady);
+        final review = FakeReviewService();
+        await tester.pumpWidget(MaterialApp(
+          home: GameScreen(
+              levelIndex: 0,
+              store: store,
+              ads: ads,
+              sounds: sounds,
+              random: Random(1),
+              previewSeconds: 0,
+              levelList: testLevels,
+              reviews: ReviewPrompter(store: store, service: review, appVersion: () async => 'test')),
+        ));
+        await solveOnScreen(tester, 0);
+        expect(find.text('★★★'), findsOneWidget);
+        await tester.tap(find.byKey(ValueKey(watchAd ? 'dialog_ad' : 'dialog_leave')));
+        await settle(tester);
+        expect(review.requested, expected);
+      });
+    }
 
     testWidgets('過關看廣告，金幣 ×2', (tester) async {
       await pumpGame(tester);
@@ -3270,6 +3316,112 @@ void main() {
       expect(store.dailyChallengeBest, 600);
       expect(store.endlessBest, 0, reason: '不算進大胃王的最高分');
       expect(board.submitted, [(Leaderboard.daily, 600)]);
+    });
+
+    testWidgets('每日挑戰分享：分享成績是文字方格（翻中🟩翻錯🟥＋下載網站），另一顆按鈕分享圖片', (tester) async {
+      await setUpStore(tester, const {});
+      final share = FakeShareService();
+      await tester.pumpWidget(MaterialApp(
+        home: EndlessScreen(
+            store: store, ads: ads, sounds: sounds, previewSeconds: 0, dailyChallenge: true, share: share),
+      ));
+      await eatEndlessPair(tester);
+      await fillEndlessTable(tester);
+      await tester.tap(find.byKey(const ValueKey('dialog_share')));
+      await tester.pump();
+      expect(share.shared, isEmpty, reason: '主要按鈕只分享文字');
+      final lines = share.texts.single.split('\n');
+      final now = DateTime.now();
+      expect(lines.first, '夜市翻牌 每日挑戰 ${now.month}/${now.day} ${store.dailyRule.title}');
+      expect(lines[1], startsWith('🏆 ${store.dailyChallengeBest} 分｜🍢 1 組｜🔥 最高'), reason: '分數照今天規則算');
+      expect(lines.last, '你能贏我嗎？👉 https://kilik6.github.io/night-market-match/');
+      final grid = lines.sublist(2, lines.length - 1).join();
+      expect(grid, startsWith('🟩🟥'), reason: '先吃一組，之後一直翻錯');
+      expect(grid.replaceAll('🟩', '').replaceAll('🟥', ''), isEmpty);
+      expect(lines.sublist(2, lines.length - 1).every((row) => row.runes.length <= 10), isTrue, reason: '一排最多 10 格');
+
+      await tester.tap(find.byKey(const ValueKey('dialog_share_image')));
+      await tester.pump();
+      expect(share.shared.single.title, '每日挑戰');
+      expect(find.text('今日挑戰結束'), findsOneWidget, reason: '視窗還在');
+    });
+
+    testWidgets('大胃王結算只有一顆分享按鈕（分享圖）', (tester) async {
+      await setUpStore(tester, const {});
+      await tester.pumpWidget(MaterialApp(
+        home: EndlessScreen(store: store, ads: ads, sounds: sounds, random: Random(1), previewSeconds: 0),
+      ));
+      await eatEndlessPair(tester);
+      await fillEndlessTable(tester);
+      expect(find.byKey(const ValueKey('dialog_share')), findsOneWidget);
+      expect(find.byKey(const ValueKey('dialog_share_image')), findsNothing);
+    });
+
+    testWidgets('評分提示：大胃王破紀錄、離開時跳', (tester) async {
+      await setUpStore(tester, reviewReady);
+      final review = FakeReviewService();
+      await tester.pumpWidget(MaterialApp(
+        home: EndlessScreen(
+            store: store,
+            ads: ads,
+            sounds: sounds,
+            random: Random(1),
+            previewSeconds: 0,
+            reviews: ReviewPrompter(store: store, service: review, appVersion: () async => 'test')),
+      ));
+      await eatEndlessPair(tester);
+      await fillEndlessTable(tester);
+      await tester.tap(find.byKey(const ValueKey('dialog_leave')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(review.requested, 1);
+    });
+
+    testWidgets('評分提示：沒破紀錄不跳', (tester) async {
+      await setUpStore(tester, {...reviewReady, 'endless_best_score': 999999});
+      final review = FakeReviewService();
+      await tester.pumpWidget(MaterialApp(
+        home: EndlessScreen(
+            store: store,
+            ads: ads,
+            sounds: sounds,
+            random: Random(1),
+            previewSeconds: 0,
+            reviews: ReviewPrompter(store: store, service: review, appVersion: () async => 'test')),
+      ));
+      await eatEndlessPair(tester);
+      await fillEndlessTable(tester);
+      await tester.tap(find.byKey(const ValueKey('dialog_leave')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(review.requested, 0);
+    });
+
+    testWidgets('評分提示：連續簽到第 7 天跳，第 6 天不跳', (tester) async {
+      final now = DateTime.now();
+      final yesterday = DateTime(now.year, now.month, now.day - 1);
+      String key(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+      for (final (streak, expected) in [(5, 0), (6, 1)]) {
+        await setUpStore(tester, {
+          ...reviewReady,
+          'checkin_last': key(yesterday),
+          'checkin_streak': streak,
+          'reminder_asked': true,
+        });
+        final review = FakeReviewService();
+        await tester.pumpWidget(MaterialApp(
+          home: DailyScreen(
+              store: store,
+              sounds: sounds,
+              reviews: ReviewPrompter(store: store, service: review, appVersion: () async => 'test')),
+        ));
+        await tester.tap(find.byKey(const ValueKey('check_in')));
+        await tester.pump();
+        await tester.pump();
+        expect(store.checkInStreak, streak + 1);
+        expect(review.requested, expected, reason: '簽到第 ${streak + 1} 天');
+        await tester.pump(const Duration(seconds: 3));
+      }
     });
 
     test('每日挑戰：規則照日期輪流，每天都不一樣，五天一輪', () {

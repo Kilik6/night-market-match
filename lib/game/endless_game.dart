@@ -184,6 +184,9 @@ class EndlessGame {
   /// 這一局翻錯的次數。
   int mistakes = 0;
 
+  /// 每次翻兩張的結果，依照順序：true 翻中、false 翻錯（每日挑戰分享成績的方格用）。用道具配對不算。
+  final flipLog = <bool>[];
+
   /// 這一局達到的最高連擊。
   int bestCombo = 0;
 
@@ -269,6 +272,7 @@ class EndlessGame {
     isPreviewing = false;
     revived = false;
     mistakes = 0;
+    flipLog.clear();
     bestCombo = 0;
     usedItems = {};
     charmActive = false;
@@ -365,12 +369,14 @@ class EndlessGame {
     }
 
     if (slots[first] == slots[index]) {
+      flipLog.add(true);
       final result = _match(first, index);
       _endTurn(missed: false);
       return result;
     }
 
     secondPickedIndex = index;
+    flipLog.add(false);
     mistakes++;
     consecutiveMisses++;
     streak = 0;

@@ -14,6 +14,7 @@ import '../services/haptics.dart';
 import '../services/progress_store.dart';
 import '../services/purchase_service.dart';
 import '../services/sound_service.dart';
+import '../services/review_service.dart';
 import '../theme.dart';
 import '../widgets/card_widget.dart';
 import '../widgets/coin.dart';
@@ -34,6 +35,7 @@ class GameScreen extends StatefulWidget {
     this.random,
     this.previewSeconds = previewMemorizeSeconds,
     this.purchases,
+    this.reviews,
     List<Level>? levelList,
   }) : levelList = levelList ?? levels;
 
@@ -45,6 +47,9 @@ class GameScreen extends StatefulWidget {
 
   /// 商店付款（「強化裝備」打開的商店會用到）。沒給就用開發測試用的假商店。
   final PurchaseService? purchases;
+
+  /// 評分提示：第一次拿到三顆星時問（沒給就不問）。
+  final ReviewPrompter? reviews;
 
   /// 從哪一攤開始（過關後可以直接前往下一攤）。
   final int levelIndex;
@@ -133,7 +138,10 @@ class _GameScreenState extends State<GameScreen> {
       comboKeepOnMiss: GearEffects.comboKeepOnMiss(_store.gearLevel(GearType.lunchBag)),
       firstMissForgiven: GearEffects.firstMissForgiven(_store.gearLevel(GearType.lunchBag)),
     );
-    _achievedAtStart = {for (final a in achievements) if (_store.isAchieved(a)) a.id};
+    _achievedAtStart = {
+      for (final a in achievements)
+        if (_store.isAchieved(a)) a.id
+    };
     _message = l10n.game01;
     _startPreview();
   }
@@ -480,6 +488,13 @@ class _GameScreenState extends State<GameScreen> {
     // 每過 3 關播一次插頁式廣告；剛看完獎勵型廣告的那次不播，買了移除廣告也不播
     if (clears % interstitialEvery == 0 && !watchedAd && !_store.adsRemoved) {
       await _duringAd(widget.ads.showInterstitial);
+      if (!mounted) return;
+    }
+
+    // 第一次拿到三顆星、這次沒播任何廣告：請玩家評分
+    final playedAd = watchedAd || (clears % interstitialEvery == 0 && !_store.adsRemoved);
+    if (isRecord && _game.stars == 3 && !playedAd) {
+      await widget.reviews?.maybeAsk(ReviewMoment.threeStars);
       if (!mounted) return;
     }
 

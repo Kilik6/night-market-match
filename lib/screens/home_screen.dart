@@ -10,6 +10,7 @@ import '../services/reminder_service.dart';
 import '../services/progress_store.dart';
 import '../services/purchase_service.dart';
 import '../services/sound_service.dart';
+import '../services/review_service.dart';
 import '../theme.dart';
 import '../widgets/card_widget.dart';
 import '../widgets/food_icon.dart';
@@ -39,7 +40,11 @@ class HomeScreen extends StatefulWidget {
     this.purchases,
     this.leaderboards = const NoLeaderboardService(),
     this.reminders,
+    this.reviews,
   });
+
+  /// 評分提示（傳給遊戲畫面和每日任務）。
+  final ReviewPrompter? reviews;
 
   /// 每日提醒（設定頁開關、第一次簽到後詢問）。
   final ReminderService? reminders;
@@ -93,6 +98,7 @@ class _HomeScreenState extends State<HomeScreen> {
         random: widget.random,
         previewSeconds: widget.previewSeconds,
         purchases: _purchases,
+        reviews: widget.reviews,
       );
 
   Future<void> _openEndless({bool daily = false}) => _open(EndlessScreen(
@@ -105,6 +111,7 @@ class _HomeScreenState extends State<HomeScreen> {
         purchases: _purchases,
         dailyChallenge: daily,
         leaderboards: widget.leaderboards,
+        reviews: widget.reviews,
       ));
 
   @override
@@ -218,7 +225,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     Icons.today_rounded,
                     l10n.home09,
                     () => _open(DailyScreen(
-                        store: _store, sounds: widget.sounds, ads: widget.ads, reminders: widget.reminders)),
+                        store: _store,
+                        sounds: widget.sounds,
+                        ads: widget.ads,
+                        reminders: widget.reminders,
+                        reviews: widget.reviews)),
                     dot: _store.hasClaimableDaily),
                 const SizedBox(width: 10),
                 _tile('achievements', Icons.emoji_events_rounded, l10n.home10,

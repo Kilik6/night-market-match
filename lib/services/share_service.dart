@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../game/daily_challenge.dart';
 import '../theme.dart';
 import '../l10n/l10n.dart';
 
@@ -32,10 +33,39 @@ class ScoreCard {
   String get message => l10n.share01(title, score);
 }
 
+/// 分享文字裡的下載網址：網站上有 App Store 和 Google Play 的按鈕，iPhone、Android 的朋友都能點。
+const shareLandingUrl = 'https://kilik6.github.io/night-market-match/';
+
+/// 每日挑戰的文字成績（像 Wordle 的方格）：每一翻一格，🟩 翻中、🟥 翻錯，一排 10 格。
+/// 每個人當天拿到的牌一樣，貼到群組可以直接比。
+String dailyShareText({
+  required DateTime date,
+  required DailyRule rule,
+  required int score,
+  required int matches,
+  required int bestCombo,
+  required List<bool> flips,
+}) {
+  const perRow = 10;
+  final rows = [
+    for (var i = 0; i < flips.length; i += perRow)
+      flips.sublist(i, min(i + perRow, flips.length)).map((hit) => hit ? '🟩' : '🟥').join(),
+  ];
+  return [
+    l10n.share07(date.month, date.day, rule.title),
+    l10n.share08(score, matches, bestCombo),
+    ...rows,
+    l10n.share09(shareLandingUrl),
+  ].join('\n');
+}
+
 /// 分享成績。畫面只依賴這個介面，測試時換成假的。
 abstract class ScoreShareService {
   /// 產生分享圖並叫出系統的分享選單。[origin] 是分享按鈕的位置（iPad 的分享選單要從這裡彈出）。
   Future<void> share(ScoreCard card, {Rect? origin});
+
+  /// 只分享文字（每日挑戰的方格成績，貼到 LINE 群組最方便）。
+  Future<void> shareText(String text, {Rect? origin});
 }
 
 /// 畫一張分享圖存到暫存資料夾，再用系統的分享選單分享。
@@ -54,6 +84,10 @@ class ImageScoreShareService implements ScoreShareService {
       sharePositionOrigin: origin,
     ));
   }
+
+  @override
+  Future<void> shareText(String text, {Rect? origin}) =>
+      SharePlus.instance.share(ShareParams(text: text, sharePositionOrigin: origin));
 }
 
 /// 分享圖的大小（直式 4:5，IG 貼文和限時動態都好用）。

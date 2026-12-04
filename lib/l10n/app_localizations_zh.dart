@@ -1870,4 +1870,22 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get home18 => '排行榜';
+
+  @override
+  String share07(int month, int day, Object rule) {
+    return '夜市翻牌 每日挑戰 $month/$day $rule';
+  }
+
+  @override
+  String share08(int score, int matches, int bestCombo) {
+    return '🏆 $score 分｜🍢 $matches 組｜🔥 最高 $bestCombo 連擊';
+  }
+
+  @override
+  String share09(Object url) {
+    return '你能贏我嗎？👉 $url';
+  }
+
+  @override
+  String get widgets04 => '分享圖片';
 }

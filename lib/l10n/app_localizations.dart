@@ -3159,6 +3159,30 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'排行榜'**
   String get home18;
+
+  /// share_service.dart：每日挑戰文字成績的第一行（日期和當天規則）
+  ///
+  /// In zh, this message translates to:
+  /// **'夜市翻牌 每日挑戰 {month}/{day} {rule}'**
+  String share07(int month, int day, Object rule);
+
+  /// share_service.dart：每日挑戰文字成績的分數行
+  ///
+  /// In zh, this message translates to:
+  /// **'🏆 {score} 分｜🍢 {matches} 組｜🔥 最高 {bestCombo} 連擊'**
+  String share08(int score, int matches, int bestCombo);
+
+  /// share_service.dart：每日挑戰文字成績最後一行，附下載網站
+  ///
+  /// In zh, this message translates to:
+  /// **'你能贏我嗎？👉 {url}'**
+  String share09(Object url);
+
+  /// game_widgets.dart：結算視窗的第二個分享按鈕（分享成績圖）
+  ///
+  /// In zh, this message translates to:
+  /// **'分享圖片'**
+  String get widgets04;
 }
 
 class _AppLocalizationsDelegate

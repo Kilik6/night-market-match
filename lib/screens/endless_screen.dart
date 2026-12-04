@@ -18,6 +18,7 @@ import '../services/share_service.dart';
 import '../services/progress_store.dart';
 import '../services/purchase_service.dart';
 import '../services/sound_service.dart';
+import '../services/review_service.dart';
 import '../theme.dart';
 import '../widgets/card_widget.dart';
 import '../widgets/game_widgets.dart';
@@ -40,7 +41,11 @@ class EndlessScreen extends StatefulWidget {
     this.dailyChallenge = false,
     this.leaderboards = const NoLeaderboardService(),
     this.share = const ImageScoreShareService(),
+    this.reviews,
   });
+
+  /// 評分提示：大胃王破紀錄時問（沒給就不問）。
+  final ReviewPrompter? reviews;
 
   /// 結算時「分享成績」用。
   final ScoreShareService share;
@@ -278,8 +283,8 @@ class EndlessScreenState extends State<EndlessScreen> {
             comboKeepOnMiss: GearEffects.comboKeepOnMiss(_store.gearLevel(GearType.lunchBag)),
             firstMissForgiven: GearEffects.firstMissForgiven(_store.gearLevel(GearType.lunchBag)),
             clearBonusMultiplier: GearEffects.clearBonusMultiplier(_store.gearLevel(GearType.backpack)),
-            bossHintCooldown: EndlessGame.bossHintCooldownMatches -
-                GearEffects.bossHintCooldownCut(_store.gearLevel(GearType.favor)),
+            bossHintCooldown:
+                EndlessGame.bossHintCooldownMatches - GearEffects.bossHintCooldownCut(_store.gearLevel(GearType.favor)),
           );
     _coinsDoubled = false;
     _bestAtStart = _best;
@@ -300,9 +305,8 @@ class EndlessScreenState extends State<EndlessScreen> {
     _previewTimer?.cancel();
     // 老花眼鏡：翻牌記憶多幾秒（關掉翻牌時不加）
     final daily = widget.dailyChallenge;
-    final base = quick
-        ? quickPreviewSeconds
-        : (daily ? _rule.previewSeconds : null) ?? wavePreviewSeconds(_game.pairsLeft);
+    final base =
+        quick ? quickPreviewSeconds : (daily ? _rule.previewSeconds : null) ?? wavePreviewSeconds(_game.pairsLeft);
     // 每日挑戰為了公平，老花眼鏡不加秒數
     final glasses = daily ? 0 : GearEffects.previewBonusSeconds(_store.gearLevel(GearType.glasses));
     _previewLeft = widget.previewSeconds > 0 ? base + glasses : 0;
@@ -377,9 +381,7 @@ class EndlessScreenState extends State<EndlessScreen> {
         backgroundColor: NightColors.paper,
         title: Text(l10n.endless10, style: TextStyle(color: NightColors.ink, fontWeight: FontWeight.w800)),
         content: Text(
-          widget.dailyChallenge
-              ? l10n.endless11(_game.score)
-              : l10n.endless07,
+          widget.dailyChallenge ? l10n.endless11(_game.score) : l10n.endless07,
           style: const TextStyle(color: NightColors.ink),
         ),
         actions: [
@@ -661,6 +663,26 @@ class EndlessScreenState extends State<EndlessScreen> {
     });
   }
 
+  /// 每日挑戰：分享文字方格成績。
+  Future<void> _shareDailyText(Rect? origin) async {
+    try {
+      await widget.share.shareText(
+        dailyShareText(
+          date: _store.now,
+          rule: _store.dailyRule,
+          score: _game.score,
+          matches: _game.matches,
+          bestCombo: _game.bestCombo,
+          flips: _game.flipLog,
+        ),
+        origin: origin,
+      );
+    } catch (e) {
+      debugPrint('分享失敗：$e');
+      if (mounted) _toast(l10n.endless36);
+    }
+  }
+
   /// 分享這一輪的成績圖。
   Future<void> _shareScore(bool isRecord, Rect? origin) async {
     try {
@@ -728,9 +750,7 @@ class EndlessScreenState extends State<EndlessScreen> {
       context: context,
       barrierDismissible: false,
       builder: (context) => ResultDialog(
-        title: widget.dailyChallenge
-            ? l10n.endless37
-            : (isRecord ? l10n.endless38 : l10n.endless39),
+        title: widget.dailyChallenge ? l10n.endless37 : (isRecord ? l10n.endless38 : l10n.endless39),
         lines: [
           l10n.endless40(_game.matches, _game.bestCombo),
           if (_game.allClears > 0) l10n.endless41(_game.allClears),
@@ -738,8 +758,7 @@ class EndlessScreenState extends State<EndlessScreen> {
           if (daily) ...[
             l10n.endless43(_rule.title, _store.dailyStreak),
             l10n.endless44,
-          ]
-          else if (isRecord)
+          ] else if (isRecord)
             l10n.endless45(_bestAtStart)
           else
             l10n.endless46(_store.endlessBest),
@@ -756,7 +775,9 @@ class EndlessScreenState extends State<EndlessScreen> {
         emphasizeAd: !daily,
         upgradeLabel: advice == null || widget.dailyChallenge ? null : l10n.endless53,
         upgradeHint: advice?.message,
-        onShare: (origin) => _shareScore(isRecord, origin),
+        // 每日挑戰：主要分享文字方格（貼群組最方便），圖片另一顆按鈕
+        onShare: daily ? _shareDailyText : (origin) => _shareScore(isRecord, origin),
+        onShareImage: daily ? (origin) => _shareScore(isRecord, origin) : null,
       ),
     );
     if (!mounted) return;
@@ -795,8 +816,14 @@ class EndlessScreenState extends State<EndlessScreen> {
 
     // 每玩 [interstitialEvery] 輪播一次插頁廣告；這一輪看過喝酸梅湯的廣告、或買了移除廣告就不播
     final rounds = widget.dailyChallenge ? _store.todayCount('challenge_rounds') : _store.endlessRounds;
-    if (rounds % interstitialEvery == 0 && !_game.revived && !_store.adsRemoved) {
+    final interstitial = rounds % interstitialEvery == 0 && !_game.revived && !_store.adsRemoved;
+    if (interstitial) {
       await _duringAd(widget.ads.showInterstitial);
+      if (!mounted) return;
+    }
+    // 大胃王破紀錄、這一輪沒看過任何廣告：請玩家評分
+    if (!widget.dailyChallenge && _game.score > _bestAtStart && !_game.revived && !interstitial) {
+      await widget.reviews?.maybeAsk(ReviewMoment.endlessRecord);
       if (!mounted) return;
     }
     if (choice == ResultChoice.leave) {

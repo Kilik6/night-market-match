@@ -13,6 +13,7 @@ import 'services/leaderboard_service.dart';
 import 'services/progress_store.dart';
 import 'services/purchase_service.dart';
 import 'services/reminder_service.dart';
+import 'services/review_service.dart';
 import 'services/sound_service.dart';
 import 'services/store_purchase_service.dart';
 import 'services/update_service.dart';
@@ -72,8 +73,11 @@ Future<void> main() async {
           },
         )
       : const NoLeaderboardService();
+  // 評分提示：記下第一次開到這個版本的時間（裝了幾天後才問）
+  final reviews = ReviewPrompter(store: store)..markSeen();
   runApp(NightMarketMatchApp(
     store: store,
+    reviews: reviews,
     leaderboards: leaderboards,
     ads: ads,
     sounds: sounds,
@@ -98,6 +102,7 @@ class NightMarketMatchApp extends StatefulWidget {
     required this.purchases,
     this.reminders,
     this.leaderboards = const NoLeaderboardService(),
+    this.reviews,
     this.loading,
     this.updateCheck,
     this.storeUrl,
@@ -107,6 +112,9 @@ class NightMarketMatchApp extends StatefulWidget {
 
   /// 排行榜（iPhone 是 Game Center）。
   final LeaderboardService leaderboards;
+
+  /// 評分提示。
+  final ReviewPrompter? reviews;
 
   /// 強制更新檢查的結果（true 表示必須更新），null 表示不檢查。
   final Future<bool>? updateCheck;
@@ -198,6 +206,7 @@ class _NightMarketMatchAppState extends State<NightMarketMatchApp> with WidgetsB
             purchases: widget.purchases,
             reminders: widget.reminders,
             leaderboards: widget.leaderboards,
+            reviews: widget.reviews,
           );
           final check = widget.updateCheck;
           final storeUrl = widget.storeUrl;

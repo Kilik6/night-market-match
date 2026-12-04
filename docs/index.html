@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>夜市翻牌 Night Market Match</title>
 <meta name="description" content="逛遍台灣夜市，記住每一攤的小吃。台灣夜市主題的翻牌記憶手機遊戲。">
+<meta property="og:title" content="夜市翻牌 Night Market Match">
+<meta property="og:description" content="逛遍台灣夜市，記住每一攤的小吃。每天一盤每日挑戰，來比比看誰吃得多！">
+<meta property="og:image" content="https://kilik6.github.io/night-market-match/screenshots/home.png">
+<meta property="og:url" content="https://kilik6.github.io/night-market-match/">
 <style>
   body {
     margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
@@ -16,12 +20,26 @@
   p { color: #B9ADC7; line-height: 1.7; }
   a { color: #FFB547; }
   .links { display: flex; flex-direction: column; gap: 10px; margin-top: 22px; }
+  .stores { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 24px; }
+  .store {
+    display: block; width: 240px; padding: 12px 0; border-radius: 12px; box-sizing: border-box;
+    font-weight: 700; font-size: 1.05rem; text-decoration: none;
+  }
+  a.store { background: #FFB547; color: #16121F; box-shadow: 0 0 18px rgba(255, 181, 71, 0.35); }
+  .store.soon { border: 1px solid rgba(185, 173, 199, 0.5); color: #B9ADC7; }
 </style>
 </head>
 <body>
 <main>
   <h1>夜市翻牌</h1>
   <p>Night Market Match<br>逛遍台灣夜市，記住每一攤的小吃</p>
+  <div class="stores">
+    <a class="store" href="https://apps.apple.com/app/id6838307083">App Store 下載（iPhone）</a>
+    <!-- Google Play 正式上架後，換成：
+    <a class="store" href="https://play.google.com/store/apps/details?id=com.kilik6.nightmarketmatch">Google Play 下載（Android）</a>
+    -->
+    <span class="store soon">Android 版即將推出</span>
+  </div>
   <div class="links">
     <a href="privacy.html">隱私權政策 Privacy Policy</a>
     <a href="mailto:nightmarketmatch.app@gmail.com">聯絡我們 nightmarketmatch.app@gmail.com</a>

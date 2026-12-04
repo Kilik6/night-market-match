@@ -151,13 +151,18 @@ class ResultDialog extends StatelessWidget {
     this.upgradeLabel,
     this.upgradeHint,
     this.onShare,
+    this.onShareImage,
   });
 
   /// 有給的話多一個「分享成績」按鈕（按了不會關閉視窗），帶入按鈕的位置給 iPad 的分享選單用。
   final void Function(Rect? origin)? onShare;
 
+  /// 有給的話「分享成績」旁邊再多一個「分享圖片」（每日挑戰：分享成績是文字方格，圖片另外分享）。
+  final void Function(Rect? origin)? onShareImage;
+
   final String title;
   final List<String> lines;
+
   /// 繼續的按鈕（下一攤、再吃一輪）；null 就不顯示（每日挑戰一天只能玩一次）。
   final String? primaryLabel;
   final String leaveLabel;
@@ -206,6 +211,19 @@ class ResultDialog extends StatelessWidget {
         ),
         icon: const Icon(Icons.build_rounded, size: 18, color: Color(0xFFA2580A)),
         label: Text(upgradeLabel!, style: AdButton.adLabelStyle),
+      );
+
+  /// 分享按鈕：帶入按鈕的位置給 iPad 的分享選單用。
+  Widget _shareButton(Key key, IconData icon, String label, void Function(Rect? origin) onTap) => Builder(
+        builder: (buttonContext) => TextButton.icon(
+          key: key,
+          onPressed: () {
+            final box = buttonContext.findRenderObject() as RenderBox?;
+            onTap(box == null ? null : box.localToGlobal(Offset.zero) & box.size);
+          },
+          icon: Icon(icon, size: 18, color: const Color(0xFFA2580A)),
+          label: Text(label, style: const TextStyle(color: Color(0xFFA2580A), fontWeight: FontWeight.w700)),
+        ),
       );
 
   @override
@@ -269,19 +287,16 @@ class ResultDialog extends StatelessWidget {
                     ],
                     if (onShare != null) ...[
                       const SizedBox(height: 6),
-                      Center(
-                        child: Builder(
-                          builder: (buttonContext) => TextButton.icon(
-                            key: const ValueKey('dialog_share'),
-                            onPressed: () {
-                              final box = buttonContext.findRenderObject() as RenderBox?;
-                              onShare!(box == null ? null : box.localToGlobal(Offset.zero) & box.size);
-                            },
-                            icon: const Icon(Icons.ios_share_rounded, size: 18, color: Color(0xFFA2580A)),
-                            label: Text(l10n.widgets02,
-                                style: TextStyle(color: Color(0xFFA2580A), fontWeight: FontWeight.w700)),
-                          ),
-                        ),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 4,
+                        children: [
+                          _shareButton(
+                              const ValueKey('dialog_share'), Icons.ios_share_rounded, l10n.widgets02, onShare!),
+                          if (onShareImage != null)
+                            _shareButton(const ValueKey('dialog_share_image'), Icons.image_outlined, l10n.widgets04,
+                                onShareImage!),
+                        ],
                       ),
                     ],
                   ],

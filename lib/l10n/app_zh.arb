@@ -2522,5 +2522,44 @@
   "home18": "排行榜",
   "@home18": {
     "description": "home_screen.dart：金幣旁的排行榜按鈕（螢幕報讀和長按提示）"
+  },
+  "share07": "夜市翻牌 每日挑戰 {month}/{day} {rule}",
+  "@share07": {
+    "description": "share_service.dart：每日挑戰文字成績的第一行（日期和當天規則）",
+    "placeholders": {
+      "month": {
+        "type": "int"
+      },
+      "day": {
+        "type": "int"
+      },
+      "rule": {}
+    }
+  },
+  "share08": "🏆 {score} 分｜🍢 {matches} 組｜🔥 最高 {bestCombo} 連擊",
+  "@share08": {
+    "description": "share_service.dart：每日挑戰文字成績的分數行",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      },
+      "matches": {
+        "type": "int"
+      },
+      "bestCombo": {
+        "type": "int"
+      }
+    }
+  },
+  "share09": "你能贏我嗎？👉 {url}",
+  "@share09": {
+    "description": "share_service.dart：每日挑戰文字成績最後一行，附下載網站",
+    "placeholders": {
+      "url": {}
+    }
+  },
+  "widgets04": "分享圖片",
+  "@widgets04": {
+    "description": "game_widgets.dart：結算視窗的第二個分享按鈕（分享成績圖）"
   }
 }
