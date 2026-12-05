@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<!-- App Store 前三張截圖。用法：screenshots.html?n=1（2、3），headless Chrome 以 1320x2868 截圖。
+     遊戲畫面圖檔放在同資料夾的 src/ 底下（模擬器實際截圖）。 -->
+<html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1320px;height:2868px;overflow:hidden}
+body{font-family:"PingFang TC",sans-serif;position:relative;
+  background:radial-gradient(ellipse 120% 70% at 50% 0%,var(--top) 0%,#211726 55%,#130f1b 100%)}
+.wire{position:absolute;left:-20px;right:-20px;top:62px;height:4px;background:rgba(255,220,170,.25)}
+.lan{position:absolute;top:70px;width:58px;height:78px;border-radius:26px;background:#E8432E;
+  box-shadow:0 0 40px 10px rgba(255,90,40,.55)}
+.h{position:absolute;left:0;right:0;text-align:center;font-weight:900;line-height:1.08}
+.h1{top:210px;font-size:168px;color:#FFB547;letter-spacing:6px;
+  text-shadow:0 0 50px rgba(255,170,60,.65),0 8px 0 #7a3b10}
+.h2{top:400px;font-size:168px;color:#fff;letter-spacing:6px;text-shadow:0 8px 0 rgba(0,0,0,.45),0 0 40px rgba(255,255,255,.25)}
+.chip{position:absolute;left:50%;top:618px;transform:translateX(-50%);white-space:nowrap;
+  font-size:58px;font-weight:800;color:#2a1608;background:#FFB547;padding:16px 54px;border-radius:60px;
+  box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.phone{position:absolute;border-radius:96px;background:#0d0a12;padding:22px;
+  box-shadow:0 0 0 6px #6b4a2a,0 0 0 10px #2a1d14,0 40px 90px rgba(0,0,0,.65),0 0 120px rgba(255,150,60,.25)}
+.screen{width:100%;height:100%;border-radius:76px;overflow:hidden;position:relative;background:#16121F}
+.screen img{position:absolute;display:block}
+.card{position:absolute;background:#FBF1DE;border-radius:40px;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;box-shadow:0 0 0 8px #FFB547,0 24px 50px rgba(0,0,0,.55),0 0 60px rgba(255,181,71,.6)}
+.card .nm{font-weight:900;color:#3a2a1e}
+.burst{position:absolute;font-weight:900;color:#FFD23F;text-align:center;line-height:1;
+  text-shadow:0 0 30px rgba(255,140,30,.9),0 7px 0 #8a3a00,0 0 4px #000}
+.tag{position:absolute;font-weight:900;color:#fff;border-radius:50px;padding:14px 40px;white-space:nowrap;
+  box-shadow:0 14px 34px rgba(0,0,0,.5)}
+.food{position:absolute;filter:drop-shadow(0 20px 26px rgba(0,0,0,.55))}
+.markets{position:absolute;left:60px;right:60px;display:flex;flex-wrap:wrap;justify-content:center;gap:18px}
+.markets span{font-size:44px;font-weight:800;color:#FFE2B0;border:3px solid rgba(255,181,71,.6);
+  background:rgba(40,25,30,.85);border-radius:40px;padding:10px 30px}
+.s{display:none}
+</style></head><body>
+<div class="wire"></div>
+<div class="lan" style="left:70px"></div><div class="lan" style="left:258px"></div><div class="lan" style="left:446px"></div>
+<div class="lan" style="left:631px"></div><div class="lan" style="left:816px"></div><div class="lan" style="left:1004px"></div>
+<div class="lan" style="left:1192px"></div>
+
+<!-- 1：玩法一看就懂 -->
+<div class="s" id="s1" style="--top:#5a2a2a">
+  <div class="h h1">翻到一樣的小吃</div>
+  <div class="h h2">就吃掉！</div>
+  <div class="chip">台灣夜市 × 記憶翻牌</div>
+  <div class="phone" style="left:170px;top:800px;width:980px;height:1880px;transform:rotate(-3deg)">
+    <!-- 模擬器截圖 1179x2556，切掉狀態列 -->
+    <div class="screen"><img src="src/level.png" style="width:936px;left:0;top:-151px"></div>
+  </div>
+  <div class="card" style="left:30px;top:1010px;width:300px;height:400px;transform:rotate(-12deg)">
+    <img src="../../assets/foods/bubble_tea.png" style="width:230px"><div class="nm" style="font-size:56px">珍珠奶茶</div></div>
+  <div class="card" style="left:990px;top:1010px;width:300px;height:400px;transform:rotate(12deg)">
+    <img src="../../assets/foods/bubble_tea.png" style="width:230px"><div class="nm" style="font-size:56px">珍珠奶茶</div></div>
+  <div class="tag" style="left:50%;top:1450px;transform:translateX(-50%) rotate(-3deg);font-size:76px;background:#FFB547;color:#2a1608">配對成功 +500</div>
+</div>
+
+<!-- 2：大胃王時間 -->
+<div class="s" id="s2" style="--top:#7a2418">
+  <div class="h h1" style="color:#FF7A3D;text-shadow:0 0 60px rgba(255,90,30,.8),0 8px 0 #6a1a08">🔥大胃王時間</div>
+  <div class="h h2">連擊爆分 ×2</div>
+  <div class="chip">翻得越快 分數越高</div>
+  <div class="phone" style="left:90px;top:820px;width:1140px;height:1550px;transform:rotate(2deg);border-radius:80px">
+    <!-- 模擬器截圖 1179x2556，從分數下方切到「全部吃光」那行 -->
+    <div class="screen" style="border-radius:62px"><img src="src/fever.png" style="width:1096px;left:0;top:-521px"></div>
+  </div>
+  <div class="burst" style="left:560px;top:2420px;font-size:170px;transform:rotate(-5deg)">+2500!</div>
+  <div class="tag" style="left:110px;top:2455px;font-size:80px;background:#E8432E;transform:rotate(-5deg)">全部吃光</div>
+  <div class="tag" style="left:50%;top:2680px;transform:translateX(-50%);font-size:56px;background:rgba(0,0,0,.35);border:3px solid #FFB547;color:#FFB547">
+    Game Center 全球排行榜</div>
+</div>
+
+<!-- 3：收集 -->
+<div class="s" id="s3" style="--top:#4a2c18">
+  <div class="h h1">18 個夜市</div>
+  <div class="h h2">20 種小吃</div>
+  <div class="chip">闖關收集 全部吃一輪</div>
+  <div class="markets" style="top:780px">
+    <span>士林</span><span>逢甲</span><span>饒河街</span><span>六合</span><span>花園</span><span>基隆廟口</span><span>羅東</span><span>寧夏</span>
+  </div>
+  <div class="phone" style="left:150px;top:1040px;width:1020px;height:1659px;transform:rotate(-2deg)">
+    <div class="screen"><img src="src/guide.png" style="width:976px;left:0;top:-166px"></div>
+  </div>
+  <img class="food" src="../../assets/foods/bubble_tea.png" style="left:0px;top:950px;width:260px;transform:rotate(-14deg)">
+  <img class="food" src="../../assets/foods/xiaolongbao.png" style="left:1030px;top:960px;width:280px;transform:rotate(10deg)">
+  <img class="food" src="../../assets/foods/mango_ice.png" style="left:30px;top:2560px;width:280px;transform:rotate(-8deg)">
+  <img class="food" src="../../assets/foods/oyster_omelette.png" style="left:990px;top:2580px;width:300px;transform:rotate(12deg)">
+</div>
+
+<script>
+const n = new URLSearchParams(location.search).get('n') || '1';
+const el = document.getElementById('s' + n);
+el.style.display = 'block';
+document.body.style.setProperty('--top', el.style.getPropertyValue('--top'));
+</script>
+</body></html>
