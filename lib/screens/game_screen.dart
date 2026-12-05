@@ -160,19 +160,22 @@ class _GameScreenState extends State<GameScreen> {
     _game.startPreview();
     _message = l10n.game02;
     _sounds.play(Sfx.countdown);
-    _previewTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted || _paused) return; // 問要不要離開時先停住
-      setState(() => _previewLeft--);
-      if (_previewLeft > 0) {
-        _sounds.play(Sfx.countdown);
-        return;
-      }
-      timer.cancel();
-      setState(() {
-        _game.endPreview();
-        _message = l10n.game01;
+    // 等牌翻開、換頁動畫跑完才開始倒數，玩家才看得滿 [previewSeconds] 秒
+    _previewTimer = Timer(previewStartDelay, () {
+      _previewTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+        if (!mounted || _paused) return; // 問要不要離開時先停住
+        setState(() => _previewLeft--);
+        if (_previewLeft > 0) {
+          _sounds.play(Sfx.countdown);
+          return;
+        }
+        timer.cancel();
+        setState(() {
+          _game.endPreview();
+          _message = l10n.game01;
+        });
+        _startClock();
       });
-      _startClock();
     });
   }
 
@@ -306,7 +309,7 @@ class _GameScreenState extends State<GameScreen> {
         _sounds.play(Sfx.miss);
         final saved = _game.combo > 1 && !_game.charmActive && _game.usedItems.contains(ItemType.charm);
         setState(() => _message = saved ? l10n.game10 : l10n.game11);
-        _hideTimer = Timer(const Duration(milliseconds: 700), () {
+        _hideTimer = Timer(mismatchHideDelay, () {
           if (mounted) setState(_game.hideMismatched);
         });
       case PickResult.matched:

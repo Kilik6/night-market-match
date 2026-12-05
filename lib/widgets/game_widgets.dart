@@ -395,8 +395,14 @@ class ResultDialog extends StatelessWidget {
   }
 }
 
-/// 開局翻開全部牌讓玩家記位置的秒數。
+/// 翻開全部牌讓玩家記位置的秒數（夜市走透透開局、大胃王和每日挑戰開局都一樣）。
 const previewMemorizeSeconds = 5;
+
+/// 翻錯時，從翻開第二張到兩張牌開始蓋回去的時間（含翻牌動畫），讓玩家看清楚兩張牌。
+const mismatchHideDelay = Duration(milliseconds: 1500);
+
+/// 翻牌記憶時，等牌翻開（和進畫面的換頁動畫）跑完才開始倒數，讓玩家看滿秒數。
+const previewStartDelay = Duration(milliseconds: 800);
 
 /// 開局時蓋在牌桌正中央的提示框：「記住所有卡牌！」和倒數數字。
 /// 底下的牌是翻開的，所以框做得小而透明，盡量不擋到要記的牌。

@@ -180,8 +180,8 @@ Future<void> missEndlessPair(WidgetTester tester) async {
   await tester.tap(find.byKey(ValueKey('card_$a')));
   await tester.tap(find.byKey(ValueKey('card_$b')));
   await tester.pump();
-  await tester.pump(const Duration(milliseconds: 750));
-  await tester.pump(const Duration(milliseconds: 400));
+  await tester.pump(mismatchHideDelay + const Duration(milliseconds: 50));
+  await tester.pump(cardFlipDuration);
 }
 
 /// 桌子塞滿了嗎（訊息列顯示吃不下了）。
@@ -1111,7 +1111,7 @@ void main() {
       expect(find.text('夜'), findsNWidgets(12));
     });
 
-    testWidgets('翻錯 0.7 秒後蓋回，時間每秒倒數', (tester) async {
+    testWidgets('翻錯 1.5 秒後蓋回，時間每秒倒數', (tester) async {
       await pumpGame(tester);
       final g = mirror(0);
       await tester.tap(find.byKey(const ValueKey('card_0')));
@@ -1120,11 +1120,13 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('不一樣，連擊中斷'), findsOneWidget);
       expect(find.text('夜'), findsNWidgets(10));
+      await tester.pump(const Duration(milliseconds: 1000));
+      expect(find.text('夜'), findsNWidgets(10), reason: '1.4 秒時還開著');
 
-      await tester.pump(const Duration(milliseconds: 800));
-      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(cardFlipDuration);
       expect(find.text('夜'), findsNWidgets(12));
-      expect(find.text('59'), findsOneWidget);
+      expect(find.text('58'), findsOneWidget);
     });
 
     testWidgets('過關視窗：看廣告金幣 ×2 是黃色實心按鈕（有廣告標籤），前往下一攤是外框按鈕', (tester) async {
@@ -1324,6 +1326,7 @@ void main() {
       await tester.tap(find.byKey(ValueKey('card_${differentFrom(g, 0)}')));
       await tester.pump(const Duration(seconds: 1));
       expect(sounds.played, [Sfx.flip, Sfx.miss]);
+      await tester.pump(const Duration(seconds: 1)); // 等翻錯的牌蓋回去
 
       sounds.played.clear();
       await solveOnScreen(tester, 0);
@@ -2337,7 +2340,7 @@ void main() {
       await tester.tap(find.byKey(ValueKey('card_$a')));
       await tester.tap(find.byKey(ValueKey('card_$b')));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 750));
+      await tester.pump(mismatchHideDelay + const Duration(milliseconds: 50));
       expect(find.text('老闆偷偷告訴你：這兩張是一對！'), findsOneWidget);
       final shown = [
         for (final e in find.byWidgetPredicate((w) => w is CardWidget && w.key != null && w.isShow).evaluate())
@@ -2345,7 +2348,7 @@ void main() {
       ];
       expect(shown.length, 2);
       expect(shown[0].food, shown[1].food, reason: '亮出來的是一對');
-      await tester.pump(const Duration(milliseconds: 1300));
+      await tester.pump(EndlessScreenState.bossHintDuration + const Duration(milliseconds: 100));
       expect(find.byWidgetPredicate((w) => w is CardWidget && w.key != null && w.isShow).evaluate(), isEmpty,
           reason: '提示結束蓋回去');
     });
@@ -2553,6 +2556,8 @@ void main() {
       await pumpLevel(tester);
       await tester.pump(const Duration(milliseconds: 400));
       expect(allFaceUp(tester, 12), isTrue, reason: '一開局就翻開');
+      // 等牌翻開、換頁動畫跑完才開始倒數
+      await tester.pump(previewStartDelay);
       expect(hint, findsOneWidget);
       expect(find.text('記住所有卡牌！'), findsOneWidget);
       expect(find.byKey(const ValueKey('time')), findsOneWidget, reason: '時間列照常顯示');
@@ -2582,6 +2587,8 @@ void main() {
       await pumpLevel(tester);
       int count(Sfx sfx) => sounds.played.where((s) => s == sfx).length;
       expect(count(Sfx.countdown), 1, reason: '一開局顯示 5 就叩一聲');
+      await tester.pump(previewStartDelay);
+      expect(count(Sfx.countdown), 1, reason: '牌翻開後才開始倒數');
       for (var n = 2; n <= seconds; n++) {
         await tester.pump(const Duration(seconds: 1));
         expect(count(Sfx.countdown), n);
@@ -2619,7 +2626,7 @@ void main() {
         for (final i in tableOnScreen(tester).keys) i: tester.getRect(find.byKey(ValueKey('card_$i'))),
       };
 
-      await tester.pump(const Duration(seconds: 3));
+      await tester.pump(const Duration(seconds: seconds + 1));
       expect(hint, findsNothing);
       for (final MapEntry(key: i, value: rect) in before.entries) {
         expect(tester.getRect(find.byKey(ValueKey('card_$i'))), rect);
@@ -2629,7 +2636,7 @@ void main() {
 
     testWidgets('翻牌中按返回，倒數會停住', (tester) async {
       await pumpLevel(tester);
-      await tester.pump(const Duration(milliseconds: 1100));
+      await tester.pump(previewStartDelay + const Duration(milliseconds: 1100));
       expect(countdown(tester), '${seconds - 1}');
       await tapAndSettle(tester, find.byKey(const ValueKey('back')));
       await tester.pump(const Duration(seconds: seconds + 2));
@@ -2643,7 +2650,7 @@ void main() {
       expect(anyFaceUp(tester, 12), isFalse);
     });
 
-    testWidgets('大胃王：開局翻開倒數 2 秒；吃光後新的一波只翻開 1 秒；喝酸梅湯不翻，再吃一輪會重來', (tester) async {
+    testWidgets('大胃王：開局翻開倒數 $seconds 秒；吃光後新的一波只翻開 1 秒；喝酸梅湯不翻，再吃一輪會重來', (tester) async {
       await setUpStore(tester, const {});
       await tester.pumpWidget(MaterialApp(
         home: EndlessScreen(store: store, ads: ads, sounds: sounds, random: Random(1)),
@@ -2654,10 +2661,9 @@ void main() {
 
       await tester.pump(const Duration(milliseconds: 400));
       expect(allUp(), isTrue);
-      expect(countdown(tester), '${EndlessScreenState.wavePreviewSeconds(1)}');
+      expect(countdown(tester), '$previewMemorizeSeconds');
       expect(tester.widget<ItemTile>(find.byKey(const ValueKey('peek'))).onTap, isNull, reason: '翻牌中不能偷看');
-      await tester.pump(const Duration(seconds: 2));
-      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(previewStartDelay + const Duration(seconds: seconds));
       expect(hint, findsNothing);
       expect(anyUp(), isFalse);
 
@@ -2668,8 +2674,7 @@ void main() {
       expect(allUp(), isTrue);
       expect(find.text('全部吃光 +500！記住新的牌'), findsOneWidget);
       expect(tester.widget<ItemTile>(find.byKey(const ValueKey('peek'))).onTap, isNull, reason: '翻開中不能偷看');
-      await tester.pump(const Duration(milliseconds: 700)); // 上桌後 1 秒
-      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(previewStartDelay + const Duration(seconds: 1)); // 牌翻開後再 1 秒
       expect(anyUp(), isFalse, reason: '1 秒後蓋回去');
       expect(find.text('開吃！'), findsOneWidget);
 

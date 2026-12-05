@@ -56,7 +56,7 @@ class EndlessScreen extends StatefulWidget {
   /// 排行榜：結束時送出分數，可以用的話上面多一個排行榜按鈕。
   final LeaderboardService leaderboards;
 
-  /// 每一波上菜時翻開讓玩家記的秒數依菜的多寡決定（[EndlessScreenState.wavePreviewSeconds]）；
+  /// 開局翻開讓玩家記的秒數固定是 [previewMemorizeSeconds]（每日挑戰的特殊規則例外）；
   /// 這裡傳 0 表示完全不翻開（測試用）。
   final int previewSeconds;
 
@@ -129,10 +129,8 @@ class EndlessScreenState extends State<EndlessScreen> {
   /// 每玩幾輪播一次插頁廣告。
   static const interstitialEvery = 3;
 
-  /// 開局翻開讓玩家記的秒數：1～2 組 2 秒，3 組以上 3 秒（老花眼鏡再加），有提示框倒數。
-  static int wavePreviewSeconds(int pairs) => pairs <= 2 ? 2 : 3;
-
-  /// 全部吃光後新的一波直接上桌，翻開幾秒就蓋回去（老花眼鏡再加），不顯示提示框。
+  /// 開局翻開讓玩家記 [previewMemorizeSeconds] 秒（老花眼鏡再加），有提示框倒數。
+  /// 全部吃光後新的一波直接上桌，翻開 [quickPreviewSeconds] 秒就蓋回去（老花眼鏡再加），不顯示提示框。
   static const quickPreviewSeconds = 1;
 
   /// 全部吃光的煙火：依序在牌桌各處炸開的位置（相對牌桌大小）和大小。
@@ -176,7 +174,7 @@ class EndlessScreenState extends State<EndlessScreen> {
   List<int> _bossHint = const [];
 
   /// 老闆提示亮多久。
-  static const bossHintDuration = Duration(milliseconds: 1200);
+  static const bossHintDuration = Duration(milliseconds: 1800);
 
   /// 翻牌記憶還剩幾秒。
   int _previewLeft = 0;
@@ -305,8 +303,7 @@ class EndlessScreenState extends State<EndlessScreen> {
     _previewTimer?.cancel();
     // 老花眼鏡：翻牌記憶多幾秒（關掉翻牌時不加）
     final daily = widget.dailyChallenge;
-    final base =
-        quick ? quickPreviewSeconds : (daily ? _rule.previewSeconds : null) ?? wavePreviewSeconds(_game.pairsLeft);
+    final base = quick ? quickPreviewSeconds : (daily ? _rule.previewSeconds : null) ?? previewMemorizeSeconds;
     // 每日挑戰為了公平，老花眼鏡不加秒數
     final glasses = daily ? 0 : GearEffects.previewBonusSeconds(_store.gearLevel(GearType.glasses));
     _previewLeft = widget.previewSeconds > 0 ? base + glasses : 0;
@@ -314,17 +311,20 @@ class EndlessScreenState extends State<EndlessScreen> {
     _game.startPreview();
     _previewHint = !quick;
     if (!quick) _sounds.play(Sfx.countdown);
-    _previewTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted || _paused) return; // 問要不要離開時先停住
-      setState(() => _previewLeft--);
-      if (_previewLeft > 0) {
-        if (!quick) _sounds.play(Sfx.countdown);
-        return;
-      }
-      timer.cancel();
-      setState(() {
-        _game.endPreview();
-        _message = _game.wave == 1 ? _introText : l10n.endless05;
+    // 等牌翻開（開局還有換頁動畫）跑完才開始倒數，玩家才看得滿秒數
+    _previewTimer = Timer(previewStartDelay, () {
+      _previewTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+        if (!mounted || _paused) return; // 問要不要離開時先停住
+        setState(() => _previewLeft--);
+        if (_previewLeft > 0) {
+          if (!quick) _sounds.play(Sfx.countdown);
+          return;
+        }
+        timer.cancel();
+        setState(() {
+          _game.endPreview();
+          _message = _game.wave == 1 ? _introText : l10n.endless05;
+        });
       });
     });
   }
@@ -448,7 +448,7 @@ class EndlessScreenState extends State<EndlessScreen> {
         _sounds.play(Sfx.miss);
         final saved = !_game.charmActive && _game.usedItems.contains(ItemType.charm) && _game.combo > 1;
         setState(() => _message = saved ? l10n.endless14 : l10n.endless15);
-        _hideTimer = Timer(const Duration(milliseconds: 700), _afterMiss);
+        _hideTimer = Timer(mismatchHideDelay, _afterMiss);
       case PickResult.matched:
       case PickResult.finished:
         _onMatched();

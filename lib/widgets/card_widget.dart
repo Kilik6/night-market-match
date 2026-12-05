@@ -10,6 +10,9 @@ import 'food_icon.dart';
 import 'match_effects.dart';
 import '../l10n/l10n.dart';
 
+/// 翻牌動畫的時間。
+const cardFlipDuration = Duration(milliseconds: 600);
+
 /// 單張夜市卡片：卡背依造型（預設紅色寫「夜」），翻開是小吃 emoji 和名稱，有 3D 翻牌動畫。
 class CardWidget extends StatelessWidget {
   const CardWidget({
@@ -38,8 +41,8 @@ class CardWidget extends StatelessWidget {
       // 配對成功時彈跳發光；delay 是等翻牌動畫跑完
       trigger: isMatched ? 1 : 0,
       scale: 1.16,
-      duration: const Duration(milliseconds: 750),
-      delay: 0.35,
+      duration: const Duration(milliseconds: 1000),
+      delay: 0.6,
       glow: NightColors.jade,
       child: Semantics(
         button: true,
@@ -48,7 +51,7 @@ class CardWidget extends StatelessWidget {
           onTap: onTap,
           child: TweenAnimationBuilder<double>(
             tween: Tween(end: isShow ? pi : 0),
-            duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 350),
+            duration: reduceMotion ? Duration.zero : cardFlipDuration,
             curve: Curves.easeOut,
             builder: (context, angle, _) {
               final showFront = angle > pi / 2;
