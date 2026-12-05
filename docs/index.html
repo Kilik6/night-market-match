@@ -3,50 +3,210 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>夜市翻牌 Night Market Match</title>
-<meta name="description" content="逛遍台灣夜市，記住每一攤的小吃。台灣夜市主題的翻牌記憶手機遊戲。">
+<title>夜市翻牌 Night Market Match｜台灣小吃記憶翻牌遊戲</title>
+<meta name="description" content="逛遍台灣 18 個夜市、收集 20 種小吃的翻牌記憶手機遊戲。闖關、大胃王無盡模式、每日挑戰，還有 Game Center 全球排行榜。">
 <meta property="og:title" content="夜市翻牌 Night Market Match">
 <meta property="og:description" content="逛遍台灣夜市，記住每一攤的小吃。每天一盤每日挑戰，來比比看誰吃得多！">
 <meta property="og:image" content="https://kilik6.github.io/night-market-match/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:url" content="https://kilik6.github.io/night-market-match/">
+<link rel="icon" href="img/icon.png">
+<link rel="apple-touch-icon" href="img/icon.png">
+<meta name="apple-itunes-app" content="app-id=6838307083">
 <style>
+  :root {
+    --bg: #16121F; --panel: #221a2c; --gold: #FFB547; --paper: #FBF1DC;
+    --muted: #B9ADC7; --red: #E8432E; --line: rgba(255, 181, 71, 0.25);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
   body {
-    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
-    background: #16121F radial-gradient(ellipse at top, rgba(255, 181, 71, 0.18), transparent 60%) no-repeat;
-    color: #FBF1DC; text-align: center; padding: 24px 16px; box-sizing: border-box;
+    margin: 0; color: var(--paper); line-height: 1.7;
+    background: var(--bg) radial-gradient(ellipse 90% 50% at 50% 0%, rgba(255, 181, 71, 0.16), transparent 70%) no-repeat;
     font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
   }
-  h1 { color: #FFB547; font-size: 2.4rem; letter-spacing: 0.1em; margin: 0; text-shadow: 0 0 20px rgba(255, 181, 71, 0.5); }
-  p { color: #B9ADC7; line-height: 1.7; }
-  a { color: #FFB547; }
-  .links { display: flex; flex-direction: column; gap: 10px; margin-top: 22px; }
-  .stores { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 24px; }
-  .store {
-    display: block; width: 240px; padding: 12px 0; border-radius: 12px; box-sizing: border-box;
-    font-weight: 700; font-size: 1.05rem; text-decoration: none;
+  a { color: var(--gold); }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+
+  /* 燈籠串 */
+  .lanterns { position: relative; height: 64px; overflow: hidden; }
+  .lanterns::before { content: ""; position: absolute; left: 0; right: 0; top: 14px; height: 2px; background: rgba(255, 255, 255, 0.15); }
+  .lanterns span {
+    position: absolute; top: 18px; width: 22px; height: 30px; border-radius: 50% / 40%;
+    background: radial-gradient(circle at 50% 40%, #ff6a4a, #d8261c 70%);
+    box-shadow: 0 0 18px 4px rgba(255, 70, 40, 0.45);
   }
-  a.store { background: #FFB547; color: #16121F; box-shadow: 0 0 18px rgba(255, 181, 71, 0.35); }
-  .store.soon { border: 1px solid rgba(185, 173, 199, 0.5); color: #B9ADC7; }
+
+  /* 開頭 */
+  .hero { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 40px; align-items: center; padding: 24px 0 48px; }
+  .icon { width: 88px; height: 88px; border-radius: 22px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); }
+  h1 {
+    margin: 16px 0 0; font-size: clamp(2.6rem, 6vw, 4rem); line-height: 1.1; letter-spacing: 0.08em; color: var(--gold);
+    text-shadow: 0 0 30px rgba(255, 181, 71, 0.55);
+  }
+  .en { margin: 6px 0 0; color: var(--muted); letter-spacing: 0.12em; font-size: 0.95rem; }
+  .tagline { margin: 18px 0 0; font-size: 1.25rem; font-weight: 700; }
+  .lead { margin: 10px 0 0; color: var(--muted); }
+  .stores { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px; padding: 12px 22px; border-radius: 14px;
+    font-weight: 800; text-decoration: none; font-size: 1.02rem;
+  }
+  .btn.main { background: var(--gold); color: var(--bg); box-shadow: 0 0 24px rgba(255, 181, 71, 0.4); }
+  .btn.main:hover { filter: brightness(1.08); }
+  .btn.soon { border: 1px solid rgba(185, 173, 199, 0.45); color: var(--muted); }
+  .btn svg { width: 20px; height: 20px; fill: currentColor; }
+  .phone {
+    justify-self: center; width: min(320px, 80vw); border-radius: 36px; padding: 10px; background: #0d0a12;
+    box-shadow: 0 0 0 3px #6b4a2a, 0 30px 70px rgba(0, 0, 0, 0.6), 0 0 90px rgba(255, 150, 60, 0.22);
+    transform: rotate(2deg);
+  }
+  .phone img { display: block; width: 100%; border-radius: 28px; }
+
+  /* 區塊 */
+  section { padding: 44px 0; border-top: 1px solid var(--line); }
+  h2 { margin: 0 0 6px; font-size: 1.6rem; color: var(--gold); letter-spacing: 0.06em; }
+  .sub { margin: 0 0 24px; color: var(--muted); }
+
+  /* 截圖 */
+  .shots {
+    display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 4px 16px;
+    scrollbar-width: thin; scrollbar-color: var(--line) transparent;
+  }
+  .shots img {
+    flex: 0 0 auto; width: 220px; border-radius: 18px; scroll-snap-align: start;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  }
+
+  /* 特色 */
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 20px; }
+  .card .e { font-size: 1.8rem; line-height: 1; }
+  .card h3 { margin: 12px 0 6px; font-size: 1.1rem; }
+  .card p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+
+  /* 玩法 */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; counter-reset: s; }
+  .step { position: relative; padding: 20px 20px 20px 64px; background: var(--panel); border-radius: 18px; }
+  .step::before {
+    counter-increment: s; content: counter(s); position: absolute; left: 18px; top: 18px;
+    width: 32px; height: 32px; border-radius: 50%; background: var(--red); color: #fff;
+    font-weight: 900; display: grid; place-items: center;
+  }
+  .step b { display: block; }
+  .step span { color: var(--muted); font-size: 0.95rem; }
+
+  /* 夜市 */
+  .markets { display: flex; flex-wrap: wrap; gap: 10px; }
+  .markets span { padding: 6px 16px; border-radius: 30px; border: 1px solid var(--line); background: rgba(40, 25, 30, 0.6); color: #FFE2B0; }
+
+  /* 頁尾 */
+  footer { padding: 36px 0 48px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.92rem; text-align: center; }
+  footer nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; margin-bottom: 12px; }
+
+  @media (max-width: 760px) {
+    .hero { grid-template-columns: 1fr; text-align: center; gap: 32px; padding-top: 8px; }
+    .icon { margin: 0 auto; display: block; }
+    .stores { justify-content: center; }
+    .grid, .steps { grid-template-columns: 1fr; }
+    .shots img { width: 180px; }
+  }
 </style>
 </head>
 <body>
-<main>
-  <h1>夜市翻牌</h1>
-  <p>Night Market Match<br>逛遍台灣夜市，記住每一攤的小吃</p>
-  <div class="stores">
-    <a class="store" href="https://apps.apple.com/app/id6838307083">App Store 下載（iPhone）</a>
-    <!-- Google Play 正式上架後，換成：
-    <a class="store" href="https://play.google.com/store/apps/details?id=com.kilik6.nightmarketmatch">Google Play 下載（Android）</a>
-    -->
-    <span class="store soon">Android 版即將推出</span>
+<div class="lanterns" aria-hidden="true" id="lanterns"></div>
+
+<div class="wrap">
+  <header class="hero">
+    <div>
+      <img class="icon" src="img/icon.png" alt="夜市翻牌 App 圖示" width="88" height="88">
+      <h1>夜市翻牌</h1>
+      <p class="en">NIGHT MARKET MATCH</p>
+      <p class="tagline">記住每一攤的小吃，翻出一樣的兩張就吃掉！</p>
+      <p class="lead">逛遍台灣 18 個夜市、收集 20 種道地小吃的翻牌記憶遊戲。<br>一局幾分鐘，通勤、排隊、睡前都能來一盤。</p>
+      <div class="stores">
+        <a class="btn main" href="https://apps.apple.com/app/id6838307083">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.6-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8-.1 0-2.5-1-2.5-4zM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.6-2.8 1.4-.6.7-1.2 1.8-1 2.9 1 .1 2.1-.5 2.8-1.3z"/></svg>
+          App Store 下載
+        </a>
+        <span class="btn soon">Android 版即將推出</span>
+      </div>
+    </div>
+    <div class="phone"><img src="img/play.jpg" alt="遊戲畫面：花園夜市關卡" width="540" height="1170"></div>
+  </header>
+
+  <section>
+    <h2>遊戲畫面</h2>
+    <p class="sub">左右滑動看更多</p>
+    <div class="shots">
+      <img src="img/shot1.jpg" alt="翻到一樣的小吃就吃掉" loading="lazy" width="540" height="1173">
+      <img src="img/shot2.jpg" alt="大胃王時間，連擊爆分" loading="lazy" width="540" height="1173">
+      <img src="img/shot3.jpg" alt="18 個夜市、20 種小吃" loading="lazy" width="540" height="1173">
+      <img src="img/shot4.jpg" alt="每日挑戰，全台同一盤" loading="lazy" width="540" height="1173">
+      <img src="img/shot5.jpg" alt="首頁" loading="lazy" width="540" height="1173">
+      <img src="img/shot6.jpg" alt="夜市卡背商店" loading="lazy" width="540" height="1173">
+    </div>
+  </section>
+
+  <section>
+    <h2>遊戲特色</h2>
+    <p class="sub">三種玩法，從輕鬆休閒到拚分數都有</p>
+    <div class="grid">
+      <div class="card"><div class="e">🏮</div><h3>夜市走透透</h3><p>從南機場夜市一路逛到士林夜市，一關一關逛遍 18 個夜市，越後面時間越緊。</p></div>
+      <div class="card"><div class="e">🔥</div><h3>大胃王模式</h3><p>一波接一波吃不停，連續配對進入大胃王時間，分數直接翻倍。</p></div>
+      <div class="card"><div class="e">📅</div><h3>每日挑戰</h3><p>每天一盤、全台同一盤，只有 40 翻，還有每天不同的特殊規則。</p></div>
+      <div class="card"><div class="e">🏆</div><h3>全球排行榜</h3><p>串接 Game Center，大胃王和每日挑戰的分數都能和全世界比。</p></div>
+      <div class="card"><div class="e">🧋</div><h3>小吃圖鑑</h3><p>珍珠奶茶、蚵仔煎、雞排、芒果冰⋯⋯收集 20 種小吃，每一種都有介紹。</p></div>
+      <div class="card"><div class="e">🀄</div><h3>16 款卡背</h3><p>紅燈籠、福字、麻將⋯⋯用吃小吃賺到的金幣換喜歡的卡背。</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>怎麼玩</h2>
+    <p class="sub">規則一看就懂，越玩越上手</p>
+    <div class="steps">
+      <div class="step"><b>先記位置</b><span>開局所有牌翻開 5 秒，記住每種小吃在哪。</span></div>
+      <div class="step"><b>一次翻兩張</b><span>一樣的小吃就吃掉，不一樣就蓋回去。</span></div>
+      <div class="step"><b>全部吃光</b><span>翻越少次、連擊越多，分數和星星就越高。</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>收錄夜市</h2>
+    <p class="sub">北中南東，全台走一圈</p>
+    <div class="markets">
+      <span>南機場</span><span>城隍廟</span><span>中壢觀光</span><span>樂華</span><span>華西街</span><span>大東</span><span>文化路</span><span>東大門</span><span>一中街</span><span>瑞豐</span><span>寧夏</span><span>羅東</span><span>基隆廟口</span><span>花園</span><span>六合</span><span>饒河街</span><span>逢甲</span><span>士林</span>
+    </div>
+  </section>
+</div>
+
+<footer>
+  <div class="wrap">
+    <nav>
+      <a href="https://apps.apple.com/app/id6838307083">App Store</a>
+      <a href="privacy.html">隱私權政策 Privacy Policy</a>
+      <a href="mailto:nightmarketmatch.app@gmail.com">聯絡我們</a>
+    </nav>
+    <div>© 2026 Kilik ・ 夜市翻牌 Night Market Match</div>
   </div>
-  <div class="links">
-    <a href="privacy.html">隱私權政策 Privacy Policy</a>
-    <a href="mailto:nightmarketmatch.app@gmail.com">聯絡我們 nightmarketmatch.app@gmail.com</a>
-  </div>
-</main>
+</footer>
+
+<script>
+  // 燈籠依螢幕寬度平均排開
+  (function () {
+    var box = document.getElementById('lanterns');
+    var n = Math.max(5, Math.round(window.innerWidth / 110));
+    for (var i = 0; i < n; i++) {
+      var s = document.createElement('span');
+      s.style.left = ((i + 0.5) / n * 100) + '%';
+      s.style.marginLeft = '-11px';
+      if (i % 2) s.style.top = '22px';
+      box.appendChild(s);
+    }
+  })();
+</script>
 </body>
 </html>
