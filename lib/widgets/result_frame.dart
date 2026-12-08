@@ -155,6 +155,8 @@ class _SunburstPainter extends CustomPainter {
     final center = Offset(size.width / 2, 34);
     final radius = size.width * 0.9;
     final paint = Paint()..color = Colors.white.withValues(alpha: 0.55);
+    // 光條畫在自己的圖層，下面的淡出只擦光條，不會擦到外框的底色
+    canvas.saveLayer(Offset.zero & size, Paint());
     const rays = 14;
     for (var i = 0; i < rays; i++) {
       // 只畫下半圈（往下放射），每條光 1/2 格寬
@@ -179,6 +181,7 @@ class _SunburstPainter extends CustomPainter {
           stops: [0.2, 0.6],
         ).createShader(Offset.zero & size),
     );
+    canvas.restore();
   }
 
   @override
