@@ -506,6 +506,9 @@ class ResultScoreCard extends StatelessWidget {
       children: [
         Container(
           margin: const EdgeInsets.only(bottom: 6),
+          // 內容只有一兩行時（時間到）紙卡不要太矮，三個小吃才擺得開、不擠成一團
+          constraints: const BoxConstraints(minHeight: 150),
+          alignment: Alignment.center,
           padding: const EdgeInsets.fromLTRB(26, 14, 26, 22),
           decoration: BoxDecoration(
             color: const Color(0xFFFFFAEE),
