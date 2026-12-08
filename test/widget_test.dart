@@ -158,8 +158,8 @@ Future<void> tapEndlessPair(WidgetTester tester) async {
 
 /// 等相撞動畫（吃光的話，相撞完新的一波直接上桌）。
 Future<void> settleEndlessEat(WidgetTester tester) async {
-  await tester.pump(const Duration(milliseconds: 950));
-  await tester.pump(const Duration(milliseconds: 700)); // 加分數字飛到總分（吃光的獎勵最晚，約 1.6 秒）
+  await tester.pump(const Duration(milliseconds: 1550)); // 翻開、定格、吸過去、消失
+  await tester.pump(const Duration(milliseconds: 700)); // 加分數字飛到總分（吃光的獎勵最晚，約 2.2 秒）
 }
 
 /// 吃一組。
@@ -2221,7 +2221,7 @@ void main() {
       await pumpEndless(tester);
       await tapEndlessPair(tester);
       expect(textOf(tester, 'score'), '0', reason: '加分數字還沒飛到，總分還沒變');
-      await tester.pump(const Duration(milliseconds: 950));
+      await tester.pump(const Duration(milliseconds: 1550));
       expect(sounds.played.last, Sfx.win);
       expect(tableOnScreen(tester).length, 4, reason: '相撞完就上第 2 波 2 組');
       expect(textOf(tester, 'table_count'), '4/20');
@@ -2243,7 +2243,7 @@ void main() {
       final scoreCenter = tester.getCenter(find.byKey(const ValueKey('score')));
       final combo = int.parse(RegExp(r'×(\d+)').firstMatch(textOf(tester, 'combo'))![1]!);
       await tapEndlessPair(tester);
-      await tester.pump(const Duration(milliseconds: 600)); // 相撞，數字冒出來
+      await tester.pump(const Duration(milliseconds: 1200)); // 相撞，數字冒出來
       final label = find.text('+${100 * combo}');
       expect(label, findsOneWidget);
       final y0 = tester.getCenter(label).dy;
@@ -2276,7 +2276,10 @@ void main() {
       await tester.pump();
 
       final fly = find.byKey(const ValueKey('merge_fly'));
-      final flying = find.descendant(of: fly, matching: find.byType(CardWidget));
+      final flying = find.descendant(
+          of: fly,
+          matching: find.byWidgetPredicate(
+              (w) => w.key == const ValueKey('merge_card_0') || w.key == const ValueKey('merge_card_1')));
       double gap() => (tester.getCenter(flying.at(0)) - tester.getCenter(flying.at(1))).distance;
 
       expect(fly, findsOneWidget);
@@ -2284,11 +2287,16 @@ void main() {
       expect(find.byKey(ValueKey('spot_$a')), findsOneWidget, reason: '原本的格子變空位，不會同時畫兩張');
       final startGap = gap();
 
-      await tester.pump(const Duration(milliseconds: 150));
-      expect(tester.getCenter(flying.at(0)).dy, lessThan(startA.dy), reason: '先浮起來');
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.descendant(of: fly, matching: find.byType(CardBack)), findsOneWidget, reason: '剛翻的那張正在翻開');
+
+      await tester.pump(const Duration(milliseconds: 450)); // 500ms：定格中
+      expect(find.descendant(of: fly, matching: find.byType(CardBack)), findsNothing, reason: '已經翻開');
+      expect(tester.getCenter(flying.at(0)).dy, lessThan(startA.dy), reason: '浮起來');
+      expect(gap(), closeTo(startGap, 1), reason: '定格：還沒吸過去');
       expect(find.text(points), findsNothing);
 
-      await tester.pump(const Duration(milliseconds: 330));
+      await tester.pump(const Duration(milliseconds: 500)); // 1000ms
       expect(gap(), lessThan(startGap * 0.5));
       expect(
           find.descendant(of: fly, matching: find.byType(Transform)).evaluate().every((e) {
@@ -2298,13 +2306,13 @@ void main() {
           isTrue,
           reason: '飛行中沒有旋轉');
 
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 80)); // 1080ms：相撞
       expect(gap(), lessThan(1), reason: '兩張重疊');
       expect((tester.getCenter(flying.at(0)) - mid).distance, lessThan(14));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text(points), findsOneWidget);
 
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 130));
       await tester.pump();
       expect(fly, findsNothing);
       expect(find.byKey(ValueKey('spot_$a')), findsOneWidget);

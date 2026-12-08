@@ -112,10 +112,22 @@ class _ScoreFly {
 
 /// 一組配對成功、正在飛起來相撞消失的牌。
 class _Merge {
-  _Merge({required this.a, required this.b, required this.food, required this.combo, required this.points});
+  _Merge({
+    required this.a,
+    required this.b,
+    required this.food,
+    required this.combo,
+    required this.points,
+    required this.flipA,
+    required this.flipB,
+  });
 
   final int a;
   final int b;
+
+  /// 配對前還蓋著、要在飛行動畫裡翻開的牌。
+  final bool flipA;
+  final bool flipB;
   final Food food;
   final int combo;
   final int points;
@@ -435,6 +447,7 @@ class EndlessScreenState extends State<EndlessScreen> {
 
   void _onCardTap(int index) {
     if (_paused) return;
+    final opened = _game.firstPickedIndex;
     final result = _game.pick(index);
     switch (result) {
       case PickResult.ignored:
@@ -449,7 +462,7 @@ class EndlessScreenState extends State<EndlessScreen> {
         _hideTimer = Timer(mismatchHideDelay, _afterMiss);
       case PickResult.matched:
       case PickResult.finished:
-        _onMatched();
+        _onMatched(opened);
     }
   }
 
@@ -493,7 +506,9 @@ class EndlessScreenState extends State<EndlessScreen> {
   }
 
   /// 配對成功（翻牌或放大鏡）：特效、音效、震動、提示、圖鑑紀錄；吃光的話放慶祝動畫再上下一波。
-  void _onMatched() {
+  ///
+  /// [opened] 是配對前已經翻開的那張（沒有就是 null），其餘的牌在飛行動畫裡先翻開。
+  void _onMatched(int? opened) {
     final food = _game.lastMatched!;
     final reduceMotion = MediaQuery.of(context).disableAnimations;
     if (!reduceMotion) {
@@ -503,6 +518,8 @@ class EndlessScreenState extends State<EndlessScreen> {
         food: food,
         combo: _game.lastCombo,
         points: _game.lastPoints,
+        flipA: _game.lastMatchedCards[0] != opened,
+        flipB: _game.lastMatchedCards[1] != opened,
       ));
     }
     if (reduceMotion) _syncScore();
@@ -584,11 +601,12 @@ class EndlessScreenState extends State<EndlessScreen> {
       await _offerFreeItem(type);
       return;
     }
+    final opened = _game.firstPickedIndex;
     _game.useItem(type);
     _store.consumeItem(type);
     switch (type) {
       case ItemType.magnifier:
-        _onMatched();
+        _onMatched(opened);
       case ItemType.hourglass:
         break; // 大胃王不能用
       case ItemType.charm:
@@ -1199,6 +1217,7 @@ class EndlessScreenState extends State<EndlessScreen> {
                       child: _MergeFly(
                         key: ObjectKey(m),
                         from: [cardCenter(m.a), cardCenter(m.b)],
+                        flip: [m.flipA, m.flipB],
                         cardSize: Size(cardWidth, cardHeight),
                         food: m.food,
                         skin: skin,
@@ -1394,11 +1413,12 @@ class _ServeIn extends StatelessWidget {
   }
 }
 
-/// 配對成功的兩張牌：浮起來、保持正的往中間吸過去、相撞重疊，然後縮小消失。
+/// 配對成功的兩張牌：翻開、浮起來定格一下讓玩家看清楚是一對，再保持正的往中間吸過去、相撞重疊，然後縮小消失。
 class _MergeFly extends StatefulWidget {
   const _MergeFly({
     super.key,
     required this.from,
+    required this.flip,
     required this.cardSize,
     required this.food,
     required this.skin,
@@ -1406,10 +1426,24 @@ class _MergeFly extends StatefulWidget {
     required this.onDone,
   });
 
-  static const duration = Duration(milliseconds: 900);
+  // 各階段的毫秒數：翻牌 → 定格 → 吸過去 → 相撞擠一下 → 縮小消失
+  static const _flipMs = 300;
+  static const _holdMs = 400;
+  static const _flyMs = 360;
+  static const _bumpMs = 140;
+  static const _vanishMs = 300;
+  static const _totalMs = _flipMs + _holdMs + _flyMs + _bumpMs + _vanishMs;
 
-  /// 相撞的時間點（佔 [duration] 的比例）。
-  static const collideAt = 0.6;
+  static const duration = Duration(milliseconds: _totalMs);
+
+  /// 翻牌結束、定格結束、相撞、擠完的時間點（佔 [duration] 的比例）。
+  static const flipEnd = _flipMs / _totalMs;
+  static const holdEnd = (_flipMs + _holdMs) / _totalMs;
+  static const collideAt = (_flipMs + _holdMs + _flyMs) / _totalMs;
+  static const bumpEnd = (_flipMs + _holdMs + _flyMs + _bumpMs) / _totalMs;
+
+  /// 兩張牌各自要不要先翻開（配對前還蓋著的那張）。
+  final List<bool> flip;
 
   /// 兩張牌原本的中心點。
   final List<Offset> from;
@@ -1456,6 +1490,19 @@ class _MergeFlyState extends State<_MergeFly> with SingleTickerProviderStateMixi
   double _phase(double begin, double end, [Curve curve = Curves.linear]) =>
       curve.transform(((_controller.value - begin) / (end - begin)).clamp(0.0, 1.0));
 
+  /// 翻到一半之前是卡背，之後是正面（跟 [CardWidget] 一樣的 3D 翻牌）。
+  Widget _flipping(double t, Widget front) {
+    final angle = pi * t;
+    final showFront = angle > pi / 2;
+    return Transform(
+      alignment: Alignment.center,
+      transform: Matrix4.identity()
+        ..setEntry(3, 2, 0.0015)
+        ..rotateY(showFront ? angle - pi : angle),
+      child: showFront ? front : CardBack(skin: widget.skin, width: widget.cardSize.width),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final size = widget.cardSize;
@@ -1471,11 +1518,15 @@ class _MergeFlyState extends State<_MergeFly> with SingleTickerProviderStateMixi
       key: const ValueKey('merge_fly'),
       animation: _controller,
       builder: (context, child) {
-        final lift = _phase(0, 0.2, Curves.easeOut); // 浮起來
-        final move = _phase(0.2, _MergeFly.collideAt, Curves.easeInCubic); // 往中間飛，越飛越快
-        final bump = sin(pi * _phase(_MergeFly.collideAt, 0.75)); // 相撞時擠一下
-        final vanish = _phase(0.75, 1, Curves.easeIn); // 縮小消失
-        final scale = (1 + 0.12 * lift) * (1 + 0.18 * bump) * (1 - 0.85 * vanish);
+        final flipT = _phase(0, _MergeFly.flipEnd, Curves.easeOut); // 蓋著的牌翻開
+        // 翻開後浮起來定格，中間輕輕彈一下
+        final lift = _phase(
+            _MergeFly.flipEnd, _MergeFly.flipEnd + (_MergeFly.holdEnd - _MergeFly.flipEnd) * 0.4, Curves.easeOut);
+        final hold = sin(pi * _phase(_MergeFly.flipEnd, _MergeFly.holdEnd));
+        final move = _phase(_MergeFly.holdEnd, _MergeFly.collideAt, Curves.easeInCubic); // 往中間飛，越飛越快
+        final bump = sin(pi * _phase(_MergeFly.collideAt, _MergeFly.bumpEnd)); // 相撞時擠一下
+        final vanish = _phase(_MergeFly.bumpEnd, 1, Curves.easeIn); // 縮小消失
+        final scale = (1 + 0.12 * lift + 0.05 * hold) * (1 + 0.18 * bump) * (1 - 0.85 * vanish);
         return Stack(
           clipBehavior: Clip.none,
           children: [
@@ -1484,6 +1535,7 @@ class _MergeFlyState extends State<_MergeFly> with SingleTickerProviderStateMixi
                 final center = Offset.lerp(widget.from[k], _mid, move)! + Offset(0, -12 * lift);
                 // 卡牌保持正的，直直吸過去相撞
                 return Positioned(
+                  key: ValueKey('merge_card_$k'),
                   left: center.dx - size.width / 2,
                   top: center.dy - size.height / 2,
                   width: size.width,
@@ -1502,7 +1554,7 @@ class _MergeFlyState extends State<_MergeFly> with SingleTickerProviderStateMixi
                             ),
                           ],
                         ),
-                        child: child,
+                        child: widget.flip[k] && flipT < 1 ? _flipping(flipT, child!) : child,
                       ),
                     ),
                   ),
