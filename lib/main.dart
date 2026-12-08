@@ -85,6 +85,7 @@ Future<void> main() async {
     reminders: reminders,
     loading: soundsReady,
     updateCheck: updateCheck,
+    recheckUpdate: updates.needsUpdate,
     storeUrl: updates.storeUrl,
   ));
   // 畫面出來後才取得廣告同意（歐洲等地區會跳出 Google 的同意表單）、載入廣告，不擋開場動畫
@@ -105,6 +106,7 @@ class NightMarketMatchApp extends StatefulWidget {
     this.reviews,
     this.loading,
     this.updateCheck,
+    this.recheckUpdate,
     this.storeUrl,
   });
 
@@ -118,6 +120,9 @@ class NightMarketMatchApp extends StatefulWidget {
 
   /// 強制更新檢查的結果（true 表示必須更新），null 表示不檢查。
   final Future<bool>? updateCheck;
+
+  /// App 從背景回來時重新檢查要不要更新，null 表示不重新檢查。
+  final Future<bool> Function()? recheckUpdate;
 
   /// 「前往更新」要開的商店頁面。
   final Uri? storeUrl;
@@ -211,7 +216,7 @@ class _NightMarketMatchAppState extends State<NightMarketMatchApp> with WidgetsB
           final check = widget.updateCheck;
           final storeUrl = widget.storeUrl;
           if (check == null || storeUrl == null) return home;
-          return UpdateGate(check: check, storeUrl: storeUrl, child: home);
+          return UpdateGate(check: check, recheck: widget.recheckUpdate, storeUrl: storeUrl, child: home);
         },
       ),
     );

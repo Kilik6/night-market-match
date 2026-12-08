@@ -95,5 +95,59 @@ void main() {
       expect(find.text('home'), findsOneWidget);
       expect(find.byType(ForceUpdateDialog), findsNothing);
     });
+
+    Future<void> pumpWithRecheck(WidgetTester tester, Future<bool> Function() recheck) async {
+      await tester.pumpWidget(MaterialApp(
+        home: UpdateGate(
+          check: Future.value(false),
+          recheck: recheck,
+          storeUrl: Uri.parse('https://example.com/store'),
+          openStore: (_) async {},
+          child: const Text('home'),
+        ),
+      ));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> backAndForth(WidgetTester tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('開 App 時不用更新，從背景回來時變成要更新就跳出視窗', (tester) async {
+      var calls = 0;
+      var needs = false;
+      await pumpWithRecheck(tester, () async {
+        calls++;
+        return needs;
+      });
+      expect(find.byType(ForceUpdateDialog), findsNothing);
+
+      await backAndForth(tester);
+      expect(calls, 1);
+      expect(find.byType(ForceUpdateDialog), findsNothing);
+
+      needs = true; // 最低版本調高了
+      await backAndForth(tester);
+      expect(calls, 2);
+      expect(find.byType(ForceUpdateDialog), findsOneWidget);
+
+      // 已經跳出來就不再檢查、不會疊第二個視窗
+      await backAndForth(tester);
+      expect(calls, 2);
+      expect(find.byType(ForceUpdateDialog), findsOneWidget);
+    });
+
+    testWidgets('從背景回來時檢查失敗就放行', (tester) async {
+      await pumpWithRecheck(tester, () async => throw Exception('offline'));
+      await backAndForth(tester);
+      expect(find.text('home'), findsOneWidget);
+      expect(find.byType(ForceUpdateDialog), findsNothing);
+    });
   });
 }
