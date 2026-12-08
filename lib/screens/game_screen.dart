@@ -91,6 +91,10 @@ class _GameScreenState extends State<GameScreen> {
 
   /// 畫面上進行中的配對特效。
   final List<_Burst> _bursts = [];
+
+  /// 配對成功後先定格，等這段時間才放爆開特效（特效本身還會再等 0.25 秒）：翻開 0.3 秒＋定格 0.4 秒。
+  static const burstHold = Duration(milliseconds: 450);
+  final List<Timer> _burstTimers = [];
   int _burstCount = 0;
 
   /// 這一局開始前已達成的成就，用來判斷這局新達成了哪些。
@@ -120,6 +124,10 @@ class _GameScreenState extends State<GameScreen> {
     _hideTimer?.cancel();
     _peekTimer?.cancel();
     _previewTimer?.cancel();
+    for (final t in _burstTimers) {
+      t.cancel();
+    }
+    _burstTimers.clear();
   }
 
   void _startLevel(int index) {
@@ -332,8 +340,8 @@ class _GameScreenState extends State<GameScreen> {
     });
     if (_game.isWon) {
       _clock?.cancel();
-      // 等最後一組的特效放完，再跳出過關視窗
-      Future.delayed(MatchBurst.duration, () {
+      // 等最後一組定格、特效放完，再跳出過關視窗
+      Future.delayed(burstHold + MatchBurst.duration, () {
         if (mounted) _showWinDialog();
       });
     }
@@ -345,15 +353,23 @@ class _GameScreenState extends State<GameScreen> {
     final combo = _game.lastCombo;
     final intensity = _game.isWon ? combo + 5 : combo;
     final cards = _game.lastMatchedCards;
-    _bursts
-      ..add(_Burst(card: cards[0], intensity: intensity, seed: _burstCount++))
-      ..add(_Burst(
+    final bursts = [
+      _Burst(card: cards[0], intensity: intensity, seed: _burstCount++),
+      _Burst(
         card: cards[1],
         intensity: intensity,
         seed: _burstCount++,
         label: '+${_game.lastPoints}',
         sublabel: combo > 1 ? l10n.game15(combo) : null,
-      ));
+      ),
+    ];
+    // 先讓兩張牌翻開、發光定格一下，看清楚是一對，再爆開
+    late final Timer timer;
+    timer = Timer(burstHold, () {
+      _burstTimers.remove(timer);
+      if (mounted) setState(() => _bursts.addAll(bursts));
+    });
+    _burstTimers.add(timer);
   }
 
   Future<void> _onItem(ItemType type) async {

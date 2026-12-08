@@ -1118,7 +1118,7 @@ void main() {
       await tester.tap(find.byKey(ValueKey('card_$j')));
       await tester.pump();
     }
-    await tester.pump(const Duration(milliseconds: 1100)); // 最後一組的特效放完才跳過關視窗
+    await tester.pump(const Duration(milliseconds: 1550)); // 最後一組定格、特效放完才跳過關視窗
     await tester.pump(const Duration(milliseconds: 300));
   }
 
@@ -1436,6 +1436,10 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('card_0')));
       await tester.tap(find.byKey(ValueKey('card_$second')));
       await tester.pump();
+      expect(find.byType(MatchBurst), findsNothing, reason: '先翻開、定格一下');
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(MatchBurst), findsNothing, reason: '定格中');
+      await tester.pump(const Duration(milliseconds: 100)); // 0.5 秒：開始爆開
       expect(find.byType(MatchBurst), findsNWidgets(2));
 
       await tester.pump(const Duration(milliseconds: 500));
@@ -1448,6 +1452,7 @@ void main() {
       await tester.tap(find.byKey(ValueKey('card_$next')));
       await tester.tap(find.byKey(ValueKey('card_${pairOf(g, next)}')));
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
       expect(find.byType(MatchBurst), findsNWidgets(4));
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('+200'), findsOneWidget);
@@ -1597,8 +1602,8 @@ void main() {
         await tester.pump(const Duration(milliseconds: 200));
       }
       expect(find.byType(MatchBurst), findsWidgets);
-      // 每 0.1 秒畫一次，最後一組的特效 1 秒後就該放完
-      for (var t = 0; t < 12; t++) {
+      // 每 0.1 秒畫一次，最後一組定格 0.45 秒＋特效 1 秒後就該放完
+      for (var t = 0; t < 16; t++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
       expect(find.byType(MatchBurst), findsNothing);

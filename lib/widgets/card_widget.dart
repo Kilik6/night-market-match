@@ -38,11 +38,11 @@ class CardWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.of(context).disableAnimations;
     return PulseOnIncrease(
-      // 配對成功時彈跳發光；delay 是等翻牌動畫跑完
+      // 配對成功時彈跳發光：翻開後（0.3 秒）開始，定格的時候最亮，之後才放爆開特效
       trigger: isMatched ? 1 : 0,
       scale: 1.16,
       duration: const Duration(milliseconds: 1000),
-      delay: 0.6,
+      delay: 0.3,
       glow: NightColors.jade,
       child: Semantics(
         button: true,
