@@ -1626,6 +1626,20 @@
   "@game50": {
     "description": "game_screen.dart"
   },
+  "game51": "領 🪙 {coins}，前往下一攤",
+  "@game51": {
+    "description": "game_screen.dart",
+    "placeholders": {
+      "coins": {}
+    }
+  },
+  "game52": "領 🪙 {coins}，回到夜市列表",
+  "@game52": {
+    "description": "game_screen.dart",
+    "placeholders": {
+      "coins": {}
+    }
+  },
   "home01": "儲值金幣",
   "@home01": {
     "description": "home_screen.dart"

@@ -4,7 +4,6 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../game/achievements.dart';
-import '../game/gear_advice.dart';
 import '../game/card_skins.dart';
 import '../game/items.dart';
 import '../game/matching_game.dart';
@@ -21,7 +20,6 @@ import '../widgets/coin.dart';
 import '../widgets/game_widgets.dart';
 import '../widgets/match_effects.dart';
 import '../widgets/night_scaffold.dart';
-import 'shop_screen.dart';
 import '../l10n/l10n.dart';
 
 /// 闖關畫面：招牌（返回鍵、夜市名稱、金幣）、時間／分數／連擊、牌桌、廣告按鈕。
@@ -470,8 +468,15 @@ class _GameScreenState extends State<GameScreen> {
           for (final a in newAchievements) l10n.game31(a.name),
         ],
         adLabel: earned > 0 ? l10n.game32 : null,
-        primaryLabel: hasNext ? l10n.game33(widget.levelList[_levelIndex + 1].name) : l10n.game34,
+        // 有金幣可以 ×2：看廣告是唯一的大按鈕（看完直接前往下一攤），不看廣告用下面的小字連結；
+        // 最後一攤的小字是領金幣回到夜市列表。沒有金幣時照舊是大按鈕。
+        primaryLabel: earned > 0
+            ? (hasNext ? l10n.game51(earned) : l10n.game52(earned))
+            : (hasNext ? l10n.game33(widget.levelList[_levelIndex + 1].name) : l10n.game34),
+        primaryAsLink: true,
         leaveLabel: l10n.game35,
+        // 右上角 X 回到夜市列表；過關沒有東西會損失，不用確認
+        closeConfirm: ResultDialog.closeWithoutAsking,
       ),
     );
     if (!mounted) return;
@@ -501,49 +506,28 @@ class _GameScreenState extends State<GameScreen> {
       if (!mounted) return;
     }
 
-    if (choice == ResultChoice.leave) {
+    // 最後一攤按「領金幣回到夜市列表」的小字也是離開
+    if (choice == ResultChoice.leave || (choice == ResultChoice.primary && !hasNext && earned > 0)) {
       _leave();
       return;
     }
     setState(() => _startLevel(hasNext ? _levelIndex + 1 : _levelIndex));
   }
 
-  /// 「強化裝備再挑戰」：打開商店的裝備分頁，關掉後回到這裡。
-  Future<void> _openGearShop() async {
-    await Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => ShopScreen(
-        store: _store,
-        sounds: _sounds,
-        purchases: widget.purchases ?? DevPurchaseService(),
-        initialTab: ShopScreen.gearTab,
-        ads: widget.ads,
-      ),
-    ));
-  }
-
   Future<void> _showLoseDialog() async {
-    // 依這一局的情況建議升級哪一件裝備；全部升滿就不顯示「強化裝備」
-    final advice = adviseGear(
-      levelOf: _store.gearLevel,
-      coins: _store.coins,
-      endless: false,
-      pairsLeft: _game.pairsLeft,
-      bestCombo: _game.bestCombo,
-      comboCap: _game.comboCap,
-      mistakes: _game.mistakes,
-    );
     final choice = await showDialog<ResultChoice>(
       context: context,
       barrierDismissible: false,
       builder: (context) => ResultDialog(
         title: l10n.game37,
         lines: [l10n.game38(_game.pairsLeft)],
+        // 看廣告續命是唯一的大按鈕，重新開始改成小字連結；已經續過命就照舊是大按鈕。右上角 X 回到夜市列表
         adLabel: _game.canRevive ? l10n.game39(MatchingGame.reviveSeconds) : null,
         primaryLabel: l10n.game40,
+        primaryAsLink: true,
         leaveLabel: l10n.game35,
         emphasizeAd: true,
-        upgradeLabel: advice == null ? null : l10n.game41,
-        upgradeHint: advice?.message,
+        closeConfirm: ResultDialog.closeWithoutAsking,
       ),
     );
     if (!mounted) return;
@@ -560,12 +544,8 @@ class _GameScreenState extends State<GameScreen> {
         }
       case ResultChoice.leave:
         _leave();
-      case ResultChoice.upgrade:
-        // 升級完回來，用新裝備重新挑戰這一攤
-        await _openGearShop();
-        if (!mounted) return;
-        setState(() => _startLevel(_levelIndex));
       case ResultChoice.primary:
+      case ResultChoice.upgrade: // 時間到已經沒有強化裝備按鈕
       case null:
         setState(() => _startLevel(_levelIndex));
     }

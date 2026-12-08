@@ -2070,6 +2070,18 @@ abstract class AppLocalizations {
   /// **'連擊'**
   String get game50;
 
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'領 🪙 {coins}，前往下一攤'**
+  String game51(Object coins);
+
+  /// game_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'領 🪙 {coins}，回到夜市列表'**
+  String game52(Object coins);
+
   /// home_screen.dart
   ///
   /// In zh, this message translates to:

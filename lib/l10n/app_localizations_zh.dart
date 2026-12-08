@@ -1230,6 +1230,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get game50 => '連擊';
 
   @override
+  String game51(Object coins) {
+    return '領 🪙 $coins，前往下一攤';
+  }
+
+  @override
+  String game52(Object coins) {
+    return '領 🪙 $coins，回到夜市列表';
+  }
+
+  @override
   String get home01 => '儲值金幣';
 
   @override

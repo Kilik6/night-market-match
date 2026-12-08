@@ -155,7 +155,40 @@ class ResultDialog extends StatelessWidget {
     this.onShareImage,
     this.emphasisLine,
     this.closeConfirm,
+    this.primaryAsLink = false,
   });
+
+  /// 有廣告按鈕時，繼續的選項改成廣告下面一行小字連結（不搶看廣告的鋒頭）；
+  /// 沒有廣告時照舊是黃色實心大按鈕。
+  final bool primaryAsLink;
+
+  /// 右上角 X 直接關閉、不確認（離開不會損失任何東西時用）。
+  static const closeWithoutAsking = (ask: false, title: '', lines: <String>[], cancel: '', leave: '');
+
+  /// 廣告下面的小字連結：深黃粗體加箭頭。
+  Widget _link(BuildContext context, String label) => TextButton(
+        key: const ValueKey('dialog_primary'),
+        onPressed: () => Navigator.of(context).pop(ResultChoice.primary),
+        style: TextButton.styleFrom(
+          foregroundColor: const Color(0xFF8A4E1C),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          minimumSize: const Size(0, 40),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: CoinText(
+                label,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Color(0xFF8A4E1C), fontSize: 15, fontWeight: FontWeight.w700),
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded, size: 20, color: Color(0xFF8A4E1C)),
+          ],
+        ),
+      );
 
   /// 有給的話右上角多一個 X，這時下面不再顯示離開的按鈕。
   /// [ask] 為 true 時按 X 先跳確認框（[lines] 每行一段說明），確定才關閉；false 就直接關閉。
@@ -364,7 +397,10 @@ class ResultDialog extends StatelessWidget {
                   _upgradeButton(context),
                   const SizedBox(height: 10),
                 ],
-                if (primaryLabel != null) ...[
+                if (primaryLabel != null && primaryAsLink) ...[
+                  Center(child: _link(context, primaryLabel!)),
+                  const SizedBox(height: 4),
+                ] else if (primaryLabel != null) ...[
                   _outlined(null, primaryLabel!, () => Navigator.of(context).pop(ResultChoice.primary)),
                   const SizedBox(height: 10),
                 ],
@@ -403,7 +439,9 @@ class ResultDialog extends StatelessWidget {
                       ),
                       child: Text(leaveLabel, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                     ),
-                ] else if (adLabel != null)
+                ] else if (adLabel != null && primaryAsLink)
+                  Center(child: _link(context, primaryLabel!))
+                else if (adLabel != null)
                   OutlinedButton(
                     key: const ValueKey('dialog_primary'),
                     onPressed: () => Navigator.of(context).pop(ResultChoice.primary),
@@ -418,6 +456,7 @@ class ResultDialog extends StatelessWidget {
                   )
                 else
                   FilledButton(
+                    key: const ValueKey('dialog_primary'),
                     onPressed: () => Navigator.of(context).pop(ResultChoice.primary),
                     style: FilledButton.styleFrom(
                       backgroundColor: NightColors.glow,

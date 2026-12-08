@@ -32,7 +32,6 @@ import 'package:night_market_match/services/purchase_service.dart';
 import 'package:night_market_match/services/reminder_service.dart';
 import 'package:night_market_match/services/share_service.dart';
 import 'package:night_market_match/services/sound_service.dart';
-import 'package:night_market_match/theme.dart';
 import 'package:night_market_match/widgets/restore_dialog.dart';
 import 'package:night_market_match/widgets/card_widget.dart';
 import 'package:night_market_match/widgets/coin.dart';
@@ -1149,18 +1148,25 @@ void main() {
       expect(find.text('58'), findsOneWidget);
     });
 
-    testWidgets('過關視窗：看廣告金幣 ×2 是黃色實心按鈕（有廣告標籤），前往下一攤是外框按鈕', (tester) async {
+    testWidgets('過關視窗：看廣告金幣 ×2 是唯一的大按鈕，不看廣告用下面的小字前往下一攤，X 回到夜市列表', (tester) async {
       await pumpGame(tester);
       await solveOnScreen(tester, 0);
       final ad = find.byKey(const ValueKey('dialog_ad'));
       expect(find.descendant(of: ad, matching: find.byType(FilledButton)), findsOneWidget, reason: '看廣告是主要按鈕');
       expect(find.descendant(of: ad, matching: find.text('廣告')), findsOneWidget, reason: '保留廣告標籤');
-      expect(find.ancestor(of: find.text('前往下一攤：城隍廟夜市'), matching: find.byType(OutlinedButton)), findsOneWidget);
-      expect(find.ancestor(of: find.text('前往下一攤：城隍廟夜市'), matching: find.byType(FilledButton)), findsNothing);
-      expect(tester.getTopLeft(ad).dy, lessThan(tester.getTopLeft(find.text('前往下一攤：城隍廟夜市')).dy));
+      final link = find.byKey(const ValueKey('dialog_primary'));
+      expect(link, findsOneWidget);
+      expect(tester.widget(link), isA<TextButton>(), reason: '前往下一攤是小字連結');
+      expect(find.descendant(of: link, matching: findCoinText('領 🪙 260，前往下一攤')), findsOneWidget);
+      expect(tester.getTopLeft(ad).dy, lessThan(tester.getTopLeft(link).dy), reason: '小字在廣告下面');
+      expect(find.text('前往下一攤：城隍廟夜市'), findsNothing);
+      expect(find.byKey(const ValueKey('dialog_leave')), findsNothing, reason: '回到夜市列表改用右上角 X');
+      expect(find.byKey(const ValueKey('dialog_close')), findsOneWidget);
 
-      await tester.tap(find.text('前往下一攤：城隍廟夜市'));
-      await tester.pump();
+      await tester.tap(link);
+      await settle(tester);
+      expect(find.text('城隍廟夜市'), findsOneWidget, reason: '不看廣告也能前往下一攤');
+      expect(store.coins, 260);
       await tester.pump(const Duration(seconds: 3));
     });
 
@@ -1172,7 +1178,7 @@ void main() {
       expect(find.byKey(const ValueKey('dialog_ad')), findsNothing, reason: '沒有金幣就不用看廣告加倍');
       expect(find.ancestor(of: find.text('前往下一攤：城隍廟夜市'), matching: find.byType(FilledButton)), findsOneWidget,
           reason: '沒有廣告時前往下一攤是黃色實心');
-      await tester.tap(find.text('前往下一攤：城隍廟夜市'));
+      await tester.tap(find.byKey(const ValueKey('dialog_primary')));
       await tester.pump();
       expect(store.coins, 0);
       expect(store.bestScore(0), 99999, reason: '最高分不變');
@@ -1189,7 +1195,7 @@ void main() {
       expect(gained, score - 500);
       expect(coins, (gained / 10).round());
       expect(find.byKey(const ValueKey('dialog_ad')), findsOneWidget);
-      await tester.tap(find.text('前往下一攤：城隍廟夜市'));
+      await tester.tap(find.byKey(const ValueKey('dialog_primary')));
       await tester.pump();
       expect(store.coins, coins);
       expect(store.bestScore(0), score);
@@ -1205,7 +1211,7 @@ void main() {
       expect(find.text('收攤！南機場夜市完成'), findsOneWidget);
       expect(find.text('★★★'), findsOneWidget);
 
-      await tester.tap(find.text('前往下一攤：城隍廟夜市'));
+      await tester.tap(find.byKey(const ValueKey('dialog_primary')));
       await settle(tester);
       expect(find.text('城隍廟夜市'), findsOneWidget);
       expect(findCoinText('🪙 260'), findsOneWidget); // (2000 + 60 秒 × 10) / 10
@@ -1234,7 +1240,7 @@ void main() {
         ));
         await solveOnScreen(tester, 0);
         expect(find.text('★★★'), findsOneWidget);
-        await tester.tap(find.byKey(ValueKey(watchAd ? 'dialog_ad' : 'dialog_leave')));
+        await tester.tap(find.byKey(ValueKey(watchAd ? 'dialog_ad' : 'dialog_close')));
         await settle(tester);
         expect(review.requested, expected);
       });
@@ -1253,7 +1259,7 @@ void main() {
     testWidgets('第 3 次過關播插頁式廣告；看過獎勵型廣告的那次不播', (tester) async {
       await pumpGame(tester, saved: {'clears': 2});
       await solveOnScreen(tester, 0);
-      await tester.tap(find.text('前往下一攤：城隍廟夜市'));
+      await tester.tap(find.byKey(const ValueKey('dialog_primary')));
       await tester.pump();
       expect(ads.interstitialShown, 1);
 
@@ -1303,13 +1309,12 @@ void main() {
           .backgroundColor!
           .resolve({});
       expect(adFill, ResultDialog.adFill, reason: '廣告按鈕黃色底');
-      for (final label in ['重新開始這一攤', '回到夜市列表']) {
-        final button = find.ancestor(of: find.text(label), matching: find.byType(OutlinedButton));
-        expect(button, findsOneWidget, reason: label);
-        final side = tester.widget<OutlinedButton>(button).style!.side!.resolve({})!;
-        expect(side.color, NightColors.glow, reason: '$label 黃色外框');
-        expect(tester.widget<Text>(find.text(label)).style, AdButton.adLabelStyle, reason: '$label 跟看廣告一樣的字');
-      }
+      // 看廣告續命是唯一的大按鈕；重新開始是下面的小字，回到夜市列表改用右上角 X
+      expect(tester.widget(find.byKey(const ValueKey('dialog_primary'))), isA<TextButton>(), reason: '重新開始是小字');
+      expect(find.text('重新開始這一攤'), findsOneWidget);
+      expect(find.text('回到夜市列表'), findsNothing);
+      expect(find.byKey(const ValueKey('dialog_close')), findsOneWidget);
+      expect(find.byKey(const ValueKey('dialog_upgrade')), findsNothing, reason: '不再有強化裝備');
       final adTop = tester.getTopLeft(find.byKey(const ValueKey('dialog_ad'))).dy;
       expect(adTop, lessThan(tester.getTopLeft(find.text('重新開始這一攤')).dy), reason: '廣告排第一個');
 
@@ -1355,7 +1360,7 @@ void main() {
       expect(sounds.played, contains(Sfx.combo));
       expect(sounds.played.last, Sfx.win);
 
-      await tester.tap(find.text('前往下一攤：城隍廟夜市'));
+      await tester.tap(find.byKey(const ValueKey('dialog_primary')));
       await tester.pump();
       expect(sounds.played.last, Sfx.coin);
     });
@@ -1840,7 +1845,7 @@ void main() {
 
       await tapAndSettle(tester, find.byKey(const ValueKey('level_0')));
       await solveOnScreen(tester, 0, levelSet: levels); // 從首頁進來的是正式關卡
-      await tapAndSettle(tester, find.byKey(const ValueKey('dialog_leave')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('dialog_close')));
       expect(find.text('選擇夜市'), findsOneWidget);
       expect(tester.widget<Text>(find.byKey(const ValueKey('level_stars_0'))).data, '★★★');
 
@@ -2048,7 +2053,10 @@ void main() {
       expect(find.text('士林夜市'), findsOneWidget);
       await solveOnScreen(tester, 17);
       expect(find.text('恭喜逛完所有夜市！'), findsOneWidget);
-      expect(find.text('再玩一次'), findsOneWidget);
+      // 有金幣：小字是領金幣回到夜市列表（沒有下一攤）
+      expect(find.byWidgetPredicate((w) => w is CoinText && w.text.startsWith('領 🪙') && w.text.endsWith('回到夜市列表')),
+          findsOneWidget);
+      expect(find.text('再玩一次'), findsNothing);
     });
 
     testWidgets('小螢幕（iPhone SE）：首頁和 24 張牌的關卡都不會跑版', (tester) async {
@@ -3831,30 +3839,17 @@ void main() {
       expect(GearType.cart.modeTag, '');
     });
 
-    testWidgets('走透透時間到：顯示建議，強化裝備打開裝備分頁，升級後回來重新挑戰', (tester) async {
+    testWidgets('走透透時間到：不顯示強化裝備，只留看廣告續命，重新開始是小字', (tester) async {
       await pumpGame(tester, saved: {'coins': GearType.hat.costs[0]});
       await tester.pump(const Duration(seconds: 60));
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('時間到了'), findsOneWidget);
-      expect(find.byKey(const ValueKey('upgrade_hint')), findsOneWidget);
-      expect(find.textContaining('老闆的帽子升到 Lv.1'), findsOneWidget);
-      // 按鈕順序：看廣告 → 強化裝備 → 重新開始
-      final adTop = tester.getTopLeft(find.byKey(const ValueKey('dialog_ad'))).dy;
-      final upgradeTop = tester.getTopLeft(find.byKey(const ValueKey('dialog_upgrade'))).dy;
-      expect(upgradeTop, greaterThan(adTop));
-      expect(upgradeTop, lessThan(tester.getTopLeft(find.text('重新開始這一攤')).dy));
-
-      await tapAndSettle(tester, find.byKey(const ValueKey('dialog_upgrade')));
-      expect(find.text('夜市商店'), findsOneWidget);
-      expect(find.text('老闆的帽子（走透透限定）  Lv.0 / 3'), findsOneWidget, reason: '直接打開裝備分頁');
-      await tester.tap(find.byKey(const ValueKey('upgrade_hat')));
-      await tester.pump();
-      expect(store.gearLevel(GearType.hat), 1);
-
-      await tester.pageBack();
-      await settle(tester);
-      expect(find.text('時間到了'), findsNothing);
-      expect(tester.widget<Text>(find.byKey(const ValueKey('time'))).data, '62', reason: '用新的帽子重新開始：60 + 2 秒');
+      expect(find.byKey(const ValueKey('upgrade_hint')), findsNothing);
+      expect(find.byKey(const ValueKey('dialog_upgrade')), findsNothing);
+      expect(find.byKey(const ValueKey('dialog_ad')), findsOneWidget);
+      await tapAndSettle(tester, find.byKey(const ValueKey('dialog_primary')));
+      expect(find.text('時間到了'), findsNothing, reason: '重新開始這一攤');
+      expect(tester.widget<Text>(find.byKey(const ValueKey('time'))).data, '60');
     });
 
     testWidgets('大胃王收攤不顯示強化裝備：只留看廣告，離開用右上角 X', (tester) async {
@@ -3879,15 +3874,14 @@ void main() {
       expect(find.byKey(const ValueKey('upgrade_hint')), findsNothing);
     });
 
-    testWidgets('時間到視窗多了建議和按鈕，在最小螢幕上也放得下', (tester) async {
+    testWidgets('時間到視窗在最小螢幕上也放得下', (tester) async {
       await pumpGame(tester, saved: {'coins': 99999});
       tester.view.physicalSize = const Size(640, 1136);
       tester.view.devicePixelRatio = 2;
       await tester.pump(const Duration(seconds: 60));
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.byKey(const ValueKey('upgrade_hint')), findsOneWidget);
       expect(tester.takeException(), isNull);
-      for (final key in ['dialog_ad', 'dialog_upgrade', 'dialog_leave']) {
+      for (final key in ['dialog_ad', 'dialog_primary', 'dialog_close']) {
         expect(tester.getRect(find.byKey(ValueKey(key))).bottom, lessThan(568), reason: '$key 在畫面內');
       }
     });
