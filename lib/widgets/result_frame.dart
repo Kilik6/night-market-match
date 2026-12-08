@@ -597,3 +597,36 @@ class HorizontalOverflowClipper extends CustomClipper<Rect> {
   @override
   bool shouldReclip(HorizontalOverflowClipper oldClipper) => oldClipper.overflow != overflow;
 }
+
+/// 小一號的發光卡片：跟結算視窗同樣的暖黃外框和奶油色底（不含屋頂、緞帶、小吃），給確認框用。
+class GlowCard extends StatelessWidget {
+  const GlowCard({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => _GlowFrame(child: child);
+}
+
+/// 粉圓體、深咖啡字、奶油色描邊加落影的標題（不含緞帶）。
+class OutlinedTitle extends StatelessWidget {
+  const OutlinedTitle(this.text, {super.key, this.fontSize = 24});
+
+  final String text;
+  final double fontSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = _Ribbon.titleStyle.copyWith(fontSize: fontSize);
+    return Semantics(
+      header: true,
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: CustomPaint(
+          painter: _TitleOutlinePainter(text, style),
+          child: Text(text, style: style, textAlign: TextAlign.center),
+        ),
+      ),
+    );
+  }
+}

@@ -1719,20 +1719,32 @@ abstract class AppLocalizations {
   /// endless_screen.dart
   ///
   /// In zh, this message translates to:
-  /// **'確定要離開大胃王模式嗎？'**
+  /// **'要收攤了嗎？'**
   String get endless72;
 
   /// endless_screen.dart
   ///
   /// In zh, this message translates to:
-  /// **'這一輪的金幣會照常發給你。'**
-  String get endless73;
+  /// **'這輪的 🪙 {coins} 會直接發給你。'**
+  String endless73(Object coins);
 
   /// endless_screen.dart
   ///
   /// In zh, this message translates to:
   /// **'再看看'**
   String get endless74;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'還可以喝酸梅湯，收掉 {count} 張繼續吃'**
+  String endless75(Object count);
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'收攤回首頁'**
+  String get endless76;
 
   /// game_widgets.dart
   ///

@@ -157,9 +157,10 @@ class ResultDialog extends StatelessWidget {
     this.closeConfirm,
   });
 
-  /// 有給的話右上角多一個 X，按下去先問要不要離開，確定才關閉（回傳 [ResultChoice.leave]）；
-  /// 這時下面不再顯示離開的按鈕。
-  final ({String title, String message, String cancel, String leave})? closeConfirm;
+  /// 有給的話右上角多一個 X，這時下面不再顯示離開的按鈕。
+  /// [ask] 為 true 時按 X 先跳確認框（[lines] 每行一段說明），確定才關閉；false 就直接關閉。
+  /// 關閉都回傳 [ResultChoice.leave]。
+  final ({bool ask, String title, List<String> lines, String cancel, String leave})? closeConfirm;
 
   /// [lines] 裡要放大加粗的那一行（總分）；null 就都一樣大。
   final int? emphasisLine;
@@ -243,30 +244,21 @@ class ResultDialog extends StatelessWidget {
         ),
       );
 
-  /// 按右上角 X：先問確定要離開嗎，確定才關閉結算視窗。
+  /// 按右上角 X：需要的話先問要不要離開，確定才關閉結算視窗。
   Future<void> _confirmClose(BuildContext context) async {
     final confirm = closeConfirm!;
-    final leave = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: NightColors.paper,
-        title: Text(confirm.title, style: const TextStyle(color: NightColors.ink, fontWeight: FontWeight.w800)),
-        content: Text(confirm.message, style: const TextStyle(color: NightColors.ink)),
-        actions: [
-          TextButton(
-            key: const ValueKey('close_cancel'),
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(confirm.cancel, style: const TextStyle(color: NightColors.ink)),
-          ),
-          TextButton(
-            key: const ValueKey('close_confirm'),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(confirm.leave, style: const TextStyle(color: Color(0xFFC0392B), fontWeight: FontWeight.w700)),
-          ),
-        ],
-      ),
-    );
-    if (leave == true && context.mounted) Navigator.of(context).pop(ResultChoice.leave);
+    final leave = !confirm.ask ||
+        await showDialog<bool>(
+              context: context,
+              builder: (_) => _CloseConfirmDialog(
+                title: confirm.title,
+                lines: confirm.lines,
+                cancel: confirm.cancel,
+                leave: confirm.leave,
+              ),
+            ) ==
+            true;
+    if (leave && context.mounted) Navigator.of(context).pop(ResultChoice.leave);
   }
 
   @override
@@ -444,6 +436,91 @@ class ResultDialog extends StatelessWidget {
                   ),
                 ],
               ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 按結算視窗右上角 X 跳出的確認框：跟結算視窗同風格的小卡片，
+/// 粉圓體標題、置中說明，左邊咖啡色外框「離開」、右邊黃色實心「再看看」。
+class _CloseConfirmDialog extends StatelessWidget {
+  const _CloseConfirmDialog({required this.title, required this.lines, required this.cancel, required this.leave});
+
+  final String title;
+  final List<String> lines;
+  final String cancel;
+  final String leave;
+
+  static const _brown = Color(0xFF8A5A3B);
+  static const _shape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(12)));
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      shadowColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
+      child: GlowCard(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(child: FittedBox(fit: BoxFit.scaleDown, child: OutlinedTitle(title))),
+              const SizedBox(height: 10),
+              for (final line in lines)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: CoinText(
+                    line,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: NightColors.ink, fontSize: 15, height: 1.5),
+                  ),
+                ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      key: const ValueKey('close_confirm'),
+                      onPressed: () => Navigator.of(context).pop(true),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: _brown,
+                        side: const BorderSide(color: _brown, width: 1.5),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: _shape,
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(leave, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton(
+                      key: const ValueKey('close_cancel'),
+                      onPressed: () => Navigator.of(context).pop(false),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: NightColors.glow,
+                        foregroundColor: NightColors.ink,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: _shape,
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(cancel, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
         ),

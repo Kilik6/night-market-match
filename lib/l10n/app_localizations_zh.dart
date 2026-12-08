@@ -1009,13 +1009,23 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get endless72 => '確定要離開大胃王模式嗎？';
+  String get endless72 => '要收攤了嗎？';
 
   @override
-  String get endless73 => '這一輪的金幣會照常發給你。';
+  String endless73(Object coins) {
+    return '這輪的 🪙 $coins 會直接發給你。';
+  }
 
   @override
   String get endless74 => '再看看';
+
+  @override
+  String endless75(Object count) {
+    return '還可以喝酸梅湯，收掉 $count 張繼續吃';
+  }
+
+  @override
+  String get endless76 => '收攤回首頁';
 
   @override
   String get widgets05 => '關閉';

@@ -752,9 +752,16 @@ class EndlessScreenState extends State<EndlessScreen> {
         primaryLabel: null,
         leaveLabel: l10n.endless52,
         emphasizeAd: !daily,
+        // 還能喝酸梅湯才問（順便提醒一次）；喝過了按 X 直接收攤，離開不會損失分數和金幣
         closeConfirm: daily
             ? null
-            : (title: l10n.endless72, message: l10n.endless73, cancel: l10n.endless74, leave: l10n.endless12),
+            : (
+                ask: _game.canRevive,
+                title: l10n.endless72,
+                lines: [l10n.endless73(coins), l10n.endless75(EndlessGame.reviveRemovePairs * 2)],
+                cancel: l10n.endless74,
+                leave: l10n.endless76,
+              ),
         // 每日挑戰：主要分享文字方格（貼群組最方便），圖片另一顆按鈕
         onShare: daily ? _shareDailyText : (origin) => _shareScore(isRecord, origin),
         onShareImage: daily ? (origin) => _shareScore(isRecord, origin) : null,

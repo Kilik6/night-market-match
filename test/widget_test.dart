@@ -197,13 +197,15 @@ Future<void> fillEndlessTable(WidgetTester tester, {bool showDialog = true}) asy
   await tester.pump(const Duration(milliseconds: 400));
 }
 
-/// 大胃王收攤：按右上角 X，再在確認框按「離開」。
+/// 大胃王收攤：按右上角 X；還能喝酸梅湯時會先問，在確認框按「收攤回首頁」。
 Future<void> closeEndlessResult(WidgetTester tester) async {
   // 首頁有一直動的動畫，不能用 pumpAndSettle，照 settle 的做法等固定時間
   await tester.tap(find.byKey(const ValueKey('dialog_close')));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 600));
-  await tester.tap(find.byKey(const ValueKey('close_confirm')));
+  final confirm = find.byKey(const ValueKey('close_confirm'));
+  if (confirm.evaluate().isEmpty) return; // 喝過酸梅湯：直接收攤
+  await tester.tap(confirm);
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 600));
 }
@@ -2413,12 +2415,14 @@ void main() {
       }
       expect(find.byKey(const ValueKey('dialog_ad')), findsOneWidget);
 
-      // 按 X 先確認；按再看看回到結算視窗
+      // 還能喝酸梅湯：按 X 先確認，寫出金幣數並提醒酸梅湯；按再看看回到結算視窗
       await tapAndSettle(tester, find.byKey(const ValueKey('dialog_close')));
-      expect(find.text('確定要離開大胃王模式嗎？'), findsOneWidget);
-      expect(find.text('這一輪的金幣會照常發給你。'), findsOneWidget);
+      expect(find.text('要收攤了嗎？'), findsOneWidget);
+      expect(findCoinText('這輪的 🪙 3 會直接發給你。'), findsOneWidget);
+      expect(find.text('還可以喝酸梅湯，收掉 10 張繼續吃'), findsOneWidget);
+      expect(find.text('收攤回首頁'), findsOneWidget);
       await tapAndSettle(tester, find.byKey(const ValueKey('close_cancel')));
-      expect(find.text('確定要離開大胃王模式嗎？'), findsNothing);
+      expect(find.text('要收攤了嗎？'), findsNothing);
       expect(find.text('新紀錄！吃飽收攤'), findsOneWidget, reason: '按再看看回到結算視窗');
       expect(store.coins, 0);
 
@@ -2466,7 +2470,9 @@ void main() {
 
       await fillEndlessTable(tester);
       expect(find.byKey(const ValueKey('dialog_ad')), findsNothing, reason: '酸梅湯每輪一次');
-      await closeEndlessResult(tester);
+      // 喝過酸梅湯了：按 X 不再確認，直接收攤
+      await tapAndSettle(tester, find.byKey(const ValueKey('dialog_close')));
+      expect(find.text('要收攤了嗎？'), findsNothing, reason: '沒有酸梅湯可以喝就不問');
       expect(store.coins, 3, reason: '600 分 ÷ 200，只發一次');
       expect(find.text('最高分 600'), findsOneWidget, reason: '首頁入口顯示最高分');
     });

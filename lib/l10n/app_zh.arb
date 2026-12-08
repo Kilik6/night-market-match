@@ -1313,16 +1313,30 @@
       "combo": {}
     }
   },
-  "endless72": "確定要離開大胃王模式嗎？",
+  "endless72": "要收攤了嗎？",
   "@endless72": {
     "description": "endless_screen.dart"
   },
-  "endless73": "這一輪的金幣會照常發給你。",
+  "endless73": "這輪的 🪙 {coins} 會直接發給你。",
   "@endless73": {
-    "description": "endless_screen.dart"
+    "description": "endless_screen.dart",
+    "placeholders": {
+      "coins": {}
+    }
   },
   "endless74": "再看看",
   "@endless74": {
+    "description": "endless_screen.dart"
+  },
+  "endless75": "還可以喝酸梅湯，收掉 {count} 張繼續吃",
+  "@endless75": {
+    "description": "endless_screen.dart",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "endless76": "收攤回首頁",
+  "@endless76": {
     "description": "endless_screen.dart"
   },
   "widgets05": "關閉",
