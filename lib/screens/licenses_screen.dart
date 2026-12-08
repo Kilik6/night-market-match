@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../theme.dart';
 import '../widgets/night_scaffold.dart';
@@ -18,6 +19,9 @@ class _LicensesScreenState extends State<LicensesScreen> {
   /// 套件名稱 → 授權全文（一個套件可能有好幾份）。
   late final Future<Map<String, List<String>>> _licenses = _load();
 
+  /// 結算視窗標題用的粉圓體授權全文（SIL OFL 1.1）。
+  static const fontLicenseAsset = 'assets/fonts/jf-openhuninn-OFL.txt';
+
   static Future<Map<String, List<String>>> _load() async {
     final result = <String, List<String>>{};
     await for (final entry in LicenseRegistry.licenses) {
@@ -28,6 +32,8 @@ class _LicensesScreenState extends State<LicensesScreen> {
         result.putIfAbsent(package, () => []).add(text);
       }
     }
+    // 自己打包的字型不在 LicenseRegistry 裡，另外加上
+    result.putIfAbsent('jf open 粉圓 (jf-openhuninn)', () => []).add(await rootBundle.loadString(fontLicenseAsset));
     final names = result.keys.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
     return {for (final n in names) n: result[n]!};
   }

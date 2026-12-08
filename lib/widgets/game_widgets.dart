@@ -231,7 +231,14 @@ class ResultDialog extends StatelessWidget {
             final box = buttonContext.findRenderObject() as RenderBox?;
             onTap(box == null ? null : box.localToGlobal(Offset.zero) & box.size);
           },
-          icon: Icon(icon, size: 18, color: const Color(0xFFA2580A)),
+          // 緊湊一點，不要在紙卡和按鈕之間佔太多高度（點擊區仍有 36 高）
+          style: TextButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            minimumSize: const Size(0, 36),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            visualDensity: VisualDensity.compact,
+          ),
+          icon: Icon(icon, size: 17, color: const Color(0xFFA2580A)),
           label: Text(label, style: const TextStyle(color: Color(0xFFA2580A), fontWeight: FontWeight.w700)),
         ),
       );
@@ -333,7 +340,7 @@ class ResultDialog extends StatelessWidget {
                         ),
                       ],
                       if (onShare != null) ...[
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 2),
                         Wrap(
                           alignment: WrapAlignment.center,
                           spacing: 4,
@@ -350,7 +357,7 @@ class ResultDialog extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 8),
               if (adFirst) ...[
                 AdButton(
                   key: const ValueKey('dialog_ad'),

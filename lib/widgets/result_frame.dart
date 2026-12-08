@@ -207,10 +207,12 @@ class _Ribbon extends StatelessWidget {
 
   final String title;
 
-  /// 標題字：深咖啡色，粗的奶油色圓滑描邊，描邊下面再一層淡咖啡色落影。
+  /// 標題字：粉圓體、深咖啡色，粗的奶油色圓滑描邊，描邊下面再一層淡咖啡色落影。
   static const titleStyle = TextStyle(
-    fontSize: 24,
-    fontWeight: FontWeight.w800,
+    // 圓體：jf open 粉圓（只有一種粗細，粗體由系統加粗）
+    fontFamily: 'Huninn',
+    fontSize: 25,
+    fontWeight: FontWeight.w700,
     letterSpacing: 1.5,
     height: 1.15,
     color: Color(0xFF5A3418),
@@ -392,7 +394,7 @@ class _SparklePainter extends CustomPainter {
   // 左右兩側的圓角五角星（像參考圖那種糖果色星星）：(x 比例, y 比例, 半徑, 顏色, 相位, 轉角)
   static const _fiveStars = [
     (-0.03, 0.20, 11.0, Color(0xFFB58CF0), 0.1, -0.2),
-    (0.01, 0.42, 8.0, Color(0xFF7ED98A), 0.6, 0.15),
+    (0.05, 0.93, 8.0, Color(0xFF7ED98A), 0.6, 0.15),
     (-0.03, 0.72, 9.0, Color(0xFFFFD34E), 0.35, 0.3),
     (0.02, 0.84, 8.0, Color(0xFFFF9F5A), 0.85, -0.1),
     (1.03, 0.20, 10.0, Color(0xFF6FA8F5), 0.45, 0.2),
@@ -503,7 +505,7 @@ class ResultScoreCard extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         Container(
-          margin: const EdgeInsets.only(bottom: 18),
+          margin: const EdgeInsets.only(bottom: 6),
           padding: const EdgeInsets.fromLTRB(26, 14, 26, 22),
           decoration: BoxDecoration(
             color: const Color(0xFFFFFAEE),
