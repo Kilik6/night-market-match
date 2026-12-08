@@ -1313,6 +1313,22 @@
       "combo": {}
     }
   },
+  "endless72": "確定要離開大胃王模式嗎？",
+  "@endless72": {
+    "description": "endless_screen.dart"
+  },
+  "endless73": "這一輪的金幣會照常發給你。",
+  "@endless73": {
+    "description": "endless_screen.dart"
+  },
+  "endless74": "再看看",
+  "@endless74": {
+    "description": "endless_screen.dart"
+  },
+  "widgets05": "關閉",
+  "@widgets05": {
+    "description": "game_widgets.dart"
+  },
   "foodGuide01": "關閉",
   "@foodGuide01": {
     "description": "food_guide_screen.dart"

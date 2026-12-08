@@ -1716,6 +1716,30 @@ abstract class AppLocalizations {
   /// **'{combo} 連擊'**
   String endless71(Object combo);
 
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'確定要離開大胃王模式嗎？'**
+  String get endless72;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'這一輪的金幣會照常發給你。'**
+  String get endless73;
+
+  /// endless_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'再看看'**
+  String get endless74;
+
+  /// game_widgets.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'關閉'**
+  String get widgets05;
+
   /// food_guide_screen.dart
   ///
   /// In zh, this message translates to:

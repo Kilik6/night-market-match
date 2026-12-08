@@ -154,7 +154,12 @@ class ResultDialog extends StatelessWidget {
     this.onShare,
     this.onShareImage,
     this.emphasisLine,
+    this.closeConfirm,
   });
+
+  /// 有給的話右上角多一個 X，按下去先問要不要離開，確定才關閉（回傳 [ResultChoice.leave]）；
+  /// 這時下面不再顯示離開的按鈕。
+  final ({String title, String message, String cancel, String leave})? closeConfirm;
 
   /// [lines] 裡要放大加粗的那一行（總分）；null 就都一樣大。
   final int? emphasisLine;
@@ -231,6 +236,32 @@ class ResultDialog extends StatelessWidget {
         ),
       );
 
+  /// 按右上角 X：先問確定要離開嗎，確定才關閉結算視窗。
+  Future<void> _confirmClose(BuildContext context) async {
+    final confirm = closeConfirm!;
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: NightColors.paper,
+        title: Text(confirm.title, style: const TextStyle(color: NightColors.ink, fontWeight: FontWeight.w800)),
+        content: Text(confirm.message, style: const TextStyle(color: NightColors.ink)),
+        actions: [
+          TextButton(
+            key: const ValueKey('close_cancel'),
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(confirm.cancel, style: const TextStyle(color: NightColors.ink)),
+          ),
+          TextButton(
+            key: const ValueKey('close_confirm'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(confirm.leave, style: const TextStyle(color: Color(0xFFC0392B), fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
+    if (leave == true && context.mounted) Navigator.of(context).pop(ResultChoice.leave);
+  }
+
   @override
   Widget build(BuildContext context) {
     final adFirst = emphasizeAd && adLabel != null;
@@ -243,6 +274,8 @@ class ResultDialog extends StatelessWidget {
       insetPadding: const EdgeInsets.symmetric(horizontal: 30, vertical: 24),
       child: ResultFrame(
         title: title,
+        onClose: closeConfirm == null ? null : () => _confirmClose(context),
+        closeLabel: l10n.widgets05,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(18, ResultFrame.ribbonHeight / 2 + 14, 18, 12),
           child: Column(
@@ -251,7 +284,7 @@ class ResultDialog extends StatelessWidget {
             children: [
               // 成績、成就、建議放在可以捲動的區域；小螢幕內容太多時捲動，下面的按鈕永遠看得到、點得到
               Flexible(
-                child: SingleChildScrollView(
+                child: _OverflowScroll(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -336,8 +369,9 @@ class ResultDialog extends StatelessWidget {
                   _outlined(null, primaryLabel!, () => Navigator.of(context).pop(ResultChoice.primary)),
                   const SizedBox(height: 10),
                 ],
-                _outlined(
-                    const ValueKey('dialog_leave'), leaveLabel, () => Navigator.of(context).pop(ResultChoice.leave)),
+                if (closeConfirm == null)
+                  _outlined(
+                      const ValueKey('dialog_leave'), leaveLabel, () => Navigator.of(context).pop(ResultChoice.leave)),
                 const SizedBox(height: 8),
               ] else ...[
                 // 有廣告時（過關的金幣 ×2）看廣告是黃色實心的主要按鈕，繼續的按鈕改成深黃外框；
@@ -356,20 +390,21 @@ class ResultDialog extends StatelessWidget {
                   _upgradeButton(context),
                   const SizedBox(height: 10),
                 ],
-                if (primaryLabel == null)
-                  // 沒有繼續的按鈕時，回到首頁就是主要按鈕
-                  FilledButton(
-                    key: const ValueKey('dialog_leave'),
-                    onPressed: () => Navigator.of(context).pop(ResultChoice.leave),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: NightColors.glow,
-                      foregroundColor: NightColors.ink,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                if (primaryLabel == null) ...[
+                  // 沒有繼續的按鈕時，回到首頁就是主要按鈕（右上角有 X 時不顯示）
+                  if (closeConfirm == null)
+                    FilledButton(
+                      key: const ValueKey('dialog_leave'),
+                      onPressed: () => Navigator.of(context).pop(ResultChoice.leave),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: NightColors.glow,
+                        foregroundColor: NightColors.ink,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                      child: Text(leaveLabel, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                     ),
-                    child: Text(leaveLabel, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                  )
-                else if (adLabel != null)
+                ] else if (adLabel != null)
                   OutlinedButton(
                     key: const ValueKey('dialog_primary'),
                     onPressed: () => Navigator.of(context).pop(ResultChoice.primary),
@@ -393,7 +428,7 @@ class ResultDialog extends StatelessWidget {
                     ),
                     child: Text(primaryLabel!, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                   ),
-                if (primaryLabel != null) ...[
+                if (primaryLabel != null && closeConfirm == null) ...[
                   const SizedBox(height: 4),
                   TextButton(
                     key: const ValueKey('dialog_leave'),
@@ -408,6 +443,19 @@ class ResultDialog extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 結算視窗的捲動區域：上下照常裁切，左右放寬，小吃裝飾才不會被切掉。
+class _OverflowScroll extends StatelessWidget {
+  const _OverflowScroll({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ClipRect(
+        clipper: const HorizontalOverflowClipper(60),
+        child: SingleChildScrollView(clipBehavior: Clip.none, child: child),
+      );
 }
 
 /// 翻開全部牌讓玩家記位置的秒數（夜市走透透開局、大胃王和每日挑戰開局都一樣）。

@@ -7,7 +7,6 @@ import '../game/achievements.dart';
 import '../game/card_skins.dart';
 import '../game/daily_challenge.dart';
 import '../game/endless_game.dart';
-import '../game/gear_advice.dart';
 import '../game/items.dart';
 import '../game/matching_game.dart' show PickResult;
 import '../game/night_market_data.dart';
@@ -25,7 +24,6 @@ import '../widgets/game_widgets.dart';
 import '../widgets/match_effects.dart';
 import '../widgets/night_scaffold.dart';
 import '../widgets/rolling_number.dart';
-import 'shop_screen.dart';
 import '../l10n/l10n.dart';
 
 /// 「夜市大胃王」無盡模式：沒有時間限制，老闆一直上菜，桌子塞滿就收攤，挑戰最高分。
@@ -703,20 +701,7 @@ class EndlessScreenState extends State<EndlessScreen> {
     }
   }
 
-  /// 「強化裝備再挑戰」：打開商店的裝備分頁，關掉後回到這裡。
-  Future<void> _openGearShop() async {
-    await Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => ShopScreen(
-        store: _store,
-        sounds: _sounds,
-        purchases: widget.purchases ?? DevPurchaseService(),
-        initialTab: ShopScreen.gearTab,
-        ads: widget.ads,
-      ),
-    ));
-  }
-
-  /// 桌子塞滿：先存最高分（喝酸梅湯後分數只會更高），再問要喝酸梅湯、再一輪還是離開。
+  /// 桌子塞滿：先存最高分（喝酸梅湯後分數只會更高），再問要不要喝酸梅湯；按右上角 X 確認後離開（每日挑戰用回到首頁）。
   Future<void> _showEndDialog() async {
     if (widget.dailyChallenge) {
       await _store.recordDailyChallenge(_game.score);
@@ -737,15 +722,6 @@ class EndlessScreenState extends State<EndlessScreen> {
     final isRecord = _game.score > _bestAtStart;
     final coins = _game.coinsEarned * (_coinsDoubled ? 2 : 1);
     final daily = widget.dailyChallenge;
-    // 依這一輪的情況建議升級哪一件裝備；全部升滿就不顯示「強化裝備」
-    final advice = adviseGear(
-      levelOf: _store.gearLevel,
-      coins: _store.coins + coins, // 這一輪的金幣會先發，可以拿來升級
-      endless: true,
-      bestCombo: _game.bestCombo,
-      comboCap: _game.comboCap,
-      mistakes: _game.mistakes,
-    );
     final choice = await showDialog<ResultChoice>(
       context: context,
       barrierDismissible: false,
@@ -771,12 +747,14 @@ class EndlessScreenState extends State<EndlessScreen> {
         adLabel: daily
             ? (coins > 0 && !_coinsDoubled ? l10n.endless49 : null)
             : (_game.canRevive ? l10n.endless50(EndlessGame.reviveRemovePairs * 2) : null),
-        // 每日挑戰一天只能玩一次，沒有再一輪
-        primaryLabel: widget.dailyChallenge ? null : l10n.endless51,
+        // 大胃王收攤只留看廣告喝酸梅湯，離開改用右上角的 X（先確認）；
+        // 每日挑戰一天只能玩一次，沒有再一輪，照舊用回到首頁按鈕
+        primaryLabel: null,
         leaveLabel: l10n.endless52,
         emphasizeAd: !daily,
-        upgradeLabel: advice == null || widget.dailyChallenge ? null : l10n.endless53,
-        upgradeHint: advice?.message,
+        closeConfirm: daily
+            ? null
+            : (title: l10n.endless72, message: l10n.endless73, cancel: l10n.endless74, leave: l10n.endless12),
         // 每日挑戰：主要分享文字方格（貼群組最方便），圖片另一顆按鈕
         onShare: daily ? _shareDailyText : (origin) => _shareScore(isRecord, origin),
         onShareImage: daily ? (origin) => _shareScore(isRecord, origin) : null,
@@ -831,11 +809,6 @@ class EndlessScreenState extends State<EndlessScreen> {
     if (choice == ResultChoice.leave) {
       _leave();
       return;
-    }
-    if (choice == ResultChoice.upgrade) {
-      // 金幣已經發了，打開裝備分頁升級，回來後用新裝備再吃一輪
-      await _openGearShop();
-      if (!mounted) return;
     }
     setState(_startRound);
   }

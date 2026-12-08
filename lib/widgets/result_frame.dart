@@ -8,10 +8,16 @@ import '../theme.dart';
 /// 最上面是緞帶招牌標題，四周有會閃的星星。
 /// [child] 放在外框裡面（成績紙卡和按鈕）。
 class ResultFrame extends StatefulWidget {
-  const ResultFrame({super.key, required this.title, required this.child});
+  const ResultFrame({super.key, required this.title, required this.child, this.onClose, this.closeLabel});
 
   final String title;
   final Widget child;
+
+  /// 有給的話右上角多一個 X 按鈕。
+  final VoidCallback? onClose;
+
+  /// X 按鈕的無障礙標籤。
+  final String? closeLabel;
 
   /// 緞帶招牌的高度，外框上方要留一半給它。
   static const ribbonHeight = 58.0;
@@ -94,6 +100,13 @@ class _ResultFrameState extends State<ResultFrame> with SingleTickerProviderStat
           height: ResultFrame.ribbonHeight,
           child: _Ribbon(title: widget.title),
         ),
+        // X 按鈕壓在外框右上角，放在緞帶上面；整顆都在 Stack 範圍內才點得到
+        if (widget.onClose != null)
+          Positioned(
+            top: ResultFrame.ribbonHeight / 2 - 6,
+            right: 0,
+            child: _CloseButton(onPressed: widget.onClose!, label: widget.closeLabel),
+          ),
       ],
     );
   }
@@ -457,4 +470,56 @@ class ResultScoreCard extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// 右上角的 X：深咖啡圓底、白框、白色叉叉。
+class _CloseButton extends StatelessWidget {
+  const _CloseButton({required this.onPressed, this.label});
+
+  final VoidCallback onPressed;
+  final String? label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      child: GestureDetector(
+        key: const ValueKey('dialog_close'),
+        behavior: HitTestBehavior.opaque,
+        onTap: onPressed,
+        // 點擊範圍 48×48，比看到的圓大一點
+        child: SizedBox(
+          width: 48,
+          height: 48,
+          child: Center(
+            child: Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xFF6B3A1E),
+                border: Border.all(color: const Color(0xFFFFF1D6), width: 2.5),
+                boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 4, offset: Offset(0, 2))],
+              ),
+              child: const Icon(Icons.close_rounded, size: 22, color: Color(0xFFFFF6E3)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 捲動區域的裁切：上下照常裁（捲動時不蓋到按鈕），左右放寬，讓小吃裝飾可以超出紙卡。
+class HorizontalOverflowClipper extends CustomClipper<Rect> {
+  const HorizontalOverflowClipper(this.overflow);
+
+  final double overflow;
+
+  @override
+  Rect getClip(Size size) => Rect.fromLTRB(-overflow, 0, size.width + overflow, size.height);
+
+  @override
+  bool shouldReclip(HorizontalOverflowClipper oldClipper) => oldClipper.overflow != overflow;
 }

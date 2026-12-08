@@ -197,6 +197,24 @@ Future<void> fillEndlessTable(WidgetTester tester, {bool showDialog = true}) asy
   await tester.pump(const Duration(milliseconds: 400));
 }
 
+/// 大胃王收攤：按右上角 X，再在確認框按「離開」。
+Future<void> closeEndlessResult(WidgetTester tester) async {
+  // 首頁有一直動的動畫，不能用 pumpAndSettle，照 settle 的做法等固定時間
+  await tester.tap(find.byKey(const ValueKey('dialog_close')));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 600));
+  await tester.tap(find.byKey(const ValueKey('close_confirm')));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 600));
+}
+
+/// 收攤後離開，再用同一份存檔重新進大胃王（以前的「再吃一輪」）。
+Future<void> replayEndless(WidgetTester tester, Widget Function() screen) async {
+  await closeEndlessResult(tester);
+  await tester.pumpWidget(MaterialApp(key: UniqueKey(), home: screen()));
+  await tester.pump();
+}
+
 /// 假的排行榜：記錄送出的分數和打開過哪個排行榜。
 class FakeLeaderboardService implements LeaderboardService {
   final submitted = <(Leaderboard, int)>[];
@@ -2373,7 +2391,7 @@ void main() {
       expect(textOf(tester, 'combo'), contains('剩 4 組'));
     });
 
-    testWidgets('桌子塞滿：先停一下看滿桌，再跳出結算；破紀錄存最高分，按再吃一輪才發金幣', (tester) async {
+    testWidgets('桌子塞滿：先停一下看滿桌，再跳出結算；破紀錄存最高分，按 X 確認離開才發金幣', (tester) async {
       await pumpEndless(tester);
       await eatEndlessPair(tester); // 600 分
       await fillEndlessTable(tester, showDialog: false);
@@ -2390,12 +2408,23 @@ void main() {
       expect(store.endlessBest, 600, reason: '塞滿就先存最高分');
       expect(store.coins, 0, reason: '還沒決定要不要喝酸梅湯，先不發金幣');
       expect(sounds.played, contains(Sfx.lose));
+      for (final label in ['再吃一輪', '回到首頁', '強化裝備再挑戰']) {
+        expect(find.text(label), findsNothing, reason: '收攤只留看廣告，沒有$label');
+      }
+      expect(find.byKey(const ValueKey('dialog_ad')), findsOneWidget);
 
-      await tapAndSettle(tester, find.text('再吃一輪'));
-      expect(store.coins, 3);
-      expect(textOf(tester, 'score'), '0');
-      expect(textOf(tester, 'table_count'), '2/20');
-      expect(textOf(tester, 'endless_progress'), '600');
+      // 按 X 先確認；按再看看回到結算視窗
+      await tapAndSettle(tester, find.byKey(const ValueKey('dialog_close')));
+      expect(find.text('確定要離開大胃王模式嗎？'), findsOneWidget);
+      expect(find.text('這一輪的金幣會照常發給你。'), findsOneWidget);
+      await tapAndSettle(tester, find.byKey(const ValueKey('close_cancel')));
+      expect(find.text('確定要離開大胃王模式嗎？'), findsNothing);
+      expect(find.text('新紀錄！吃飽收攤'), findsOneWidget, reason: '按再看看回到結算視窗');
+      expect(store.coins, 0);
+
+      await closeEndlessResult(tester);
+      expect(find.text('新紀錄！吃飽收攤'), findsNothing);
+      expect(store.coins, 3, reason: '確定離開才發金幣');
     });
 
     testWidgets('沒破紀錄時顯示原本的最高分', (tester) async {
@@ -2413,12 +2442,10 @@ void main() {
       await fillEndlessTable(tester);
 
       expect(find.text('看廣告喝酸梅湯，收掉 10 張'), findsOneWidget);
-      // 廣告維持原本的深黃字外框樣式，再吃一輪、回到首頁是黃色外框
-      for (final label in ['再吃一輪', '回到首頁']) {
-        expect(find.ancestor(of: find.text(label), matching: find.byType(OutlinedButton)), findsOneWidget,
-            reason: label);
-        expect(tester.widget<Text>(find.text(label)).style, AdButton.adLabelStyle, reason: '$label 跟看廣告一樣的字');
-      }
+      // 只留看廣告一顆按鈕，離開改用右上角 X
+      expect(find.text('再吃一輪'), findsNothing);
+      expect(find.text('回到首頁'), findsNothing);
+      expect(find.byKey(const ValueKey('dialog_close')), findsOneWidget);
 
       ads.rewardSucceeds = false;
       await tester.tap(find.byKey(const ValueKey('dialog_ad')));
@@ -2439,7 +2466,7 @@ void main() {
 
       await fillEndlessTable(tester);
       expect(find.byKey(const ValueKey('dialog_ad')), findsNothing, reason: '酸梅湯每輪一次');
-      await tapAndSettle(tester, find.byKey(const ValueKey('dialog_leave')));
+      await closeEndlessResult(tester);
       expect(store.coins, 3, reason: '600 分 ÷ 200，只發一次');
       expect(find.text('最高分 600'), findsOneWidget, reason: '首頁入口顯示最高分');
     });
@@ -2469,7 +2496,8 @@ void main() {
       expect(store.endlessBestMatches, 2);
       expect(find.textContaining('🏆 成就達成'), findsOneWidget, reason: '開吃！還是這一輪新達成的');
 
-      await tapAndSettle(tester, find.text('再吃一輪'));
+      await replayEndless(
+          tester, () => EndlessScreen(store: store, ads: ads, sounds: sounds, random: Random(1), previewSeconds: 0));
       await fillEndlessTable(tester);
       expect(store.endlessRounds, 2);
       expect(find.textContaining('🏆 成就達成'), findsNothing, reason: '已經達成過的不再顯示');
@@ -2650,7 +2678,7 @@ void main() {
       expect(anyFaceUp(tester, 12), isFalse);
     });
 
-    testWidgets('大胃王：開局翻開倒數 $seconds 秒；吃光後新的一波只翻開 1 秒；喝酸梅湯不翻，再吃一輪會重來', (tester) async {
+    testWidgets('大胃王：開局翻開倒數 $seconds 秒；吃光後新的一波只翻開 1 秒；喝酸梅湯不翻，離開再進來會重來', (tester) async {
       await setUpStore(tester, const {});
       await tester.pumpWidget(MaterialApp(
         home: EndlessScreen(store: store, ads: ads, sounds: sounds, random: Random(1)),
@@ -2686,10 +2714,9 @@ void main() {
       expect(hint, findsNothing);
       expect(anyUp(), isFalse, reason: '喝酸梅湯是同一輪，不再翻牌');
 
-      // 再吃一輪：重新翻牌倒數
+      // 離開再進來：重新翻牌倒數
       await fillEndlessTable(tester);
-      await tester.tap(find.text('再吃一輪'));
-      await tester.pump();
+      await replayEndless(tester, () => EndlessScreen(store: store, ads: ads, sounds: sounds, random: Random(1)));
       await tester.pump(const Duration(milliseconds: 400));
       expect(hint, findsOneWidget);
       expect(allUp(), isTrue);
@@ -3318,6 +3345,8 @@ void main() {
       expect(find.text('今日挑戰結束'), findsOneWidget);
       expect(find.text('再吃一輪'), findsNothing);
       expect(find.text('強化裝備再挑戰'), findsNothing);
+      expect(find.byKey(const ValueKey('dialog_close')), findsNothing, reason: '每日挑戰照舊用回到首頁');
+      expect(find.byKey(const ValueKey('dialog_leave')), findsOneWidget);
       expect(store.dailyChallengeBest, 600);
       expect(store.endlessBest, 0, reason: '不算進大胃王的最高分');
       expect(board.submitted, [(Leaderboard.daily, 600)]);
@@ -3376,9 +3405,7 @@ void main() {
       ));
       await eatEndlessPair(tester);
       await fillEndlessTable(tester);
-      await tester.tap(find.byKey(const ValueKey('dialog_leave')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 600));
+      await closeEndlessResult(tester);
       expect(review.requested, 1);
     });
 
@@ -3396,9 +3423,7 @@ void main() {
       ));
       await eatEndlessPair(tester);
       await fillEndlessTable(tester);
-      await tester.tap(find.byKey(const ValueKey('dialog_leave')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 600));
+      await closeEndlessResult(tester);
       expect(review.requested, 0);
     });
 
@@ -3700,12 +3725,11 @@ void main() {
 
     testWidgets('大胃王每玩 3 輪播一次插頁廣告；喝過酸梅湯的那輪、買了移除廣告都不播', (tester) async {
       await setUpStore(tester, const {});
-      await tester.pumpWidget(MaterialApp(
-        home: EndlessScreen(store: store, ads: ads, sounds: sounds, random: Random(1), previewSeconds: 0),
-      ));
+      Widget screen() => EndlessScreen(store: store, ads: ads, sounds: sounds, random: Random(1), previewSeconds: 0);
+      await tester.pumpWidget(MaterialApp(home: screen()));
       for (var round = 1; round <= 3; round++) {
         await fillEndlessTable(tester);
-        await tapAndSettle(tester, find.text('再吃一輪'));
+        await replayEndless(tester, screen);
         expect(ads.interstitialShown, round == 3 ? 1 : 0, reason: '第 $round 輪');
       }
       // 第 6 輪看過喝酸梅湯的廣告：不播
@@ -3717,14 +3741,14 @@ void main() {
           await tester.pump(const Duration(milliseconds: 400));
           await fillEndlessTable(tester);
         }
-        await tapAndSettle(tester, find.text('再吃一輪'));
+        await replayEndless(tester, screen);
       }
       expect(ads.interstitialShown, 1, reason: '喝過酸梅湯的那輪不播');
 
       await store.setAdsRemoved(true);
       for (var round = 7; round <= 9; round++) {
         await fillEndlessTable(tester);
-        await tapAndSettle(tester, find.text('再吃一輪'));
+        await replayEndless(tester, screen);
       }
       expect(ads.interstitialShown, 1, reason: '買了移除廣告不播');
     });
@@ -3827,22 +3851,17 @@ void main() {
       expect(tester.widget<Text>(find.byKey(const ValueKey('time'))).data, '62', reason: '用新的帽子重新開始：60 + 2 秒');
     });
 
-    testWidgets('大胃王收攤：強化裝備前先發這一輪的金幣，回來後再吃一輪', (tester) async {
+    testWidgets('大胃王收攤不顯示強化裝備：只留看廣告，離開用右上角 X', (tester) async {
       await setUpStore(tester, const {});
       await tester.pumpWidget(MaterialApp(
         home: EndlessScreen(store: store, ads: ads, sounds: sounds, random: Random(1), previewSeconds: 0),
       ));
       await eatEndlessPair(tester);
       await fillEndlessTable(tester);
-      expect(find.byKey(const ValueKey('dialog_upgrade')), findsOneWidget);
-      expect(store.coins, 0, reason: '還沒決定之前不發金幣');
-
-      await tapAndSettle(tester, find.byKey(const ValueKey('dialog_upgrade')));
-      expect(store.coins, (600 / EndlessGame.scorePerCoin).round(), reason: '打開商店前先發這一輪的金幣');
-      expect(find.text('老闆的帽子（走透透限定）  Lv.0 / 3'), findsOneWidget);
-      await tester.pageBack();
-      await settle(tester);
-      expect(tester.widget<RollingNumber>(find.byKey(const ValueKey('score'))).value, 0, reason: '回來後是新的一輪');
+      expect(find.byKey(const ValueKey('dialog_upgrade')), findsNothing);
+      expect(find.byKey(const ValueKey('upgrade_hint')), findsNothing);
+      expect(find.byKey(const ValueKey('dialog_ad')), findsOneWidget);
+      expect(find.byKey(const ValueKey('dialog_close')), findsOneWidget);
     });
 
     testWidgets('裝備全部升滿時，不顯示強化裝備', (tester) async {
