@@ -207,17 +207,17 @@ class _Ribbon extends StatelessWidget {
 
   final String title;
 
+  /// 標題字：深咖啡色，粗的奶油色圓滑描邊，描邊下面再一層淡咖啡色落影。
+  static const titleStyle = TextStyle(
+    fontSize: 24,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 1.5,
+    height: 1.15,
+    color: Color(0xFF5A3418),
+  );
+
   @override
   Widget build(BuildContext context) {
-    // 白邊用八個方向的陰影做，畫面上只有一個 Text
-    const edge = Color(0xFFFFF6E3);
-    final outline = [
-      for (var i = 0; i < 8; i++)
-        Shadow(
-          color: edge,
-          offset: Offset(2.2 * math.cos(i * math.pi / 4), 2.2 * math.sin(i * math.pi / 4)),
-        ),
-    ];
     return CustomPaint(
       painter: const _RibbonPainter(),
       child: Padding(
@@ -227,15 +227,12 @@ class _Ribbon extends StatelessWidget {
             fit: BoxFit.scaleDown,
             child: Semantics(
               header: true,
-              child: Text(
-                title,
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1,
-                  height: 1.1,
-                  color: const Color(0xFF5A2D0C),
-                  shadows: outline,
+              // 描邊和落影用 CustomPaint 畫在字的後面，畫面上只有一個 Text
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: CustomPaint(
+                  painter: _TitleOutlinePainter(title, titleStyle),
+                  child: Text(title, style: titleStyle),
                 ),
               ),
             ),
@@ -244,6 +241,34 @@ class _Ribbon extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 在標題字後面畫：先畫往下偏的淡咖啡色落影，再畫奶油色的粗描邊（圓角接點，邊緣平滑）。
+class _TitleOutlinePainter extends CustomPainter {
+  _TitleOutlinePainter(this.text, this.style);
+
+  final String text;
+  final TextStyle style;
+
+  TextPainter _layout(Size size, Paint paint) => TextPainter(
+        text: TextSpan(text: text, style: style.copyWith(color: null, foreground: paint)),
+        textDirection: TextDirection.ltr,
+      )..layout(maxWidth: size.width);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    Paint stroke(Color color, double width) => Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width
+      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = StrokeCap.round
+      ..color = color;
+    _layout(size, stroke(const Color(0xFF8A4E1C).withValues(alpha: 0.45), 7)).paint(canvas, const Offset(0, 2.5));
+    _layout(size, stroke(const Color(0xFFFFF4DE), 7)).paint(canvas, Offset.zero);
+  }
+
+  @override
+  bool shouldRepaint(_TitleOutlinePainter oldDelegate) => oldDelegate.text != text || oldDelegate.style != style;
 }
 
 class _RibbonPainter extends CustomPainter {
@@ -364,6 +389,48 @@ class _SparklePainter extends CustomPainter {
     (0.05, 0.94, 5.0, Color(0xFF8FD3FF), 0.75),
   ];
 
+  // 左右兩側的圓角五角星（像參考圖那種糖果色星星）：(x 比例, y 比例, 半徑, 顏色, 相位, 轉角)
+  static const _fiveStars = [
+    (-0.03, 0.20, 11.0, Color(0xFFB58CF0), 0.1, -0.2),
+    (0.01, 0.42, 8.0, Color(0xFF7ED98A), 0.6, 0.15),
+    (-0.03, 0.72, 9.0, Color(0xFFFFD34E), 0.35, 0.3),
+    (0.02, 0.84, 8.0, Color(0xFFFF9F5A), 0.85, -0.1),
+    (1.03, 0.20, 10.0, Color(0xFF6FA8F5), 0.45, 0.2),
+    (0.97, 0.30, 12.0, Color(0xFFFF9F5A), 0.0, -0.15),
+    (1.02, 0.42, 9.0, Color(0xFF7FD6E6), 0.7, 0.1),
+    (1.0, 0.76, 8.0, Color(0xFFB58CF0), 0.25, -0.25),
+  ];
+
+  /// 圓角五角星：先填色，再用同色粗線描一圈把尖角磨圓，最後一圈淡淡的白邊。
+  static void _drawFiveStar(Canvas canvas, Offset c, double r, Color color, double turn, double alpha) {
+    final path = Path();
+    for (var i = 0; i < 10; i++) {
+      final rr = i.isEven ? r : r * 0.5;
+      final a = -math.pi / 2 + turn + i * math.pi / 5;
+      final p = Offset(c.dx + rr * math.cos(a), c.dy + rr * math.sin(a));
+      i == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
+    }
+    path.close();
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = r * 0.55
+        ..strokeJoin = StrokeJoin.round
+        ..color = const Color(0xFFFFFAEE).withValues(alpha: alpha * 0.85),
+    );
+    final fill = Paint()..color = color.withValues(alpha: alpha);
+    canvas.drawPath(path, fill);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = r * 0.3
+        ..strokeJoin = StrokeJoin.round
+        ..color = color.withValues(alpha: alpha),
+    );
+  }
+
   static const _dots = [
     (0.32, 0.02, 0.15),
     (0.66, 0.03, 0.5),
@@ -389,6 +456,11 @@ class _SparklePainter extends CustomPainter {
         ..quadraticBezierTo(c.dx, c.dy, c.dx, c.dy - s)
         ..close();
       canvas.drawPath(path, Paint()..color = color.withValues(alpha: a));
+    }
+    for (final (x, y, r, color, phase, turn) in _fiveStars) {
+      // 五角星不要閃太兇：亮度在 0.75～1 之間
+      final a = 0.75 + 0.25 * (0.5 + 0.5 * math.sin(2 * math.pi * (t + phase)));
+      _drawFiveStar(canvas, Offset(size.width * x, size.height * y), r, color, turn, a);
     }
     for (final (x, y, phase) in _dots) {
       canvas.drawCircle(
