@@ -765,6 +765,8 @@ class EndlessScreenState extends State<EndlessScreen> {
           l10n.endless47(coins),
           for (final a in newAchievements) l10n.endless48(a.name),
         ],
+        // 總分那一行放大（前面有「吃了幾組」，全部吃光過的話再多一行）
+        emphasisLine: _game.allClears > 0 ? 2 : 1,
         // 每日挑戰為了公平不能喝酸梅湯，改成看廣告金幣 ×2
         adLabel: daily
             ? (coins > 0 && !_coinsDoubled ? l10n.endless49 : null)

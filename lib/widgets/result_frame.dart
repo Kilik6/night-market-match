@@ -1,0 +1,457 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import '../theme.dart';
+
+/// 結算視窗的外觀：後面是攤位屋頂和木柱，中間是發光的暖黃外框、放射光，
+/// 最上面是緞帶招牌標題，四周有會閃的星星。
+/// [child] 放在外框裡面（成績紙卡和按鈕）。
+class ResultFrame extends StatefulWidget {
+  const ResultFrame({super.key, required this.title, required this.child});
+
+  final String title;
+  final Widget child;
+
+  /// 緞帶招牌的高度，外框上方要留一半給它。
+  static const ribbonHeight = 58.0;
+
+  @override
+  State<ResultFrame> createState() => _ResultFrameState();
+}
+
+class _ResultFrameState extends State<ResultFrame> with SingleTickerProviderStateMixin {
+  /// 星星閃幾輪就停（一直動會分散注意力，也讓畫面永遠不會靜止）。
+  static const _cycles = 3;
+
+  late final AnimationController _twinkle =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 2400 * _cycles));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // 減少動態效果時星星不閃，停在半亮
+    if (MediaQuery.of(context).disableAnimations) {
+      _twinkle
+        ..stop()
+        ..value = 0.5;
+    } else if (!_twinkle.isAnimating && _twinkle.value == 0) {
+      _twinkle.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _twinkle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const top = ResultFrame.ribbonHeight / 2;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        // 攤位屋頂和木柱，在外框後面
+        const Positioned(
+          top: top - 44,
+          left: -18,
+          right: -18,
+          height: 70,
+          child: IgnorePointer(child: CustomPaint(painter: _RoofPainter())),
+        ),
+        Positioned(
+          top: top + 20,
+          bottom: 12,
+          left: -6,
+          width: 12,
+          child: const IgnorePointer(child: _Post()),
+        ),
+        Positioned(
+          top: top + 20,
+          bottom: 12,
+          right: -6,
+          width: 12,
+          child: const IgnorePointer(child: _Post()),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: top),
+          child: _GlowFrame(child: widget.child),
+        ),
+        // 星星：畫在整個視窗上，不擋點擊
+        Positioned.fill(
+          child: IgnorePointer(
+            child: AnimatedBuilder(
+              animation: _twinkle,
+              builder: (context, _) => CustomPaint(painter: _SparklePainter(_twinkle.value * _cycles)),
+            ),
+          ),
+        ),
+        Positioned(
+          top: 0,
+          left: 8,
+          right: 8,
+          height: ResultFrame.ribbonHeight,
+          child: _Ribbon(title: widget.title),
+        ),
+      ],
+    );
+  }
+}
+
+/// 暖黃發光外框＋上方放射光。
+class _GlowFrame extends StatelessWidget {
+  const _GlowFrame({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFFFE3A3), Color(0xFFF7B25C)],
+        ),
+        boxShadow: [
+          BoxShadow(color: NightColors.glow.withValues(alpha: 0.55), blurRadius: 28, spreadRadius: 2),
+        ],
+      ),
+      padding: const EdgeInsets.all(5),
+      // 背景和放射光自己裁圓角；內容不裁，小吃裝飾才能壓在外框上
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(19),
+              child: const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0xFFFFE29A), Color(0xFFFFF2D2), NightColors.paper],
+                    stops: [0, 0.4, 1],
+                  ),
+                ),
+                child: CustomPaint(painter: _SunburstPainter()),
+              ),
+            ),
+          ),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+/// 外框上方往外放射的光條。
+class _SunburstPainter extends CustomPainter {
+  const _SunburstPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, 34);
+    final radius = size.width * 0.9;
+    final paint = Paint()..color = Colors.white.withValues(alpha: 0.55);
+    const rays = 14;
+    for (var i = 0; i < rays; i++) {
+      // 只畫下半圈（往下放射），每條光 1/2 格寬
+      final a = math.pi * (i / rays) + math.pi / (rays * 4);
+      final b = a + math.pi / (rays * 2);
+      final path = Path()
+        ..moveTo(center.dx, center.dy)
+        ..lineTo(center.dx + radius * math.cos(a), center.dy + radius * math.sin(a))
+        ..lineTo(center.dx + radius * math.cos(b), center.dy + radius * math.sin(b))
+        ..close();
+      canvas.drawPath(path, paint);
+    }
+    // 光條往下淡出，不要干擾下面的成績
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..blendMode = BlendMode.dstOut
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Colors.transparent, Colors.black],
+          stops: [0.2, 0.6],
+        ).createShader(Offset.zero & size),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_SunburstPainter oldDelegate) => false;
+}
+
+/// 緞帶招牌：中間一條橘色帶子，兩端往後折，標題是深咖啡字加白邊。
+class _Ribbon extends StatelessWidget {
+  const _Ribbon({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    // 白邊用八個方向的陰影做，畫面上只有一個 Text
+    const edge = Color(0xFFFFF6E3);
+    final outline = [
+      for (var i = 0; i < 8; i++)
+        Shadow(
+          color: edge,
+          offset: Offset(2.2 * math.cos(i * math.pi / 4), 2.2 * math.sin(i * math.pi / 4)),
+        ),
+    ];
+    return CustomPaint(
+      painter: const _RibbonPainter(),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(44, 6, 44, 12),
+        child: Center(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Semantics(
+              header: true,
+              child: Text(
+                title,
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1,
+                  height: 1.1,
+                  color: const Color(0xFF5A2D0C),
+                  shadows: outline,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RibbonPainter extends CustomPainter {
+  const _RibbonPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height - 6; // 留一點給陰影
+    const tail = 26.0; // 兩端尾巴的寬度
+    const drop = 10.0; // 尾巴比中間低多少
+
+    // 兩端往後折的尾巴（深一點的橘色）
+    final tailPaint = Paint()..color = const Color(0xFFD9822B);
+    for (final left in [true, false]) {
+      final x0 = left ? 0.0 : w;
+      final dir = left ? 1.0 : -1.0;
+      final path = Path()
+        ..moveTo(x0 + dir * tail * 1.4, drop)
+        ..lineTo(x0, drop)
+        ..lineTo(x0 + dir * tail * 0.55, drop + (h - drop) / 2)
+        ..lineTo(x0, h)
+        ..lineTo(x0 + dir * tail * 1.4, h)
+        ..close();
+      canvas.drawPath(path, tailPaint);
+    }
+
+    // 中間的帶子，微微往上彎
+    final band = Path()
+      ..moveTo(tail, 4)
+      ..quadraticBezierTo(w / 2, -4, w - tail, 4)
+      ..lineTo(w - tail, h - 8)
+      ..quadraticBezierTo(w / 2, h - 16, tail, h - 8)
+      ..close();
+    canvas.drawShadow(band, Colors.black, 3, false);
+    canvas.drawPath(
+      band,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFFFD08A), Color(0xFFF5A44A)],
+        ).createShader(Rect.fromLTWH(0, 0, w, h)),
+    );
+    // 帶子內側的細框
+    canvas.drawPath(
+      band,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..color = const Color(0xFFFFF1D6).withValues(alpha: 0.9),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RibbonPainter oldDelegate) => false;
+}
+
+/// 攤位屋頂：深咖啡色梯形，畫幾條木板線。
+class _RoofPainter extends CustomPainter {
+  const _RoofPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final roof = Path()
+      ..moveTo(24, 0)
+      ..lineTo(w - 24, 0)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(roof, Paint()..color = const Color(0xFF4A2E20));
+    final plank = Paint()
+      ..color = const Color(0xFF2F1C13)
+      ..strokeWidth = 1.5;
+    for (var i = 1; i < 10; i++) {
+      final t = i / 10;
+      canvas.drawLine(Offset(24 + (w - 48) * t, 0), Offset(w * t, h), plank);
+    }
+    // 屋簷下緣
+    canvas.drawRect(Rect.fromLTWH(0, h - 6, w, 6), Paint()..color = const Color(0xFF6B4330));
+  }
+
+  @override
+  bool shouldRepaint(_RoofPainter oldDelegate) => false;
+}
+
+class _Post extends StatelessWidget {
+  const _Post();
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(3),
+          gradient: const LinearGradient(colors: [Color(0xFF3A2318), Color(0xFF5C3A28), Color(0xFF3A2318)]),
+        ),
+      );
+}
+
+/// 四周的彩色星星和小光點，各自錯開時間閃。
+class _SparklePainter extends CustomPainter {
+  _SparklePainter(this.t);
+
+  final double t;
+
+  // (x 比例, y 比例, 大小, 顏色, 相位)；x 小於 0 或大於 1 代表在外框外面一點
+  static const _stars = [
+    (0.06, 0.10, 9.0, Color(0xFF8FD3FF), 0.0),
+    (0.20, 0.04, 6.0, Color(0xFFC9A2FF), 0.3),
+    (0.86, 0.05, 8.0, Color(0xFFFFB0C8), 0.55),
+    (0.96, 0.14, 7.0, Color(0xFFFFE08A), 0.8),
+    (-0.01, 0.34, 7.0, Color(0xFFFFE08A), 0.2),
+    (1.01, 0.38, 8.0, Color(0xFF8FD3FF), 0.65),
+    (0.02, 0.62, 6.0, Color(0xFFC9A2FF), 0.45),
+    (0.99, 0.66, 7.0, Color(0xFFFFB0C8), 0.1),
+    (0.94, 0.90, 6.0, Color(0xFFFFE08A), 0.35),
+    (0.05, 0.94, 5.0, Color(0xFF8FD3FF), 0.75),
+  ];
+
+  static const _dots = [
+    (0.32, 0.02, 0.15),
+    (0.66, 0.03, 0.5),
+    (0.10, 0.48, 0.85),
+    (0.92, 0.52, 0.25),
+    (0.04, 0.80, 0.6),
+    (0.97, 0.80, 0.95),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    double glow(double phase) => 0.35 + 0.65 * (0.5 + 0.5 * math.sin(2 * math.pi * (t + phase)));
+
+    for (final (x, y, r, color, phase) in _stars) {
+      final a = glow(phase);
+      final c = Offset(size.width * x, size.height * y);
+      final s = r * 1.6 * (0.8 + 0.2 * a);
+      final path = Path()
+        ..moveTo(c.dx, c.dy - s)
+        ..quadraticBezierTo(c.dx, c.dy, c.dx + s, c.dy)
+        ..quadraticBezierTo(c.dx, c.dy, c.dx, c.dy + s)
+        ..quadraticBezierTo(c.dx, c.dy, c.dx - s, c.dy)
+        ..quadraticBezierTo(c.dx, c.dy, c.dx, c.dy - s)
+        ..close();
+      canvas.drawPath(path, Paint()..color = color.withValues(alpha: a));
+    }
+    for (final (x, y, phase) in _dots) {
+      canvas.drawCircle(
+        Offset(size.width * x, size.height * y),
+        3.0,
+        Paint()..color = const Color(0xFFFFF3C4).withValues(alpha: glow(phase)),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SparklePainter oldDelegate) => oldDelegate.t != t;
+}
+
+/// 成績紙卡：奶油色圓角卡，每一行之間有細分隔線；[emphasis] 那一行放大加粗（總分）。
+/// 紙卡左右和下方擺小吃圖當裝飾。
+class ResultScoreCard extends StatelessWidget {
+  const ResultScoreCard({super.key, required this.rows, this.header});
+
+  /// 每一行的內容。
+  final List<Widget> rows;
+
+  /// 紙卡最上面額外的內容（例如星星）。
+  final Widget? header;
+
+  static const _foods = (
+    left: 'assets/foods/bubble_tea.png',
+    bottomLeft: 'assets/foods/chicken_cutlet.png',
+    bottomRight: 'assets/foods/oyster_omelette.png',
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final divider = Container(
+      height: 1,
+      margin: const EdgeInsets.symmetric(horizontal: 6),
+      color: const Color(0xFFE8D6B5),
+    );
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          margin: const EdgeInsets.only(bottom: 18),
+          padding: const EdgeInsets.fromLTRB(26, 14, 26, 22),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFFAEE),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFF0DDB8), width: 1.5),
+            boxShadow: [
+              BoxShadow(
+                  color: const Color(0xFFB07020).withValues(alpha: 0.15), blurRadius: 6, offset: const Offset(0, 2)),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (header != null) ...[header!, const SizedBox(height: 6)],
+              for (var i = 0; i < rows.length; i++) ...[
+                if (i > 0) divider,
+                Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: rows[i]),
+              ],
+            ],
+          ),
+        ),
+        // 小吃裝飾：左邊珍奶、左下雞排、右下蚵仔煎，只露出一部分，不擋到文字中間
+        Positioned(left: -44, top: 34, child: _food(_foods.left, 72, -0.12)),
+        Positioned(left: -40, bottom: -14, child: _food(_foods.bottomLeft, 76, -0.2)),
+        Positioned(right: -42, bottom: -16, child: _food(_foods.bottomRight, 84, 0.1)),
+      ],
+    );
+  }
+
+  static Widget _food(String asset, double size, double turns) => IgnorePointer(
+        child: ExcludeSemantics(
+          child: Transform.rotate(
+            angle: turns,
+            child: Image.asset(asset, width: size, height: size),
+          ),
+        ),
+      );
+}

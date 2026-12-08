@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme.dart';
 import 'coin.dart';
+import 'result_frame.dart';
 import '../l10n/l10n.dart';
 
 /// 結算視窗的選項。
@@ -152,7 +153,11 @@ class ResultDialog extends StatelessWidget {
     this.upgradeHint,
     this.onShare,
     this.onShareImage,
+    this.emphasisLine,
   });
+
+  /// [lines] 裡要放大加粗的那一行（總分）；null 就都一樣大。
+  final int? emphasisLine;
 
   /// 有給的話多一個「分享成績」按鈕（按了不會關閉視窗），帶入按鈕的位置給 iPad 的分享選單用。
   final void Function(Rect? origin)? onShare;
@@ -231,164 +236,174 @@ class ResultDialog extends StatelessWidget {
     final adFirst = emphasizeAd && adLabel != null;
     final upgrade = upgradeLabel != null;
     return Dialog(
-      backgroundColor: NightColors.paper,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 22, 20, 12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // 成績、成就、建議放在可以捲動的區域；小螢幕內容太多時捲動，下面的按鈕永遠看得到、點得到
-            Flexible(
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      title,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: NightColors.ink, fontSize: 24, fontWeight: FontWeight.w800),
-                    ),
-                    if (stars != null) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        '${'★' * stars!}${'☆' * (3 - stars!)}',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(color: Color(0xFFD9A21B), fontSize: 30, letterSpacing: 6),
-                      ),
-                    ],
-                    const SizedBox(height: 10),
-                    for (final line in lines)
-                      CoinText(line,
-                          textAlign: TextAlign.center, style: const TextStyle(color: NightColors.ink, height: 1.6)),
-                    if (upgrade && upgradeHint != null) ...[
-                      const SizedBox(height: 12),
-                      Container(
-                        key: const ValueKey('upgrade_hint'),
-                        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                        decoration: BoxDecoration(
-                          color: adFill.withValues(alpha: 0.45),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text('💡', style: TextStyle(fontSize: 16)),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: CoinText(upgradeHint!,
-                                  style: const TextStyle(color: NightColors.ink, fontSize: 13, height: 1.5)),
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      shadowColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 30, vertical: 24),
+      child: ResultFrame(
+        title: title,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, ResultFrame.ribbonHeight / 2 + 14, 18, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // 成績、成就、建議放在可以捲動的區域；小螢幕內容太多時捲動，下面的按鈕永遠看得到、點得到
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ResultScoreCard(
+                        header: stars == null
+                            ? null
+                            : Text(
+                                '${'★' * stars!}${'☆' * (3 - stars!)}',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(color: Color(0xFFD9A21B), fontSize: 30, letterSpacing: 6),
+                              ),
+                        rows: [
+                          for (var i = 0; i < lines.length; i++)
+                            CoinText(
+                              lines[i],
+                              textAlign: TextAlign.center,
+                              style: i == emphasisLine
+                                  ? const TextStyle(
+                                      color: Color(0xFF4A2410), fontSize: 26, fontWeight: FontWeight.w900, height: 1.2)
+                                  : const TextStyle(
+                                      color: NightColors.ink, fontSize: 16, fontWeight: FontWeight.w600, height: 1.4),
                             ),
-                          ],
-                        ),
-                      ),
-                    ],
-                    if (onShare != null) ...[
-                      const SizedBox(height: 6),
-                      Wrap(
-                        alignment: WrapAlignment.center,
-                        spacing: 4,
-                        children: [
-                          _shareButton(
-                              const ValueKey('dialog_share'), Icons.ios_share_rounded, l10n.widgets02, onShare!),
-                          if (onShareImage != null)
-                            _shareButton(const ValueKey('dialog_share_image'), Icons.image_outlined, l10n.widgets04,
-                                onShareImage!),
                         ],
                       ),
+                      if (upgrade && upgradeHint != null) ...[
+                        const SizedBox(height: 12),
+                        Container(
+                          key: const ValueKey('upgrade_hint'),
+                          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                          decoration: BoxDecoration(
+                            color: adFill.withValues(alpha: 0.45),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('💡', style: TextStyle(fontSize: 16)),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: CoinText(upgradeHint!,
+                                    style: const TextStyle(color: NightColors.ink, fontSize: 13, height: 1.5)),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                      if (onShare != null) ...[
+                        const SizedBox(height: 6),
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: 4,
+                          children: [
+                            _shareButton(
+                                const ValueKey('dialog_share'), Icons.ios_share_rounded, l10n.widgets02, onShare!),
+                            if (onShareImage != null)
+                              _shareButton(const ValueKey('dialog_share_image'), Icons.image_outlined, l10n.widgets04,
+                                  onShareImage!),
+                          ],
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 16),
-            if (adFirst) ...[
-              AdButton(
-                key: const ValueKey('dialog_ad'),
-                label: adLabel!,
-                onPaper: true,
-                // 淺黃底：深黃字放在亮黃底上對比太低，用淺一點的黃字才看得清楚
-                fill: adFill,
-                onPressed: () => Navigator.of(context).pop(ResultChoice.watchAd),
-              ),
-              const SizedBox(height: 10),
-              if (upgrade) ...[
-                _upgradeButton(context),
-                const SizedBox(height: 10),
-              ],
-              if (primaryLabel != null) ...[
-                _outlined(null, primaryLabel!, () => Navigator.of(context).pop(ResultChoice.primary)),
-                const SizedBox(height: 10),
-              ],
-              _outlined(
-                  const ValueKey('dialog_leave'), leaveLabel, () => Navigator.of(context).pop(ResultChoice.leave)),
-              const SizedBox(height: 8),
-            ] else ...[
-              // 有廣告時（過關的金幣 ×2）看廣告是黃色實心的主要按鈕，繼續的按鈕改成深黃外框；
-              // 沒有廣告時繼續的按鈕是黃色實心
-              if (adLabel != null) ...[
+              const SizedBox(height: 16),
+              if (adFirst) ...[
                 AdButton(
                   key: const ValueKey('dialog_ad'),
                   label: adLabel!,
                   onPaper: true,
-                  prominent: true,
+                  // 淺黃底：深黃字放在亮黃底上對比太低，用淺一點的黃字才看得清楚
+                  fill: adFill,
                   onPressed: () => Navigator.of(context).pop(ResultChoice.watchAd),
                 ),
                 const SizedBox(height: 10),
-              ],
-              if (upgrade) ...[
-                _upgradeButton(context),
-                const SizedBox(height: 10),
-              ],
-              if (primaryLabel == null)
-                // 沒有繼續的按鈕時，回到首頁就是主要按鈕
-                FilledButton(
-                  key: const ValueKey('dialog_leave'),
-                  onPressed: () => Navigator.of(context).pop(ResultChoice.leave),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: NightColors.glow,
-                    foregroundColor: NightColors.ink,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                if (upgrade) ...[
+                  _upgradeButton(context),
+                  const SizedBox(height: 10),
+                ],
+                if (primaryLabel != null) ...[
+                  _outlined(null, primaryLabel!, () => Navigator.of(context).pop(ResultChoice.primary)),
+                  const SizedBox(height: 10),
+                ],
+                _outlined(
+                    const ValueKey('dialog_leave'), leaveLabel, () => Navigator.of(context).pop(ResultChoice.leave)),
+                const SizedBox(height: 8),
+              ] else ...[
+                // 有廣告時（過關的金幣 ×2）看廣告是黃色實心的主要按鈕，繼續的按鈕改成深黃外框；
+                // 沒有廣告時繼續的按鈕是黃色實心
+                if (adLabel != null) ...[
+                  AdButton(
+                    key: const ValueKey('dialog_ad'),
+                    label: adLabel!,
+                    onPaper: true,
+                    prominent: true,
+                    onPressed: () => Navigator.of(context).pop(ResultChoice.watchAd),
                   ),
-                  child: Text(leaveLabel, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                )
-              else if (adLabel != null)
-                OutlinedButton(
-                  key: const ValueKey('dialog_primary'),
-                  onPressed: () => Navigator.of(context).pop(ResultChoice.primary),
-                  style: OutlinedButton.styleFrom(
-                    // 深黃外框、深色字
-                    foregroundColor: NightColors.ink,
-                    side: const BorderSide(color: Color(0xFFA2580A), width: 1.5),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  const SizedBox(height: 10),
+                ],
+                if (upgrade) ...[
+                  _upgradeButton(context),
+                  const SizedBox(height: 10),
+                ],
+                if (primaryLabel == null)
+                  // 沒有繼續的按鈕時，回到首頁就是主要按鈕
+                  FilledButton(
+                    key: const ValueKey('dialog_leave'),
+                    onPressed: () => Navigator.of(context).pop(ResultChoice.leave),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: NightColors.glow,
+                      foregroundColor: NightColors.ink,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                    child: Text(leaveLabel, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                  )
+                else if (adLabel != null)
+                  OutlinedButton(
+                    key: const ValueKey('dialog_primary'),
+                    onPressed: () => Navigator.of(context).pop(ResultChoice.primary),
+                    style: OutlinedButton.styleFrom(
+                      // 深黃外框、深色字
+                      foregroundColor: NightColors.ink,
+                      side: const BorderSide(color: Color(0xFFA2580A), width: 1.5),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                    child: Text(primaryLabel!, style: AdButton.adLabelStyle),
+                  )
+                else
+                  FilledButton(
+                    onPressed: () => Navigator.of(context).pop(ResultChoice.primary),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: NightColors.glow,
+                      foregroundColor: NightColors.ink,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                    child: Text(primaryLabel!, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                   ),
-                  child: Text(primaryLabel!, style: AdButton.adLabelStyle),
-                )
-              else
-                FilledButton(
-                  onPressed: () => Navigator.of(context).pop(ResultChoice.primary),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: NightColors.glow,
-                    foregroundColor: NightColors.ink,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                if (primaryLabel != null) ...[
+                  const SizedBox(height: 4),
+                  TextButton(
+                    key: const ValueKey('dialog_leave'),
+                    onPressed: () => Navigator.of(context).pop(ResultChoice.leave),
+                    child: Text(leaveLabel, style: const TextStyle(color: NightColors.ink)),
                   ),
-                  child: Text(primaryLabel!, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                ),
-              if (primaryLabel != null) ...[
-                const SizedBox(height: 4),
-                TextButton(
-                  key: const ValueKey('dialog_leave'),
-                  onPressed: () => Navigator.of(context).pop(ResultChoice.leave),
-                  child: Text(leaveLabel, style: const TextStyle(color: NightColors.ink)),
-                ),
+                ],
               ],
             ],
-          ],
+          ),
         ),
       ),
     );
