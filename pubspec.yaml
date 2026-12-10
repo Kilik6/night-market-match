@@ -52,6 +52,9 @@ dependencies:
   intl: any
   games_services: ^5.3.0
   in_app_review: ^2.0.12
+  firebase_core: ^5.2.0
+  firebase_crashlytics: ^6.1.0
+  sentry_flutter: ^9.0.0
 
 dev_dependencies:
   flutter_test:

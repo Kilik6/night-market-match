@@ -11,6 +11,7 @@ import '../game/items.dart';
 import '../game/matching_game.dart' show PickResult;
 import '../game/night_market_data.dart';
 import '../services/ad_service.dart';
+import '../services/diagnostics.dart';
 import '../services/haptics.dart';
 import '../services/leaderboard_service.dart';
 import '../services/share_service.dart';
@@ -225,7 +226,12 @@ class EndlessScreenState extends State<EndlessScreen> {
   /// 每日挑戰看廣告金幣 ×2 了。
   bool _coinsDoubled = false;
 
-  String get _introText => widget.dailyChallenge ? _dailyIntro : _intro;
+  /// 這一輪是看廣告再來一輪的，開局就是大胃王時間。
+  bool _feverStart = false;
+
+  String get _introText => widget.dailyChallenge
+      ? _dailyIntro
+      : (_feverStart ? l10n.endless78(EndlessGame.feverMatches, EndlessGame.feverMultiplier) : _intro);
 
   /// 今天的每日挑戰規則（大胃王模式不會用到）。
   DailyRule get _rule => _store.dailyRule;
@@ -235,6 +241,8 @@ class EndlessScreenState extends State<EndlessScreen> {
 
   /// 目前模式的最高分：每日挑戰是今天的最高分。
   int get _best => widget.dailyChallenge ? _store.dailyChallengeBest : _store.endlessBest;
+
+  String get _diagMode => widget.dailyChallenge ? 'daily' : 'endless';
 
   Leaderboard get _board => widget.dailyChallenge ? Leaderboard.daily : Leaderboard.endless;
 
@@ -246,6 +254,7 @@ class EndlessScreenState extends State<EndlessScreen> {
 
   @override
   void dispose() {
+    Diagnostics.roundEnded(score: _game.score, matches: _game.matches);
     _cancelTimers();
     super.dispose();
   }
@@ -263,8 +272,10 @@ class EndlessScreenState extends State<EndlessScreen> {
     _fireworkTimers.clear();
   }
 
-  void _startRound() {
+  /// 開新的一輪。[feverStart]：看廣告再來一輪，開局就是大胃王時間。
+  void _startRound({bool feverStart = false}) {
     _cancelTimers();
+    _feverStart = feverStart && !widget.dailyChallenge;
     _paused = false;
     _bursts.clear();
     _merges.clear();
@@ -295,6 +306,7 @@ class EndlessScreenState extends State<EndlessScreen> {
                 EndlessGame.bossHintCooldownMatches - GearEffects.bossHintCooldownCut(_store.gearLevel(GearType.favor)),
           );
     _coinsDoubled = false;
+    if (_feverStart) _game.startWithFever();
     _bestAtStart = _best;
     _achievedAtStart = {
       for (final a in achievements)
@@ -304,6 +316,7 @@ class EndlessScreenState extends State<EndlessScreen> {
     _message = _introText;
     // 每日挑戰一天只能玩一次，一開始就記下來
     if (widget.dailyChallenge) _store.startDailyChallenge();
+    Diagnostics.roundStarted(mode: _diagMode, feverStart: _feverStart);
     _startPreview();
   }
 
@@ -541,6 +554,7 @@ class EndlessScreenState extends State<EndlessScreen> {
       }
     });
     if (_game.boardCleared) _store.recordAllClear();
+    Diagnostics.roundProgress(mode: _diagMode, score: _game.score, matches: _game.matches);
     if (_game.isEnded) {
       _onFull(); // 每日挑戰最後一翻配對成功（吃光的獎勵已經算進分數）
       return;
@@ -721,6 +735,7 @@ class EndlessScreenState extends State<EndlessScreen> {
 
   /// 桌子塞滿：先存最高分（喝酸梅湯後分數只會更高），再問要不要喝酸梅湯；按右上角 X 確認後離開（每日挑戰用回到首頁）。
   Future<void> _showEndDialog() async {
+    Diagnostics.roundEnded(score: _game.score, matches: _game.matches);
     if (widget.dailyChallenge) {
       await _store.recordDailyChallenge(_game.score);
     } else {
@@ -764,8 +779,9 @@ class EndlessScreenState extends State<EndlessScreen> {
         // 每日挑戰為了公平不能喝酸梅湯，改成看廣告金幣 ×2
         adLabel: daily
             ? (coins > 0 && !_coinsDoubled ? l10n.endless49 : null)
-            : (_game.canRevive ? l10n.endless50(EndlessGame.reviveRemovePairs * 2) : null),
-        // 大胃王收攤只留看廣告喝酸梅湯，離開改用右上角的 X（先確認）；
+            // 還能喝酸梅湯就喝；喝過了改成看廣告再來一輪，開局就是大胃王時間
+            : (_game.canRevive ? l10n.endless50(EndlessGame.reviveRemovePairs * 2) : l10n.endless77),
+        // 大胃王收攤只留看廣告（喝酸梅湯或再來一輪），離開改用右上角的 X（先確認）；
         // 每日挑戰一天只能玩一次，沒有再一輪，照舊用回到首頁按鈕
         primaryLabel: null,
         leaveLabel: l10n.endless52,
@@ -804,13 +820,26 @@ class EndlessScreenState extends State<EndlessScreen> {
     }
 
     if (choice == ResultChoice.watchAd) {
+      final revive = _game.canRevive;
       final earned = await _watchRewarded();
       if (!mounted) return;
-      if (earned && _game.revive()) {
-        setState(() => _message = l10n.endless55(EndlessGame.reviveRemovePairs * 2));
-      } else {
-        await _showEndDialog(); // 廣告沒播成功，回到結算視窗
+      if (revive) {
+        if (earned && _game.revive()) {
+          setState(() => _message = l10n.endless55(EndlessGame.reviveRemovePairs * 2));
+        } else {
+          await _showEndDialog(); // 廣告沒播成功，回到結算視窗
+        }
+        return;
       }
+      if (!earned) {
+        await _showEndDialog(); // 廣告沒播成功，回到結算視窗
+        return;
+      }
+      // 看廣告再來一輪：先發這一輪的金幣，新的一輪開局就是大胃王時間（剛看過廣告，不播插頁廣告）
+      await _store.addCoins(coins);
+      if (!mounted) return;
+      _sounds.play(Sfx.coin);
+      setState(() => _startRound(feverStart: true));
       return;
     }
 

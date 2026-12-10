@@ -51,3 +51,6 @@ AndroidKeys/
 *.jks
 *.keystore
 key.properties
+
+# Sentry DSN（用 --dart-define-from-file=config/sentry.json 帶進去，不進 git）
+config/sentry.json

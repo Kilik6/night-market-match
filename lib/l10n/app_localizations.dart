@@ -2911,12 +2911,6 @@ abstract class AppLocalizations {
   /// shop_screen.dart
   ///
   /// In zh, this message translates to:
-  /// **'不再自動跳出插頁廣告。想要偷看、續命、金幣 ×2 時，仍然可以自己選擇看廣告領獎勵。'**
-  String get shop45;
-
-  /// shop_screen.dart
-  ///
-  /// In zh, this message translates to:
   /// **'已購買'**
   String get shop46;
 
@@ -3231,6 +3225,54 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'分享圖片'**
   String get widgets04;
+
+  /// daily_screen.dart：買了永久移除廣告，每天可以領金幣的那一列標題
+  ///
+  /// In zh, this message translates to:
+  /// **'移除廣告福利'**
+  String get daily35;
+
+  /// daily_screen.dart：領到移除廣告每日金幣的提示
+  ///
+  /// In zh, this message translates to:
+  /// **'移除廣告今日獎勵，獲得 🪙 {coins}'**
+  String daily36(Object coins);
+
+  /// daily_screen.dart：移除廣告每日金幣那一列的說明
+  ///
+  /// In zh, this message translates to:
+  /// **'每天 🪙 {coins}・永久有效'**
+  String daily37(Object coins);
+
+  /// shop_screen.dart：永久移除廣告的說明（取代 shop45）
+  ///
+  /// In zh, this message translates to:
+  /// **'不再自動跳出插頁廣告，而且每天可以到「每日任務」領 🪙 {coins}。想要偷看、續命、金幣 ×2 時，仍然可以自己選擇看廣告領獎勵。'**
+  String shop50(Object coins);
+
+  /// shop_screen.dart：第一次金幣不夠時跳出的新手禮包推薦
+  ///
+  /// In zh, this message translates to:
+  /// **'金幣不夠嗎？新手禮包每人限購一次，是最划算的方案。'**
+  String get shop51;
+
+  /// shop_screen.dart：新手禮包推薦視窗的關閉按鈕
+  ///
+  /// In zh, this message translates to:
+  /// **'先不用'**
+  String get shop52;
+
+  /// endless_screen.dart：喝過酸梅湯後結算視窗的看廣告按鈕
+  ///
+  /// In zh, this message translates to:
+  /// **'看廣告再來一輪，開局就是大胃王時間'**
+  String get endless77;
+
+  /// endless_screen.dart：看廣告再來一輪，開局的提示
+  ///
+  /// In zh, this message translates to:
+  /// **'開局大胃王時間！前 {feverMatches} 組分數 ×{feverMultiplier}'**
+  String endless78(Object feverMatches, Object feverMultiplier);
 }
 
 class _AppLocalizationsDelegate

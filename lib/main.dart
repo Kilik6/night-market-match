@@ -9,6 +9,7 @@ import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
 import 'screens/home_screen.dart';
 import 'screens/splash_screen.dart';
 import 'services/ad_service.dart';
+import 'services/diagnostics.dart';
 import 'services/leaderboard_service.dart';
 import 'services/progress_store.dart';
 import 'services/purchase_service.dart';
@@ -23,6 +24,9 @@ import 'widgets/update_gate.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // 閃退／卡頓回報（Crashlytics＋Sentry）：只有正式版送；debug 版要測時加 --dart-define=CRASHLYTICS=true
+  // Sentry 的 DSN 用 --dart-define-from-file=config/sentry.json 帶進去（檔案不進 git）
+  if (kReleaseMode || const bool.fromEnvironment('CRASHLYTICS')) await Diagnostics.init();
   // 遊戲只有直式版面，手機橫放也不轉（iOS 另外在 Info.plist 只開直式）
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   final store = await ProgressStore.load();

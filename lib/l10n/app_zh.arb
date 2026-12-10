@@ -2347,10 +2347,6 @@
   "@shop44": {
     "description": "shop_screen.dart"
   },
-  "shop45": "不再自動跳出插頁廣告。想要偷看、續命、金幣 ×2 時，仍然可以自己選擇看廣告領獎勵。",
-  "@shop45": {
-    "description": "shop_screen.dart"
-  },
   "shop46": "已購買",
   "@shop46": {
     "description": "shop_screen.dart"
@@ -2605,5 +2601,50 @@
   "widgets04": "分享圖片",
   "@widgets04": {
     "description": "game_widgets.dart：結算視窗的第二個分享按鈕（分享成績圖）"
+  },
+  "daily35": "移除廣告福利",
+  "@daily35": {
+    "description": "daily_screen.dart：買了永久移除廣告，每天可以領金幣的那一列標題"
+  },
+  "daily36": "移除廣告今日獎勵，獲得 🪙 {coins}",
+  "@daily36": {
+    "description": "daily_screen.dart：領到移除廣告每日金幣的提示",
+    "placeholders": {
+      "coins": {}
+    }
+  },
+  "daily37": "每天 🪙 {coins}・永久有效",
+  "@daily37": {
+    "description": "daily_screen.dart：移除廣告每日金幣那一列的說明",
+    "placeholders": {
+      "coins": {}
+    }
+  },
+  "shop50": "不再自動跳出插頁廣告，而且每天可以到「每日任務」領 🪙 {coins}。想要偷看、續命、金幣 ×2 時，仍然可以自己選擇看廣告領獎勵。",
+  "@shop50": {
+    "description": "shop_screen.dart：永久移除廣告的說明（取代 shop45）",
+    "placeholders": {
+      "coins": {}
+    }
+  },
+  "shop51": "金幣不夠嗎？新手禮包每人限購一次，是最划算的方案。",
+  "@shop51": {
+    "description": "shop_screen.dart：第一次金幣不夠時跳出的新手禮包推薦"
+  },
+  "shop52": "先不用",
+  "@shop52": {
+    "description": "shop_screen.dart：新手禮包推薦視窗的關閉按鈕"
+  },
+  "endless77": "看廣告再來一輪，開局就是大胃王時間",
+  "@endless77": {
+    "description": "endless_screen.dart：喝過酸梅湯後結算視窗的看廣告按鈕"
+  },
+  "endless78": "開局大胃王時間！前 {feverMatches} 組分數 ×{feverMultiplier}",
+  "@endless78": {
+    "description": "endless_screen.dart：看廣告再來一輪，開局的提示",
+    "placeholders": {
+      "feverMatches": {},
+      "feverMultiplier": {}
+    }
   }
 }

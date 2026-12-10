@@ -141,17 +141,74 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
   }
 
   /// 金幣不夠：提示還差多少，旁邊可以直接去儲值（沒開放儲值時去看廣告領金幣）。
-  void _notEnough(int price) => _toast(
-        l10n.shop01(price - _store.coins),
-        action: _hasTopUpTab
-            ? SnackBarAction(
-                key: const ValueKey('go_top_up'),
-                label: _open ? l10n.shop02 : l10n.shop03,
-                textColor: NightColors.glow,
-                onPressed: () => _tabs.animateTo(ShopScreen.topUpTab),
-              )
-            : null,
-      );
+  /// 第一次金幣不夠、而且還沒買新手禮包時，改跳出新手禮包的推薦（只跳一次）。
+  Future<void> _notEnough(int price) async {
+    if (_open && !_store.starterPackBought && !_store.starterOfferShown) {
+      await _store.setStarterOfferShown();
+      if (!mounted) return;
+      if (await _offerStarterPack() || !mounted) return;
+    }
+    _toast(
+      l10n.shop01(price - _store.coins),
+      action: _hasTopUpTab
+          ? SnackBarAction(
+              key: const ValueKey('go_top_up'),
+              label: _open ? l10n.shop02 : l10n.shop03,
+              textColor: NightColors.glow,
+              onPressed: () => _tabs.animateTo(ShopScreen.topUpTab),
+            )
+          : null,
+    );
+  }
+
+  /// 新手禮包推薦視窗。玩家按了購買回傳 true（不管付款有沒有成功，購買流程自己會提示）。
+  Future<bool> _offerStarterPack() async {
+    final skin = skinById(starterPackSkinId);
+    final buy = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        key: const ValueKey('starter_offer'),
+        backgroundColor: NightColors.paper,
+        title: Text(l10n.shop43, style: const TextStyle(color: NightColors.ink, fontWeight: FontWeight.w800)),
+        content: Row(
+          children: [
+            SizedBox(width: 44, height: 58, child: CardBack(skin: skin, width: 44)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l10n.shop51, style: const TextStyle(color: NightColors.ink, height: 1.4)),
+                  const SizedBox(height: 6),
+                  CoinText(
+                    l10n.shop13(starterPackCoins, starterPackItemsEach, skin.name),
+                    style: const TextStyle(color: NightColors.ink, fontSize: 13, height: 1.4),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            key: const ValueKey('starter_offer_close'),
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.shop52, style: const TextStyle(color: NightColors.ink)),
+          ),
+          FilledButton(
+            key: const ValueKey('starter_offer_buy'),
+            onPressed: () => Navigator.of(context).pop(true),
+            style: FilledButton.styleFrom(backgroundColor: NightColors.lantern, foregroundColor: NightColors.paper),
+            child: Text(_price(starterPackProductId), style: const TextStyle(fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
+    if (buy != true || !mounted) return false;
+    await _buyStarterPack();
+    return true;
+  }
 
   /// 商店的價格（依玩家地區），還沒載入時顯示預設的新台幣價格。
   String _price(String productId) => widget.purchases.price(productId) ?? defaultPriceLabel(productId);
@@ -676,8 +733,8 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
                     Text(l10n.shop44,
                         style: TextStyle(color: NightColors.glow, fontSize: 17, fontWeight: FontWeight.w800)),
                     SizedBox(height: 2),
-                    Text(l10n.shop45,
-                        style: TextStyle(color: NightColors.mist, fontSize: 13, height: 1.4)),
+                    CoinText(l10n.shop50(removeAdsDailyCoins),
+                        style: const TextStyle(color: NightColors.mist, fontSize: 13, height: 1.4)),
                   ],
                 ),
               ),

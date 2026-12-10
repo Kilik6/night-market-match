@@ -203,11 +203,48 @@ class _DailyScreenState extends State<DailyScreen> {
     _toast(l10n.daily14(coins));
   }
 
+  Future<void> _claimAdFreeBonus() async {
+    final coins = await _store.claimAdFreeBonus();
+    if (coins == 0 || !mounted) return;
+    widget.sounds.play(Sfx.coin);
+    setState(() {});
+    _toast(l10n.daily36(coins));
+  }
+
   /// 夜市月卡的每日領取（有月卡才顯示）。
-  Widget _monthCardRow() {
-    final canClaim = _store.canClaimMonthCard;
+  Widget _monthCardRow() => _dailyBonusRow(
+        key: const ValueKey('daily_month_card'),
+        claimKey: const ValueKey('claim_month_card'),
+        emoji: '📅',
+        title: l10n.daily15,
+        subtitle: l10n.daily16(monthCardDailyCoins, _store.monthCardDaysLeft),
+        canClaim: _store.canClaimMonthCard,
+        onClaim: _claimMonthCard,
+      );
+
+  /// 買了永久移除廣告的每日金幣（有買才顯示）。
+  Widget _adFreeRow() => _dailyBonusRow(
+        key: const ValueKey('daily_ad_free'),
+        claimKey: const ValueKey('claim_ad_free'),
+        emoji: '🚫',
+        title: l10n.daily35,
+        subtitle: l10n.daily37(removeAdsDailyCoins),
+        canClaim: _store.canClaimAdFreeBonus,
+        onClaim: _claimAdFreeBonus,
+      );
+
+  /// 每天可以領一次的付費獎勵（月卡、移除廣告）。
+  Widget _dailyBonusRow({
+    required Key key,
+    required Key claimKey,
+    required String emoji,
+    required String title,
+    required String subtitle,
+    required bool canClaim,
+    required VoidCallback onClaim,
+  }) {
     return Container(
-      key: const ValueKey('daily_month_card'),
+      key: key,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: NightColors.stall,
@@ -216,26 +253,22 @@ class _DailyScreenState extends State<DailyScreen> {
       ),
       child: Row(
         children: [
-          const Text('📅', style: TextStyle(fontSize: 26)),
+          Text(emoji, style: const TextStyle(fontSize: 26)),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(l10n.daily15,
-                    style: TextStyle(color: NightColors.glow, fontSize: 16, fontWeight: FontWeight.w800)),
+                Text(title, style: TextStyle(color: NightColors.glow, fontSize: 16, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 2),
-                CoinText(
-                  l10n.daily16(monthCardDailyCoins, _store.monthCardDaysLeft),
-                  style: const TextStyle(color: NightColors.mist, fontSize: 13),
-                ),
+                CoinText(subtitle, style: const TextStyle(color: NightColors.mist, fontSize: 13)),
               ],
             ),
           ),
           if (canClaim)
             FilledButton(
-              key: const ValueKey('claim_month_card'),
-              onPressed: _claimMonthCard,
+              key: claimKey,
+              onPressed: onClaim,
               style: FilledButton.styleFrom(backgroundColor: NightColors.glow, foregroundColor: NightColors.ink),
               child: Text(l10n.daily17, style: TextStyle(fontWeight: FontWeight.w700)),
             )
@@ -341,6 +374,10 @@ class _DailyScreenState extends State<DailyScreen> {
         children: [
           if (_store.monthCardActive) ...[
             _monthCardRow(),
+            SizedBox(height: _store.adsRemoved ? 10 : 18),
+          ],
+          if (_store.adsRemoved) ...[
+            _adFreeRow(),
             const SizedBox(height: 18),
           ],
           _wheelSection(),

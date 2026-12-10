@@ -57,8 +57,13 @@ const monthCardDays = 30;
 const monthCardTotalCoins = monthCardInstantCoins + monthCardDailyCoins * monthCardDays;
 
 /// 永久移除廣告：只移除自動跳出的插頁廣告，玩家自己點的獎勵廣告保留。
+/// 另外每天可以到「每日任務」領 [removeAdsDailyCoins]（沒領的那天就沒有了）。
 const removeAdsProductId = 'remove_ads';
 const removeAdsPriceNtd = 180;
+
+/// 買了移除廣告，每天可以領的金幣。比月卡的每天 [monthCardDailyCoins] 少，
+/// 不然永久每天領會比一直續月卡划算，搶走月卡的生意。
+const removeAdsDailyCoins = 100;
 
 enum PurchaseResult {
   success,
