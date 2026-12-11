@@ -1716,9 +1716,9 @@ void main() {
 
     testWidgets('首頁：夜市走透透先進選擇夜市再開始，並顯示總星數和金幣', (tester) async {
       await pumpHome(tester, saved: {'unlocked': 2, 'coins': 123, 'stars_0': 3});
-      expect(find.text('夜市翻牌'), findsOneWidget);
+      expect(find.bySemanticsLabel('夜市翻牌'), findsOneWidget, reason: '圓章招牌整塊報讀成「夜市翻牌」');
       expect(find.text('第 2 攤・城隍廟夜市'), findsOneWidget);
-      expect(find.text('★ 3 / 54'), findsOneWidget);
+      expect(find.text('3 / 54'), findsOneWidget);
       expect(findCoinText('🪙 123'), findsOneWidget);
       expect(find.descendant(of: find.byKey(const ValueKey('coins')), matching: find.byType(CoinIcon)), findsOneWidget,
           reason: '金幣數用畫出來的金幣圖示');
@@ -1880,7 +1880,6 @@ void main() {
       await tester.pageBack();
       await settle(tester);
       expect(findCoinText('🪙 100'), findsOneWidget);
-      expect(find.text('福'), findsNWidgets(2)); // 首頁扇形卡片的兩張卡背
     });
 
     testWidgets('商店：買道具、升級裝備', (tester) async {
@@ -2108,7 +2107,7 @@ void main() {
 
     testWidgets('載入很快時，動畫播完才進首頁', (tester) async {
       await pumpSplash(tester, loading: Future.value());
-      expect(find.text('夜市翻牌'), findsOneWidget);
+      expect(find.bySemanticsLabel('夜市翻牌'), findsOneWidget, reason: '圓章招牌整塊報讀成「夜市翻牌」');
       await tester.pump(const Duration(milliseconds: 2000));
       expect(find.byKey(const ValueKey('start')), findsNothing, reason: '動畫還沒播完');
       await tester.pump(const Duration(milliseconds: 500));
@@ -2160,7 +2159,7 @@ void main() {
         ),
       ));
       await tester.pump();
-      expect(find.text('夜市翻牌'), findsOneWidget);
+      expect(find.bySemanticsLabel('夜市翻牌'), findsOneWidget, reason: '圓章招牌整塊報讀成「夜市翻牌」');
       expect(find.textContaining('攤位準備中'), findsOneWidget);
       await tester.pump(const Duration(seconds: 4));
     });

@@ -247,9 +247,9 @@ class _DailyScreenState extends State<DailyScreen> {
       key: key,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: NightColors.stall,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: NightColors.glow.withValues(alpha: canClaim ? 0.9 : 0.3), width: 1.5),
+        color: NightColors.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: canClaim ? NightColors.glow : NightColors.cardBorder, width: 2),
       ),
       child: Row(
         children: [
@@ -305,7 +305,7 @@ class _DailyScreenState extends State<DailyScreen> {
       key: const ValueKey('daily_chest'),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: ready ? const Color(0xFF4A2A0E) : NightColors.stall,
+        color: ready ? const Color(0xFF4A2A0E) : NightColors.card,
         borderRadius: BorderRadius.circular(12),
         border:
             Border.all(color: ready ? NightColors.glow : NightColors.glow.withValues(alpha: 0.3), width: ready ? 2 : 1),
@@ -435,9 +435,9 @@ class _DailyScreenState extends State<DailyScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 8),
       decoration: BoxDecoration(
-        color: done ? NightColors.glow.withValues(alpha: 0.2) : NightColors.stall,
-        borderRadius: BorderRadius.circular(8),
-        border: canCheckIn && d == day ? Border.all(color: NightColors.glow, width: 1.5) : null,
+        color: done ? NightColors.glow.withValues(alpha: 0.2) : NightColors.card,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: canCheckIn && d == day ? NightColors.glow : NightColors.cardBorder, width: 2),
       ),
       child: Column(
         children: [
@@ -460,7 +460,11 @@ class _DailyScreenState extends State<DailyScreen> {
     final claimed = _store.isDailyClaimed(task);
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: NightColors.stall, borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(
+          color: NightColors.card,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: NightColors.cardBorder, width: 2),
+          boxShadow: const [BoxShadow(color: Color(0x59000000), blurRadius: 6, offset: Offset(0, 3))]),
       child: Row(
         children: [
           Expanded(

@@ -2,11 +2,19 @@ import 'package:flutter/material.dart';
 
 import '../theme.dart';
 import 'coin.dart';
+import 'lanterns.dart';
 import '../l10n/l10n.dart';
 
 /// 所有畫面共用的夜空背景：深色底加上方暖色燈光暈染。
 class NightScaffold extends StatelessWidget {
-  const NightScaffold({super.key, required this.child, this.title, this.actions, this.glow = defaultGlow});
+  const NightScaffold(
+      {super.key,
+      required this.child,
+      this.title,
+      this.actions,
+      this.glow = defaultGlow,
+      this.background,
+      this.qBackdrop = true});
 
   /// 上方暈染的顏色（每日挑戰用月光的藍色）。
   final Color glow;
@@ -17,6 +25,13 @@ class NightScaffold extends StatelessWidget {
   /// 有標題時顯示頂端列（含返回鍵）。
   final String? title;
   final List<Widget>? actions;
+
+  /// 給的話用這個漸層當整個背景，取代上方的暈染（Q 版首頁用）。
+  final Gradient? background;
+
+  /// 用 Q 版夜空背景（預設）：紫色漸層、頂端一串小燈泡；glow 不是預設色時改成月光藍。
+  /// 關掉就是舊的深色底加上方暈染。
+  final bool qBackdrop;
 
   @override
   Widget build(BuildContext context) {
@@ -31,16 +46,22 @@ class NightScaffold extends StatelessWidget {
               actions: actions,
             ),
       extendBodyBehindAppBar: true,
-      body: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment.topCenter,
-            radius: 1.0,
-            colors: [glow.withValues(alpha: 0.16), glow.withValues(alpha: 0)],
-          ),
-        ),
-        child: SafeArea(child: child),
-      ),
+      body: qBackdrop && background == null
+          ? Stack(children: [
+              Positioned.fill(child: QGameBackdrop(moon: glow != defaultGlow)),
+              SafeArea(child: child),
+            ])
+          : DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: background ??
+                    RadialGradient(
+                      center: Alignment.topCenter,
+                      radius: 1.0,
+                      colors: [glow.withValues(alpha: 0.16), glow.withValues(alpha: 0)],
+                    ),
+              ),
+              child: SafeArea(child: child),
+            ),
     );
   }
 }
@@ -56,9 +77,17 @@ class ChunkyButton extends StatefulWidget {
     this.radius = 16,
     this.depth = 4,
     this.padding = EdgeInsets.zero,
+    this.gradient,
+    this.border,
   });
 
   final Color face;
+
+  /// 給的話按鈕面用漸層，face 只當備用色。
+  final Gradient? gradient;
+
+  /// 按鈕面的外框。
+  final Color? border;
   final Color edge;
   final VoidCallback? onTap;
   final Widget child;
@@ -112,7 +141,12 @@ class _ChunkyButtonState extends State<ChunkyButton> {
               duration: const Duration(milliseconds: 70),
               margin: EdgeInsets.only(top: _down ? d : 0, bottom: _down ? 0 : d),
               padding: widget.padding,
-              decoration: BoxDecoration(color: widget.face, borderRadius: radius),
+              decoration: BoxDecoration(
+                color: widget.face,
+                gradient: widget.gradient,
+                borderRadius: radius,
+                border: widget.border == null ? null : Border.all(color: widget.border!, width: 2),
+              ),
               child: widget.child,
             ),
           ],
@@ -122,58 +156,10 @@ class _ChunkyButtonState extends State<ChunkyButton> {
   }
 }
 
-/// 首頁的大按鈕。primary 是金黃色的立體按鈕，其他是深藍紫色。
-class MenuButton extends StatelessWidget {
-  const MenuButton({
-    super.key,
-    required this.label,
-    required this.icon,
-    required this.onPressed,
-    this.subtitle,
-    this.primary = false,
-  });
-
-  final String label;
-  final String? subtitle;
-  final IconData icon;
-  final VoidCallback? onPressed;
-  final bool primary;
-
-  @override
-  Widget build(BuildContext context) {
-    final fg = primary ? ChunkyColors.goldInk : Colors.white;
-    return ChunkyButton(
-      face: primary ? ChunkyColors.goldFace : ChunkyColors.tileFace,
-      edge: primary ? ChunkyColors.goldEdge : ChunkyColors.tileEdge,
-      depth: 5,
-      radius: 18,
-      onTap: onPressed,
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-      child: Row(
-        children: [
-          Icon(icon, size: 26, color: primary ? fg : ChunkyColors.tileIcon),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(label, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: fg)),
-                if (subtitle != null)
-                  Text(subtitle!, style: TextStyle(fontSize: 13, color: fg.withValues(alpha: 0.75))),
-              ],
-            ),
-          ),
-          Icon(Icons.play_arrow_rounded, size: 28, color: fg.withValues(alpha: 0.8)),
-        ],
-      ),
-    );
-  }
-}
-
 /// 金幣數量標籤。
 class CoinBadge extends StatelessWidget {
-  CoinBadge({super.key, required this.coins, this.onTopUp, String? topUpLabel}) : topUpLabel = topUpLabel ?? l10n.scaffold01;
+  CoinBadge({super.key, required this.coins, this.onTopUp, String? topUpLabel})
+      : topUpLabel = topUpLabel ?? l10n.scaffold01;
   final int coins;
 
   /// 有給的話，顯示成金色膠囊加上發光的「＋」，點下去去儲值（首頁用）。
@@ -184,25 +170,29 @@ class CoinBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final onTopUp = this.onTopUp;
     final text = CoinText(
       '🪙 $coins',
       key: const ValueKey('coins'),
-      style: const TextStyle(color: NightColors.glow, fontSize: 18, fontWeight: FontWeight.w700),
+      style: TextStyle(
+        color: onTopUp == null ? NightColors.glow : _chipText,
+        fontSize: onTopUp == null ? 18 : 17,
+        fontWeight: FontWeight.w700,
+      ),
     );
-    final onTopUp = this.onTopUp;
     if (onTopUp == null) return text;
     return Semantics(
       button: true,
       label: topUpLabel,
       child: Material(
-        color: NightColors.stall,
-        shape: StadiumBorder(side: BorderSide(color: NightColors.glow.withValues(alpha: 0.75), width: 1.5)),
+        color: _chip,
+        shape: const StadiumBorder(side: BorderSide(color: _chipBorder, width: 2)),
         child: InkWell(
           key: const ValueKey('top_up'),
           customBorder: const StadiumBorder(),
           onTap: onTopUp,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+            padding: const EdgeInsets.fromLTRB(10, 3, 4, 3),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [text, const SizedBox(width: 8), const _GlowingPlus()],
@@ -214,7 +204,13 @@ class CoinBadge extends StatelessWidget {
   }
 }
 
-/// 儲值膠囊尾端的「＋」：亮黃色圓形，光暈慢慢一明一暗。
+// 首頁頂端膠囊的配色（和星數膠囊一樣）
+const _chip = Color(0xFF3A3160);
+const _chipBorder = Color(0xFF5E5488);
+const _chipText = Color(0xFFFBF1DC);
+const _plus = Color(0xFF3FBF8F);
+
+/// 儲值膠囊尾端的「＋」：綠色圓形，光暈慢慢一明一暗。
 class _GlowingPlus extends StatefulWidget {
   const _GlowingPlus();
 
@@ -248,21 +244,21 @@ class _GlowingPlusState extends State<_GlowingPlus> with SingleTickerProviderSta
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) => Container(
-        width: 26,
-        height: 26,
+        width: 28,
+        height: 28,
         decoration: BoxDecoration(
-          color: NightColors.glow,
+          color: _plus,
           shape: BoxShape.circle,
           boxShadow: [
             BoxShadow(
-              color: NightColors.glow.withValues(alpha: 0.35 + 0.45 * _controller.value),
+              color: _plus.withValues(alpha: 0.35 + 0.45 * _controller.value),
               blurRadius: 6 + 10 * _controller.value,
             ),
           ],
         ),
         child: child,
       ),
-      child: const Icon(Icons.add_rounded, size: 20, color: NightColors.ink),
+      child: const Icon(Icons.add_rounded, size: 22, color: Colors.white),
     );
   }
 }

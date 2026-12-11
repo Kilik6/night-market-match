@@ -3202,6 +3202,12 @@ abstract class AppLocalizations {
   /// **'排行榜'**
   String get home18;
 
+  /// home_screen.dart：夜市大胃王票券按鈕右側的撕角上的字
+  ///
+  /// In zh, this message translates to:
+  /// **'開吃'**
+  String get home19;
+
   /// share_service.dart：每日挑戰文字成績的第一行（日期和當天規則）
   ///
   /// In zh, this message translates to:

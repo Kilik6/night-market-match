@@ -1901,6 +1901,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get home18 => '排行榜';
 
   @override
+  String get home19 => '開吃';
+
+  @override
   String share07(int month, int day, Object rule) {
     return '夜市翻牌 每日挑戰 $month/$day $rule';
   }

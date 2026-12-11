@@ -56,7 +56,8 @@ class HowToPlayScreen extends StatelessWidget {
               l10n.howTo13(EndlessGame.capacity),
               l10n.howTo14,
               l10n.howTo15(EndlessGame.missesPerPenalty),
-              l10n.howTo16(EndlessGame.pointsPerMatch, EndlessGame.feverAt, EndlessGame.feverMatches, EndlessGame.feverMultiplier),
+              l10n.howTo16(EndlessGame.pointsPerMatch, EndlessGame.feverAt, EndlessGame.feverMatches,
+                  EndlessGame.feverMultiplier),
               l10n.howTo17(EndlessGame.allClearBonus),
               l10n.howTo18(EndlessGame.bossHintAfterMisses, EndlessGame.bossHintCooldownMatches),
               l10n.howTo19(EndlessGame.reviveRemovePairs * 2),
@@ -79,11 +80,13 @@ class HowToPlayScreen extends StatelessWidget {
             lines: [
               l10n.howTo25,
               l10n.howTo26(GearType.hat.emoji, GearType.hat.label, GearType.hat.modeTag, GearEffects.bonusSeconds(1)),
-              l10n.howTo27(GearType.abacus.emoji, GearType.abacus.label, ((GearEffects.coinMultiplier(1) - 1) * 100).round()),
+              l10n.howTo27(
+                  GearType.abacus.emoji, GearType.abacus.label, ((GearEffects.coinMultiplier(1) - 1) * 100).round()),
               l10n.howTo28(GearType.cart.emoji, GearType.cart.label, GearEffects.comboCap(1) - GearEffects.comboCap(0)),
               l10n.howTo29(GearType.glasses.emoji, GearType.glasses.label, GearEffects.previewBonusSeconds(1)),
               l10n.howTo30(GearType.lunchBag.emoji, GearType.lunchBag.label),
-              l10n.howTo31(GearType.backpack.emoji, GearType.backpack.label, ((GearEffects.clearBonusMultiplier(1) - 1) * 100).round()),
+              l10n.howTo31(GearType.backpack.emoji, GearType.backpack.label,
+                  ((GearEffects.clearBonusMultiplier(1) - 1) * 100).round()),
               l10n.howTo32(GearType.favor.emoji, GearType.favor.label, GearEffects.bossHintCooldownCut(1)),
             ],
           ),
@@ -128,13 +131,18 @@ class _Section extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      decoration: BoxDecoration(color: NightColors.stall, borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(
+          color: NightColors.card,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: NightColors.cardBorder, width: 2),
+          boxShadow: const [BoxShadow(color: Color(0x59000000), blurRadius: 6, offset: Offset(0, 3))]),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             '$emoji  $title',
-            style: const TextStyle(color: NightColors.glow, fontSize: 17, fontWeight: FontWeight.w800, letterSpacing: 1),
+            style:
+                const TextStyle(color: NightColors.glow, fontSize: 17, fontWeight: FontWeight.w800, letterSpacing: 1),
           ),
           const SizedBox(height: 8),
           for (final line in lines)

@@ -13,7 +13,9 @@ import '../services/store_purchase_service.dart';
 import '../theme.dart';
 import '../widgets/card_widget.dart';
 import '../widgets/coin.dart';
+import '../widgets/lanterns.dart';
 import '../widgets/night_scaffold.dart';
+import '../widgets/q_home_art.dart';
 import '../widgets/restore_dialog.dart';
 import '../l10n/l10n.dart';
 
@@ -267,7 +269,7 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF7A1B1B), NightColors.stall],
+          colors: [Color(0xFF7A1B1B), NightColors.card],
         ),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: const Color(0xFFFFD43B), width: 2),
@@ -305,7 +307,8 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
             ),
           ),
           const SizedBox(width: 8),
-          _buyButton(const ValueKey('buy_starter_pack'), _price(starterPackProductId), _buying ? null : _buyStarterPack),
+          _buyButton(
+              const ValueKey('buy_starter_pack'), _price(starterPackProductId), _buying ? null : _buyStarterPack),
         ],
       ),
     );
@@ -353,7 +356,7 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF5A2A1A), NightColors.stall],
+          colors: [Color(0xFF5A2A1A), NightColors.card],
         ),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: NightColors.glow, width: 2),
@@ -400,8 +403,8 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
             ),
           ),
           const SizedBox(width: 8),
-          _buyButton(const ValueKey('buy_month_card'), _price(monthCardProductId),
-              _buying || !canBuy ? null : _buyMonthCard),
+          _buyButton(
+              const ValueKey('buy_month_card'), _price(monthCardProductId), _buying || !canBuy ? null : _buyMonthCard),
         ],
       ),
     );
@@ -473,9 +476,10 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: NightColors.night,
+      backgroundColor: QColors.skyTop,
       appBar: AppBar(
-        backgroundColor: NightColors.night,
+        backgroundColor: QColors.skyTop,
+        surfaceTintColor: Colors.transparent,
         foregroundColor: NightColors.paper,
         title: Text(l10n.shop30, style: TextStyle(fontWeight: FontWeight.w700)),
         actions: [
@@ -499,6 +503,7 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
       ),
       body: Stack(
         children: [
+          const Positioned.fill(child: QGameBackdrop(lights: false)),
           SafeArea(
             child: TabBarView(controller: _tabs, children: [
               _itemsTab(),
@@ -522,7 +527,7 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
       child: Center(
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 22),
-          decoration: BoxDecoration(color: NightColors.stall, borderRadius: BorderRadius.circular(16)),
+          decoration: BoxDecoration(color: NightColors.card, borderRadius: BorderRadius.circular(16)),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -541,7 +546,11 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
   Widget _row({required String emoji, required String title, required String subtitle, required Widget action}) {
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: NightColors.stall, borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(
+          color: NightColors.card,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: NightColors.cardBorder, width: 2),
+          boxShadow: const [BoxShadow(color: Color(0x59000000), blurRadius: 6, offset: Offset(0, 3))]),
       child: Row(
         children: [
           // 🪙 用自己畫的黃色金幣，其他維持 emoji
@@ -553,7 +562,8 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: const TextStyle(color: NightColors.paper, fontSize: 16, fontWeight: FontWeight.w700)),
+                Text(title,
+                    style: const TextStyle(color: NightColors.paper, fontSize: 16, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
                 CoinText(subtitle, style: const TextStyle(color: NightColors.mist, fontSize: 13)),
               ],
@@ -655,11 +665,11 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
           child: Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: NightColors.stall,
+              color: NightColors.card,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: isEquipped ? NightColors.glow : NightColors.paper.withValues(alpha: 0.12),
-                width: isEquipped ? 2 : 1,
+                color: isEquipped ? NightColors.glow : NightColors.cardBorder,
+                width: 2,
               ),
             ),
             child: Column(
@@ -717,7 +727,7 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
           key: const ValueKey('remove_ads_card'),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: NightColors.stall,
+            color: NightColors.card,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: NightColors.glow, width: 2),
             boxShadow: [BoxShadow(color: NightColors.glow.withValues(alpha: 0.2), blurRadius: 16)],
@@ -758,7 +768,8 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
           _row(
             emoji: pack.emoji,
             title: pack.name,
-            subtitle: '🪙 ${pack.coins}・${pack.bonus >= 0.01 ? l10n.shopPackBonus((pack.bonus * 100).round()) : l10n.shopPackBasic}',
+            subtitle:
+                '🪙 ${pack.coins}・${pack.bonus >= 0.01 ? l10n.shopPackBonus((pack.bonus * 100).round()) : l10n.shopPackBasic}',
             action: _buyButton(ValueKey('pack_${pack.id}'), _price(pack.id), _buying ? null : () => _buyPack(pack)),
           ),
           const SizedBox(height: 10),

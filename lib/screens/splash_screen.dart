@@ -4,11 +4,12 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../game/night_market_data.dart';
-import '../theme.dart';
-import '../widgets/food_icon.dart';
+import '../widgets/lanterns.dart';
+import '../widgets/q_home_art.dart';
 import '../l10n/l10n.dart';
 
-/// 開場動畫：夜市開張。遮雨棚降下、燈籠一盞盞亮起、招牌跳出來、小吃一攤攤擺上。
+/// 開場動畫：夜市開張。串燈從左到右亮起、笑臉燈籠一盞盞點亮、圓章招牌一個個彈出來、小吃貼紙一張張跳上來。
+/// 畫風和首頁一樣（Q 版），燈籠的位置也一樣，淡入首頁時接得起來。
 ///
 /// 動畫和載入（音效、小吃圖片）同時進行，兩邊都好了才淡入 [next]。
 /// 載入比動畫快就等動畫播完；載入比較慢，畫面停在「攤位準備中」繼續等，
@@ -55,7 +56,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
   bool _leaving = false;
 
   /// 招牌下面展示的六樣小吃。
-  static final _showcase = foods.take(6).toList();
+  static final _showcase = foods.where((f) => f.image != null).take(6).toList();
 
   @override
   void didChangeDependencies() {
@@ -121,231 +122,92 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
 
   @override
   Widget build(BuildContext context) {
+    // 燈籠的大小和位置跟首頁一樣，淡入首頁時燈籠不會跳
+    final scale = Lanterns.scaleFor(context);
     return Scaffold(
       key: const ValueKey('splash'),
-      backgroundColor: NightColors.night,
-      body: AnimatedBuilder(
-        animation: Listenable.merge([_intro, _loop]),
-        builder: (context, _) {
-          final awning = _phase(0.0, 0.22, Curves.easeOutBack);
-          final title = _phase(0.38, 0.62, Curves.elasticOut);
-          final titleFade = _phase(0.38, 0.48);
-          return DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: const Alignment(0, -0.6),
-                radius: 1.1,
-                colors: [
-                  // 燈籠亮起來後，夜空也跟著暖起來
-                  Color.lerp(const Color(0x00FFB547), const Color(0x38FFB547), _phase(0.15, 0.6))!,
-                  const Color(0x00FFB547),
-                ],
-              ),
-            ),
-            child: SafeArea(
-              child: Column(
-                children: [
-                  // 遮雨棚從上面降下來
-                  ClipRect(
-                    child: Align(
-                      alignment: Alignment.bottomCenter,
-                      heightFactor: awning.clamp(0.0, 1.0),
-                      child: const SizedBox(
-                        height: 46,
-                        width: double.infinity,
-                        child: CustomPaint(painter: _AwningPainter()),
-                      ),
-                    ),
-                  ),
-                  _LanternString(
-                    count: 7,
-                    // 第 i 盞在 0.18 + i*0.05 開始亮
-                    lightOf: (i) => _phase(0.18 + i * 0.05, 0.28 + i * 0.05),
-                    sway: _loop.value,
-                  ),
-                  const Spacer(flex: 3),
-                  Opacity(
-                    opacity: titleFade,
-                    child: Transform.scale(
-                      scale: 0.6 + 0.4 * title,
-                      child: _Signboard(flicker: _loop.value),
-                    ),
-                  ),
-                  const SizedBox(height: 36),
-                  // 窄螢幕放不下六樣小吃時整排縮小
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: _FoodRow(
-                        foods: _showcase,
-                        progressOf: (i) => _phase(0.55 + i * 0.06, 0.72 + i * 0.06, Curves.easeOutBack),
-                        bob: _loop.value,
-                      ),
-                    ),
-                  ),
-                  const Spacer(flex: 4),
-                  _LoadingLabel(loaded: _loaded, tick: _loop.value, visible: _phase(0.7, 0.85)),
-                  const SizedBox(height: 32),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-/// 紅白條紋的攤位遮雨棚，下緣是一個個半圓。
-class _AwningPainter extends CustomPainter {
-  const _AwningPainter();
-
-  static const _stripes = 9;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width / _stripes;
-    final r = w / 2;
-    final body = size.height - r;
-    for (var i = 0; i < _stripes; i++) {
-      final paint = Paint()..color = i.isEven ? NightColors.lantern : NightColors.paper;
-      final left = i * w;
-      final path = Path()
-        ..addRect(Rect.fromLTWH(left, 0, w, body))
-        ..addArc(Rect.fromCircle(center: Offset(left + r, body), radius: r), 0, pi);
-      canvas.drawPath(path, paint);
-    }
-    // 下緣一點陰影，讓遮雨棚有厚度
-    canvas.drawRect(
-      Rect.fromLTWH(0, 0, size.width, 4),
-      Paint()..color = Colors.black.withValues(alpha: 0.25),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_AwningPainter oldDelegate) => false;
-}
-
-/// 掛在遮雨棚下的一串燈籠，依序點亮。
-class _LanternString extends StatelessWidget {
-  const _LanternString({required this.count, required this.lightOf, required this.sway});
-
-  final int count;
-
-  /// 第 i 盞燈籠亮的程度，0 是暗、1 是全亮。
-  final double Function(int i) lightOf;
-
-  /// 循環動畫的進度，用來搖晃燈籠。
-  final double sway;
-
-  static const _unlit = Color(0xFF4A2430);
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 18),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (var i = 0; i < count; i++)
-            Transform.rotate(
-              angle: sin(sway * 2 * pi + i * 1.3) * 5 * pi / 180,
-              alignment: Alignment.topCenter,
-              child: _lantern(lightOf(i), i.isEven ? 18.0 : 30.0),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _lantern(double light, double rope) {
-    final color = Color.lerp(_unlit, NightColors.lantern, light)!;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(width: 1.5, height: rope, color: NightColors.paper.withValues(alpha: 0.3)),
-        Container(width: 14, height: 4, color: const Color(0xFF3A2A1E)),
-        Container(
-          width: 30,
-          height: 36,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(14),
-            boxShadow: [
-              BoxShadow(
-                color: NightColors.lantern.withValues(alpha: 0.75 * light),
-                blurRadius: 22 * light,
-                spreadRadius: 2 * light,
-              ),
-            ],
-          ),
-          child: Center(
-            // 燈籠中間的燈芯
-            child: Container(
-              width: 10,
-              height: 18,
+      backgroundColor: QColors.skyTop,
+      body: DecoratedBox(
+        decoration: const BoxDecoration(gradient: QColors.sky),
+        child: AnimatedBuilder(
+          animation: Listenable.merge([_intro, _loop]),
+          builder: (context, _) {
+            final subtitle = _phase(0.62, 0.74);
+            return DecoratedBox(
               decoration: BoxDecoration(
-                color: NightColors.glow.withValues(alpha: 0.85 * light),
-                borderRadius: BorderRadius.circular(5),
+                gradient: RadialGradient(
+                  center: const Alignment(0, -0.75),
+                  radius: 1.1,
+                  colors: [
+                    // 燈籠亮起來後，夜空也跟著暖起來
+                    Color.lerp(const Color(0x00FF9650), const Color(0x33FF9650), _phase(0.15, 0.6))!,
+                    const Color(0x00FF9650),
+                  ],
+                ),
               ),
-            ),
-          ),
+              child: SafeArea(
+                child: DefaultTextStyle.merge(
+                  style: const TextStyle(fontFamily: 'Huninn'),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    child: Column(
+                      children: [
+                        Lanterns(
+                          scale: scale,
+                          // 小燈泡先從左到右亮，接著燈籠一盞盞點亮
+                          bulbs: _phase(0.0, 0.24, Curves.linear),
+                          lightOf: (i) => _phase(0.14 + i * 0.05, 0.24 + i * 0.05),
+                        ),
+                        const Spacer(flex: 3),
+                        // 窄螢幕放不下時整塊縮小
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
+                            child: SignboardTitle(
+                              text: l10n.splash01,
+                              // 圓章一個個彈出來
+                              coinOf: (i) => _phase(0.36 + i * 0.06, 0.56 + i * 0.06, Curves.elasticOut),
+                              tape: _phase(0.62, 0.7, Curves.easeOutBack),
+                            ),
+                          ),
+                        ),
+                        Opacity(
+                          opacity: subtitle,
+                          child: Transform.translate(
+                            offset: Offset(0, 8 * (1 - subtitle)),
+                            child: Text(
+                              l10n.splash02,
+                              style: const TextStyle(color: QColors.subtitle, fontSize: 15, letterSpacing: 2),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 32),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: _FoodRow(
+                            foods: _showcase,
+                            progressOf: (i) => _phase(0.55 + i * 0.06, 0.72 + i * 0.06, Curves.easeOutBack),
+                            bob: _loop.value,
+                          ),
+                        ),
+                        const Spacer(flex: 4),
+                        _LoadingLabel(loaded: _loaded, tick: _loop.value, visible: _phase(0.7, 0.85)),
+                        const SizedBox(height: 32),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
         ),
-        Container(width: 14, height: 4, color: const Color(0xFF3A2A1E)),
-        Container(width: 3, height: 10, color: NightColors.glow.withValues(alpha: 0.4 + 0.5 * light)),
-      ],
-    );
-  }
-}
-
-/// 發光的「夜市翻牌」招牌。
-class _Signboard extends StatelessWidget {
-  const _Signboard({required this.flicker});
-
-  final double flicker;
-
-  @override
-  Widget build(BuildContext context) {
-    // 霓虹燈輕微閃爍
-    final glow = 0.75 + 0.25 * sin(flicker * 2 * pi * 2);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
-      decoration: BoxDecoration(
-        color: NightColors.stall,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: NightColors.glow.withValues(alpha: 0.8 * glow), width: 2),
-        boxShadow: [BoxShadow(color: NightColors.glow.withValues(alpha: 0.35 * glow), blurRadius: 28)],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            l10n.splash01,
-            style: TextStyle(
-              color: NightColors.paper,
-              fontSize: 44,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 6,
-              shadows: [
-                Shadow(color: NightColors.glow.withValues(alpha: glow), blurRadius: 18),
-                Shadow(color: NightColors.lantern.withValues(alpha: 0.6 * glow), blurRadius: 36),
-              ],
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            l10n.splash02,
-            style: TextStyle(color: NightColors.mist, fontSize: 14, letterSpacing: 2),
-          ),
-        ],
       ),
     );
   }
 }
 
-/// 一排小吃依序從下面彈上來，之後輕輕上下浮動。
+/// 一排小吃貼紙依序從下面彈上來，之後輕輕上下浮動。
 class _FoodRow extends StatelessWidget {
   const _FoodRow({required this.foods, required this.progressOf, required this.bob});
 
@@ -361,14 +223,21 @@ class _FoodRow extends StatelessWidget {
         for (var i = 0; i < foods.length; i++)
           Builder(builder: (context) {
             final p = progressOf(i);
-            final float = sin(bob * 2 * pi + i * 0.9) * 3 * p;
+            final float = sin(bob * 2 * pi + i * 0.9) * 3 * p.clamp(0.0, 1.0);
             return Opacity(
               opacity: p.clamp(0.0, 1.0),
               child: Transform.translate(
                 offset: Offset(0, (1 - p) * 40 + float),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: FoodIcon(food: foods[i], size: 26),
+                child: Transform.rotate(
+                  // 貼紙左右交錯微微歪一邊
+                  angle: (i.isEven ? -6 : 6) * pi / 180,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: FoodSticker(
+                      size: 54,
+                      child: Image.asset(foods[i].image!, width: 38, height: 38, excludeFromSemantics: true),
+                    ),
+                  ),
                 ),
               ),
             );
@@ -397,7 +266,7 @@ class _LoadingLabel extends StatelessWidget {
           loaded ? l10n.splash04 : l10n.splash05(dots.padRight(3, '　')),
           key: ValueKey(loaded ? 'open' : 'loading'),
           style: TextStyle(
-            color: loaded ? NightColors.glow : NightColors.mist,
+            color: loaded ? QColors.coinGold : QColors.subtitle,
             fontSize: loaded ? 20 : 15,
             fontWeight: loaded ? FontWeight.w800 : FontWeight.w500,
             letterSpacing: 2,
