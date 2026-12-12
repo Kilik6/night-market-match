@@ -47,6 +47,7 @@ class ProgressStore {
   static const _endlessBestKey = 'endless_best_score';
   static const _endlessBestMatchesKey = 'stat_endless_best_matches';
   static const _endlessRoundsKey = 'stat_endless_rounds';
+  static const _levelGamesKey = 'stat_level_games';
   static const _challengeStreakKey = 'daily_challenge_streak';
   static const _challengeLastKey = 'daily_challenge_last';
   static const _challengeBestStreakKey = 'stat_challenge_best_streak';
@@ -119,6 +120,16 @@ class ProgressStore {
 
   Future<void> unlockUpTo(int count) async {
     if (count > unlocked) await _prefs.setInt(_unlockedKey, count);
+  }
+
+  /// 走透透累計玩完的局數（過關或時間到放棄都算，續命不算），決定插頁廣告的頻率。
+  int get levelGames => _prefs.getInt(_levelGamesKey) ?? 0;
+
+  /// 走透透玩完一局，局數加一，回傳新的局數。
+  Future<int> addLevelGame() async {
+    final next = levelGames + 1;
+    await _prefs.setInt(_levelGamesKey, next);
+    return next;
   }
 
   /// 累計過關次數加一，回傳新的次數。
@@ -219,6 +230,7 @@ class ProgressStore {
 
   int get bestCombo => _prefs.getInt(_bestComboKey) ?? 0;
   int get perfectRuns => _prefs.getInt(_perfectRunsKey) ?? 0;
+
   /// 已收錄的小吃代號（[Food.id]）。1.0.2 以前存的是中文名稱，讀的時候順便換成代號。
   Set<String> get discoveredFoods =>
       (_prefs.getStringList(_foodsKey) ?? const []).map((s) => _legacyFoodIds[s] ?? s).toSet();

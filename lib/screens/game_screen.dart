@@ -75,7 +75,7 @@ class _Burst {
 }
 
 class _GameScreenState extends State<GameScreen> {
-  /// 每過幾關播一次插頁式廣告。
+  /// 每玩完幾局播一次插頁式廣告（過關、時間到都算）。
   static const interstitialEvery = 3;
   static const peekDuration = Duration(seconds: 2);
 
@@ -461,7 +461,8 @@ class _GameScreenState extends State<GameScreen> {
     final hasNext = _levelIndex + 1 < widget.levelList.length;
     final isRecord = await _store.recordStars(_levelIndex, _game.stars);
     if (hasNext) await _store.unlockUpTo(_levelIndex + 2);
-    final clears = await _store.addClear();
+    await _store.addClear();
+    final games = await _store.addLevelGame();
     await _store.recordWin(stars: _game.stars, mistakes: _game.mistakes);
     if (!mounted) return;
     final newAchievements = achievements.where((a) => _store.isAchieved(a) && !_achievedAtStart.contains(a.id));
@@ -509,14 +510,14 @@ class _GameScreenState extends State<GameScreen> {
     _sounds.play(Sfx.coin);
     if (watchedAd) _toast(l10n.game36(coins));
 
-    // 每過 3 關播一次插頁式廣告；剛看完獎勵型廣告的那次不播，買了移除廣告也不播
-    if (clears % interstitialEvery == 0 && !watchedAd && !_store.adsRemoved) {
+    // 每玩完 3 局播一次插頁式廣告；剛看完獎勵型廣告的那次不播，買了移除廣告也不播
+    if (games % interstitialEvery == 0 && !watchedAd && !_store.adsRemoved) {
       await _duringAd(widget.ads.showInterstitial);
       if (!mounted) return;
     }
 
     // 第一次拿到三顆星、這次沒播任何廣告：請玩家評分
-    final playedAd = watchedAd || (clears % interstitialEvery == 0 && !_store.adsRemoved);
+    final playedAd = watchedAd || (games % interstitialEvery == 0 && !_store.adsRemoved);
     if (isRecord && _game.stars == 3 && !playedAd) {
       await widget.reviews?.maybeAsk(ReviewMoment.threeStars);
       if (!mounted) return;
@@ -559,11 +560,21 @@ class _GameScreenState extends State<GameScreen> {
           await _showLoseDialog(); // 廣告沒播成功，回到時間到的視窗
         }
       case ResultChoice.leave:
-        _leave();
+        await _endLostGame();
+        if (mounted) _leave();
       case ResultChoice.primary:
       case ResultChoice.upgrade: // 時間到已經沒有強化裝備按鈕
       case null:
-        setState(() => _startLevel(_levelIndex));
+        await _endLostGame();
+        if (mounted) setState(() => _startLevel(_levelIndex));
+    }
+  }
+
+  /// 時間到、沒有續命：這一局算玩完，每玩完 3 局播一次插頁式廣告（買了移除廣告不播）。
+  Future<void> _endLostGame() async {
+    final games = await _store.addLevelGame();
+    if (games % interstitialEvery == 0 && !_store.adsRemoved && mounted) {
+      await _duringAd(widget.ads.showInterstitial);
     }
   }
 
