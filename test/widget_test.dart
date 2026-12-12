@@ -3865,7 +3865,7 @@ void main() {
       expect(store.dailyChallengeBest, score, reason: '中途離開也照目前分數記錄');
       expect(find.byKey(const ValueKey('daily_challenge_dot')), findsNothing);
       expect(find.text('今天 $score 分'), findsOneWidget);
-      expect(find.text('🔥1'), findsOneWidget, reason: '連續挑戰 1 天');
+      expect(find.text('連續 1 天 🔥'), findsOneWidget, reason: '連續挑戰 1 天');
 
       await tester.tap(find.byKey(const ValueKey('daily_challenge')));
       await settle(tester);
