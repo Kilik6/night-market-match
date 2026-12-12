@@ -1256,15 +1256,15 @@ void main() {
       expect(findCoinText('🪙 520'), findsOneWidget);
     });
 
-    testWidgets('第 3 次過關播插頁式廣告；看過獎勵型廣告的那次不播', (tester) async {
-      await pumpGame(tester, saved: {'clears': 2});
+    testWidgets('第 3 局過關播插頁式廣告；看過獎勵型廣告的那次不播', (tester) async {
+      await pumpGame(tester, saved: {'stat_level_games': 2});
       await solveOnScreen(tester, 0);
       await tester.tap(find.byKey(const ValueKey('dialog_primary')));
       await tester.pump();
       expect(ads.interstitialShown, 1);
 
       await tester.pumpWidget(const SizedBox()); // 清掉畫面，重新開一局
-      await pumpGame(tester, saved: {'clears': 2});
+      await pumpGame(tester, saved: {'stat_level_games': 2});
       await solveOnScreen(tester, 0);
       await tester.tap(find.byKey(const ValueKey('dialog_ad')));
       await tester.pump();
@@ -1287,6 +1287,35 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('peek')));
       await tester.pump();
       expect(ads.rewardedShown, 1);
+    });
+
+    testWidgets('時間到也算一局：第 3 局時間到重新開始或離開都播插頁式廣告', (tester) async {
+      for (final leave in [false, true]) {
+        ads.interstitialShown = 0;
+        await tester.pumpWidget(const SizedBox());
+        await pumpGame(tester, saved: {'stat_level_games': 2});
+        await tester.pump(const Duration(seconds: 60));
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.text('時間到了'), findsOneWidget);
+        expect(ads.interstitialShown, 0, reason: '還在時間到視窗，還沒播');
+        await tester.tap(find.byKey(ValueKey(leave ? 'dialog_close' : 'dialog_primary')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(ads.interstitialShown, 1, reason: leave ? '離開' : '重新開始');
+        expect(store.levelGames, 3);
+      }
+    });
+
+    testWidgets('時間到看廣告續命不算一局，也不播插頁式廣告', (tester) async {
+      await pumpGame(tester, saved: {'stat_level_games': 2});
+      await tester.pump(const Duration(seconds: 60));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.byKey(const ValueKey('dialog_ad')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('時間到了'), findsNothing);
+      expect(ads.interstitialShown, 0);
+      expect(store.levelGames, 2);
     });
 
     testWidgets('時間到看廣告 +15 秒繼續；廣告失敗會回到時間到視窗', (tester) async {
@@ -3865,7 +3894,7 @@ void main() {
       expect(store.dailyChallengeBest, score, reason: '中途離開也照目前分數記錄');
       expect(find.byKey(const ValueKey('daily_challenge_dot')), findsNothing);
       expect(find.text('今天 $score 分'), findsOneWidget);
-      expect(find.text('🔥1'), findsOneWidget, reason: '連續挑戰 1 天');
+      expect(find.text('連續 1 天 🔥'), findsOneWidget, reason: '連續挑戰 1 天');
 
       await tester.tap(find.byKey(const ValueKey('daily_challenge')));
       await settle(tester);

@@ -13,6 +13,7 @@ import '../services/sound_service.dart';
 import '../services/review_service.dart';
 import '../theme.dart';
 import '../widgets/game_widgets.dart';
+import '../widgets/home_buttons.dart';
 import '../widgets/lanterns.dart';
 import '../widgets/night_scaffold.dart';
 import '../widgets/q_home_art.dart';
@@ -76,6 +77,9 @@ class _HomeScreenState extends State<HomeScreen> {
     super.didChangeDependencies();
     for (final food in foods) {
       if (food.image != null) precacheImage(AssetImage(food.image!), context);
+    }
+    for (final art in HomeArt.all) {
+      precacheImage(AssetImage(art), context);
     }
   }
 
@@ -174,90 +178,126 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
               const Expanded(child: _Hero()),
-              // 封面圖和大胃王票券之間留一點空
-              const SizedBox(height: 10),
-              _ticket(),
-              const SizedBox(height: 12),
-              // 每日挑戰和走透透並排半寬，把空間留給上面的招牌
-              IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // 一天只能玩一次：玩過就變暗，點了提示明天再來
-                    _halfMode(
-                      'daily_challenge',
-                      QSvg.calendar,
-                      EndlessScreen.dailyTitle,
-                      _store.dailyChallengePlayed ? l10n.home05(_store.dailyChallengeBest) : _store.dailyRule.title,
-                      _store.dailyChallengePlayed ? _dailyDone : () => _openEndless(daily: true),
-                      dot: !_store.dailyChallengePlayed,
-                      dim: _store.dailyChallengePlayed,
-                      badge: _store.dailyStreak > 0 ? '🔥${_store.dailyStreak}' : null,
-                    ),
-                    const SizedBox(width: 10),
-                    _halfMode(
-                      'start',
-                      QSvg.map,
-                      l10n.home06,
-                      l10n.home07(_latestLevel + 1, latest.name),
-                      // 先到選擇夜市的列表，選好一攤才開始
-                      () => _open(LevelSelectScreen(store: _store, sounds: widget.sounds, gameBuilder: _game)),
-                      green: true,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  _tile(
-                      'shop',
-                      QSvg.shop,
-                      l10n.home08,
-                      () => _open(
-                          ShopScreen(store: _store, sounds: widget.sounds, purchases: _purchases, ads: widget.ads))),
-                  const SizedBox(width: 10),
-                  _tile(
-                      'daily',
-                      QSvg.mission,
-                      l10n.home09,
-                      () => _open(DailyScreen(
-                          store: _store,
-                          sounds: widget.sounds,
-                          ads: widget.ads,
-                          reminders: widget.reminders,
-                          reviews: widget.reviews)),
-                      dot: _store.hasClaimableDaily),
-                  const SizedBox(width: 10),
-                  _tile('achievements', QSvg.trophy, l10n.home10,
-                      () => _open(AchievementsScreen(store: _store, sounds: widget.sounds)),
-                      dot: _store.hasClaimableAchievement),
-                ],
-              ),
+              // 上半部招牌和小吃卡片、下半部按鈕區，各佔一半高度
               const SizedBox(height: 8),
-              Row(
-                children: [
-                  _tile('guide', QSvg.book, l10n.home11, () => _open(FoodGuideScreen(store: _store))),
-                  const SizedBox(width: 10),
-                  _tile('howto', QSvg.bulb, l10n.home12, () => _open(const HowToPlayScreen())),
-                  const SizedBox(width: 10),
-                  _tile(
-                      'settings',
-                      QSvg.gear,
-                      l10n.home13,
-                      () => _open(SettingsScreen(
-                            store: _store,
-                            sounds: widget.sounds,
-                            purchases: _purchases,
-                            reminders: widget.reminders,
-                            adPrivacy: widget.ads is AdPrivacy ? widget.ads as AdPrivacy : null,
-                          ))),
-                ],
-              ),
+              Expanded(child: LayoutBuilder(builder: (context, c) => _buttons(c.maxHeight, latest.name))),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  /// 下半部按鈕區：依分到的高度等比調整每個按鈕的高度（寬度維持滿版），內容一起縮放。
+  Widget _buttons(double height, String latestName) {
+    // 連續天數小木牌要的高度不縮放，其餘按設計稿的高度（招牌 96、橫幅 72、木板 84 和間距）等比縮放
+    final tagGap = _store.dailyStreak > 0 ? 42.0 : 16.0;
+    const design = 96 + 72 + 14 + 84 + 12 + 84;
+    final k = ((height - tagGap) / design).clamp(0.4, 1.25);
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        EndlessSign(
+          title: EndlessScreen.title,
+          subtitle: _store.endlessBest > 0 ? l10n.home03(_store.endlessBest) : l10n.home04,
+          go: l10n.home19,
+          onTap: _openEndless,
+          height: 96 * k,
+        ),
+        // 每日挑戰的連續天數：小木牌掛在大胃王招牌下面
+        SizedBox(
+          height: tagGap,
+          child: _store.dailyStreak > 0
+              ? Align(
+                  alignment: Alignment.topCenter,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child:
+                        HangingTag(key: const ValueKey('daily_challenge_badge'), text: l10n.home20(_store.dailyStreak)),
+                  ),
+                )
+              : null,
+        ),
+        // 每日挑戰和走透透並排半寬的票券橫幅
+        Row(
+          children: [
+            // 一天只能玩一次：玩過就變暗，點了提示明天再來
+            Expanded(
+              child: ModeBanner(
+                buttonKey: 'daily_challenge',
+                titleSpacing: 12,
+                image: HomeArt.dart,
+                title: EndlessScreen.dailyTitle,
+                subtitle: _store.dailyChallengePlayed ? l10n.home05(_store.dailyChallengeBest) : _store.dailyRule.title,
+                onTap: _store.dailyChallengePlayed ? _dailyDone : () => _openEndless(daily: true),
+                colors: BannerColors.red,
+                dot: !_store.dailyChallengePlayed,
+                dim: _store.dailyChallengePlayed,
+                height: 72 * k,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: ModeBanner(
+                buttonKey: 'start',
+                image: HomeArt.map,
+                title: l10n.home06,
+                subtitle: l10n.home07(_latestLevel + 1, latestName),
+                // 先到選擇夜市的列表，選好一攤才開始
+                onTap: () => _open(LevelSelectScreen(store: _store, sounds: widget.sounds, gameBuilder: _game)),
+                colors: BannerColors.green,
+                height: 72 * k,
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: 14 * k),
+        Row(
+          children: [
+            _tile(k, 'shop', HomeArt.stall, l10n.home08,
+                () => _open(ShopScreen(store: _store, sounds: widget.sounds, purchases: _purchases, ads: widget.ads))),
+            const SizedBox(width: 10),
+            _tile(
+                k,
+                'daily',
+                HomeArt.mission,
+                l10n.home09,
+                () => _open(DailyScreen(
+                    store: _store,
+                    sounds: widget.sounds,
+                    ads: widget.ads,
+                    reminders: widget.reminders,
+                    reviews: widget.reviews)),
+                dot: _store.hasClaimableDaily),
+            const SizedBox(width: 10),
+            _tile(k, 'achievements', HomeArt.trophy, l10n.home10,
+                () => _open(AchievementsScreen(store: _store, sounds: widget.sounds)),
+                dot: _store.hasClaimableAchievement),
+          ],
+        ),
+        SizedBox(height: 12 * k),
+        Row(
+          children: [
+            _tile(k, 'guide', HomeArt.book, l10n.home11, () => _open(FoodGuideScreen(store: _store))),
+            const SizedBox(width: 10),
+            _tile(k, 'howto', HomeArt.bulb, l10n.home12, () => _open(const HowToPlayScreen())),
+            const SizedBox(width: 10),
+            _tile(
+                k,
+                'settings',
+                HomeArt.gear,
+                l10n.home13,
+                () => _open(SettingsScreen(
+                      store: _store,
+                      sounds: widget.sounds,
+                      purchases: _purchases,
+                      reminders: widget.reminders,
+                      adPrivacy: widget.ads is AdPrivacy ? widget.ads as AdPrivacy : null,
+                    ))),
+          ],
+        ),
+      ],
     );
   }
 
@@ -282,177 +322,6 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       );
 
-  /// 夜市大胃王：黃色票券，右邊一段虛線撕角寫「開吃」。
-  Widget _ticket() {
-    const ink = QColors.ticketInk;
-    return _Pressable(
-      key: const ValueKey('endless'),
-      onTap: _openEndless,
-      child: Container(
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFFFFDA66), Color(0xFFFFC23A)],
-          ),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: QColors.coinGoldRim, width: 3),
-          boxShadow: const [
-            BoxShadow(color: Color(0x59FFBE46), blurRadius: 20),
-            BoxShadow(color: Color(0x66000000), blurRadius: 14, offset: Offset(0, 6)),
-          ],
-        ),
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        alignment: Alignment.center,
-                        decoration: const BoxDecoration(color: Color(0xFFFFF4DC), shape: BoxShape.circle),
-                        child: const QIcon(QSvg.bowl, size: 26),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(EndlessScreen.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(color: ink, fontSize: 20, fontWeight: FontWeight.w900)),
-                            Text(_store.endlessBest > 0 ? l10n.home03(_store.endlessBest) : l10n.home04,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(color: ink, fontSize: 13)),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              CustomPaint(
-                size: const Size(2, double.infinity),
-                painter: _DashedLinePainter(color: const Color(0x99AA640A)),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0xFFFFC54A), Color(0xFFF4AA2A)],
-                  ),
-                  borderRadius: BorderRadius.horizontal(right: Radius.circular(15)),
-                ),
-                child: Text(l10n.home19, style: const TextStyle(color: ink, fontSize: 17, fontWeight: FontWeight.w900)),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// 半寬的模式按鈕：圖示、名稱和一行小字；dot 表示今天還沒玩，badge 是連續天數。green 用綠色，其他是紅色。
-  Widget _halfMode(String key, String icon, String label, String subtitle, VoidCallback onTap,
-      {bool dot = false, bool dim = false, String? badge, bool green = false}) {
-    return Expanded(
-      child: Opacity(
-        opacity: dim ? 0.55 : 1,
-        child: Stack(
-          fit: StackFit.passthrough,
-          clipBehavior: Clip.none,
-          children: [
-            ChunkyButton(
-              key: ValueKey(key),
-              face: green ? const Color(0xFF4EA877) : const Color(0xFFD4463C),
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors:
-                    green ? const [Color(0xFF5DB585), Color(0xFF3E9A68)] : const [Color(0xFFE0544A), Color(0xFFC8392F)],
-              ),
-              border: green ? const Color(0xFF2E7A52) : const Color(0xFFA8281E),
-              edge: green ? const Color(0xFF23603F) : const Color(0xFF8A1F16),
-              onTap: onTap,
-              padding: const EdgeInsets.fromLTRB(10, 6, 8, 6),
-              child: Row(
-                children: [
-                  QIcon(icon, size: 30),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900)),
-                        const SizedBox(height: 1),
-                        Text(subtitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: Colors.white.withValues(alpha: 0.92), fontSize: 12)),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            // 連續天數：黃色小標籤貼在按鈕上緣
-            if (badge != null)
-              Positioned(
-                top: -12,
-                left: 0,
-                right: 0,
-                child: Align(
-                  alignment: const Alignment(0.3, 0),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 1),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [Color(0xFFFFD45C), Color(0xFFFFB72A)],
-                      ),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(badge,
-                        key: ValueKey('${key}_badge'),
-                        style: const TextStyle(color: Color(0xFF4A2600), fontSize: 12, fontWeight: FontWeight.w900)),
-                  ),
-                ),
-              ),
-            if (dot) Positioned(top: -6, right: -4, child: _redDot('${key}_dot', 15)),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// 提醒用的紅點，外面一圈背景色讓它跟按鈕分開。
-  Widget _redDot(String key, double size) => Container(
-        key: ValueKey(key),
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          color: NightColors.lantern,
-          shape: BoxShape.circle,
-          border: Border.all(color: QColors.skyBottom, width: 2),
-        ),
-      );
-
   /// 今天的每日挑戰已經玩過了。
   void _dailyDone() {
     ScaffoldMessenger.of(context)
@@ -463,96 +332,11 @@ class _HomeScreenState extends State<HomeScreen> {
       ));
   }
 
-  /// 首頁的小方塊按鈕；dot 表示有獎勵可以領。
-  Widget _tile(String key, String icon, String label, VoidCallback onTap, {bool dot = false}) {
-    return Expanded(
-      child: Stack(
-        fit: StackFit.passthrough,
-        clipBehavior: Clip.none,
-        children: [
-          ChunkyButton(
-            key: ValueKey(key),
-            face: QColors.tile,
-            edge: QColors.tileEdge,
-            border: QColors.tileBorder,
-            depth: 3,
-            onTap: onTap,
-            padding: const EdgeInsets.fromLTRB(4, 6, 4, 6),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                QIcon(icon, size: 26),
-                const SizedBox(height: 3),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(label,
-                      style: const TextStyle(color: QColors.text, fontSize: 14, fontWeight: FontWeight.w700)),
-                ),
-              ],
-            ),
-          ),
-          if (dot) Positioned(top: -6, right: -4, child: _redDot('${key}_dot', 15)),
-        ],
-      ),
-    );
-  }
-}
-
-/// 按下去稍微縮小、放開彈回來的按鈕（大胃王票券用）。
-class _Pressable extends StatefulWidget {
-  const _Pressable({super.key, required this.onTap, required this.child});
-  final VoidCallback onTap;
-  final Widget child;
-
-  @override
-  State<_Pressable> createState() => _PressableState();
-}
-
-class _PressableState extends State<_Pressable> {
-  bool _down = false;
-
-  void _press(bool down) {
-    if (_down != down) setState(() => _down = down);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => _press(true),
-        onTapUp: (_) => _press(false),
-        onTapCancel: () => _press(false),
-        onTap: widget.onTap,
-        child: AnimatedScale(
-          scale: _down ? 0.97 : 1,
-          duration: const Duration(milliseconds: 70),
-          child: widget.child,
-        ),
-      ),
-    );
-  }
-}
-
-/// 票券撕角的直虛線。
-class _DashedLinePainter extends CustomPainter {
-  _DashedLinePainter({required this.color});
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = size.width;
-    final x = size.width / 2;
-    for (var y = 3.0; y < size.height - 3; y += 8) {
-      canvas.drawLine(Offset(x, y), Offset(x, min(y + 4, size.height - 3)), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashedLinePainter old) => old.color != color;
+  /// 首頁的木板方塊按鈕；dot 表示有獎勵可以領。
+  Widget _tile(double k, String key, String image, String label, VoidCallback onTap, {bool dot = false}) => Expanded(
+        child: HomeTile(
+            buttonKey: key, image: image, label: label, onTap: onTap, dot: dot, seed: key.hashCode, height: 84 * k),
+      );
 }
 
 /// 首頁中間的主視覺：圓章招牌、副標題，下面一團小吃貼紙圍著珍珠奶茶卡片，背後是模糊的夜市街景。

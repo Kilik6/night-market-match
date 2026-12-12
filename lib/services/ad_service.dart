@@ -41,8 +41,17 @@ abstract final class AdUnitIds {
 /// （表單內容在 AdMob「隱私權與訊息」設定）；其他地區不會跳出。iPhone 接著詢問是否允許追蹤（ATT）。
 /// 玩家拒絕個人化廣告時仍可以播一般廣告，只有完全不能請求廣告時才不載入。
 class AdMobService implements AdService, AdPrivacy {
+  /// Google 的廣告載入約 1 小時後就失效，播不出來；超過這個時間還沒用掉就換一則新的。
+  static const maxAdAge = Duration(minutes: 50);
+
   RewardedAd? _rewarded;
   InterstitialAd? _interstitial;
+  DateTime? _rewardedAt;
+  DateTime? _interstitialAt;
+  Timer? _rewardedRefresh;
+  Timer? _interstitialRefresh;
+
+  static bool _stale(DateTime? loadedAt) => loadedAt == null || DateTime.now().difference(loadedAt) >= maxAdAge;
   bool _started = false;
   bool _privacyOptionsRequired = false;
 
@@ -135,7 +144,18 @@ class AdMobService implements AdService, AdPrivacy {
       adUnitId: AdUnitIds.rewarded,
       request: const AdRequest(),
       rewardedAdLoadCallback: RewardedAdLoadCallback(
-        onAdLoaded: (ad) => _rewarded = ad,
+        onAdLoaded: (ad) {
+          _rewarded = ad;
+          _rewardedAt = DateTime.now();
+          // 一直沒用掉的話，快過期前換一則新的
+          _rewardedRefresh?.cancel();
+          _rewardedRefresh = Timer(maxAdAge, () {
+            if (!identical(_rewarded, ad)) return;
+            _rewarded = null;
+            ad.dispose();
+            _loadRewarded();
+          });
+        },
         onAdFailedToLoad: (error) {
           debugPrint('獎勵型廣告載入失敗：$error');
           _rewarded = null;
@@ -150,7 +170,18 @@ class AdMobService implements AdService, AdPrivacy {
       adUnitId: AdUnitIds.interstitial,
       request: const AdRequest(),
       adLoadCallback: InterstitialAdLoadCallback(
-        onAdLoaded: (ad) => _interstitial = ad,
+        onAdLoaded: (ad) {
+          _interstitial = ad;
+          _interstitialAt = DateTime.now();
+          // 一直沒用掉的話，快過期前換一則新的
+          _interstitialRefresh?.cancel();
+          _interstitialRefresh = Timer(maxAdAge, () {
+            if (!identical(_interstitial, ad)) return;
+            _interstitial = null;
+            ad.dispose();
+            _loadInterstitial();
+          });
+        },
         onAdFailedToLoad: (error) {
           debugPrint('插頁式廣告載入失敗：$error');
           _interstitial = null;
@@ -165,6 +196,13 @@ class AdMobService implements AdService, AdPrivacy {
     final ad = _rewarded;
     if (ad == null) return Future.value(false);
     _rewarded = null;
+    _rewardedRefresh?.cancel();
+    // App 在背景時計時器不會跑，回到前景後可能還拿著過期的廣告：丟掉重載
+    if (_stale(_rewardedAt)) {
+      ad.dispose();
+      _loadRewarded();
+      return Future.value(false);
+    }
 
     final done = Completer<bool>();
     var earned = false;
@@ -189,6 +227,12 @@ class AdMobService implements AdService, AdPrivacy {
     final ad = _interstitial;
     if (ad == null) return Future.value();
     _interstitial = null;
+    _interstitialRefresh?.cancel();
+    if (_stale(_interstitialAt)) {
+      ad.dispose();
+      _loadInterstitial();
+      return Future.value();
+    }
 
     final done = Completer<void>();
     ad.fullScreenContentCallback = FullScreenContentCallback(

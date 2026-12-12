@@ -2567,6 +2567,15 @@
   "@home19": {
     "description": "home_screen.dart：夜市大胃王票券按鈕右側的撕角上的字"
   },
+  "home20": "連續 {days} 天 🔥",
+  "@home20": {
+    "description": "首頁大胃王招牌下的小木牌：每日挑戰連續天數",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "share07": "夜市翻牌 每日挑戰 {month}/{day} {rule}",
   "@share07": {
     "description": "share_service.dart：每日挑戰文字成績的第一行（日期和當天規則）",

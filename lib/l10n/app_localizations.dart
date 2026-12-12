@@ -3208,6 +3208,12 @@ abstract class AppLocalizations {
   /// **'開吃'**
   String get home19;
 
+  /// 首頁大胃王招牌下的小木牌：每日挑戰連續天數
+  ///
+  /// In zh, this message translates to:
+  /// **'連續 {days} 天 🔥'**
+  String home20(int days);
+
   /// share_service.dart：每日挑戰文字成績的第一行（日期和當天規則）
   ///
   /// In zh, this message translates to:
