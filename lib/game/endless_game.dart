@@ -480,6 +480,13 @@ class EndlessGame {
 
   void endPreview() => isPreviewing = false;
 
+  /// 看廣告再來一輪的開局獎勵：一開局就是「大胃王時間」，接下來 [feverMatches] 組分數 ×[feverMultiplier]
+  /// （跟連續配對進入的一樣，翻錯就結束）。
+  void startWithFever() {
+    if (matches > 0 || isEnded) return;
+    feverLeft = feverMatches;
+  }
+
   /// 開始偷看：先把翻錯等待中的牌蓋回去，再讓畫面顯示全部牌面。
   bool startPeek() {
     if (!canPeek) return false;

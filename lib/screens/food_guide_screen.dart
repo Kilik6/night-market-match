@@ -56,8 +56,10 @@ class FoodGuideScreen extends StatelessWidget {
           final food = foods[i];
           final isFound = found.contains(food.id);
           return Material(
-            color: isFound ? NightColors.paper : NightColors.stall,
-            borderRadius: BorderRadius.circular(10),
+            color: isFound ? NightColors.paper : NightColors.card,
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: const BorderSide(color: NightColors.cardBorder, width: 2)),
             child: InkWell(
               key: ValueKey('food_$i'),
               borderRadius: BorderRadius.circular(10),
@@ -67,10 +69,7 @@ class FoodGuideScreen extends StatelessWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    if (isFound)
-                      FoodIcon(food: food, size: 30)
-                    else
-                      const Text('❓', style: TextStyle(fontSize: 30)),
+                    if (isFound) FoodIcon(food: food, size: 30) else const Text('❓', style: TextStyle(fontSize: 30)),
                     const SizedBox(height: 4),
                     FittedBox(
                       fit: BoxFit.scaleDown,

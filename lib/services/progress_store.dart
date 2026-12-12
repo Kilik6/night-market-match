@@ -31,6 +31,8 @@ class ProgressStore {
   static const _reminderOnKey = 'reminder_on';
   static const _reminderAskedKey = 'reminder_asked';
   static const _monthCardClaimedKey = 'month_card_claimed';
+  static const _adFreeClaimedKey = 'ad_free_bonus_claimed';
+  static const _starterOfferShownKey = 'starter_offer_shown';
   static const _sfxVolumeKey = 'sfx_volume';
   static const _ownedSkinsKey = 'owned_skins';
   static const _equippedSkinKey = 'equipped_skin';
@@ -424,6 +426,7 @@ class ProgressStore {
   bool get hasClaimableDaily =>
       canCheckIn ||
       canClaimMonthCard ||
+      canClaimAdFreeBonus ||
       wheelFreeAvailable ||
       todayTasks.any((t) => isDailyDone(t) && !isDailyClaimed(t)) ||
       canOpenDailyChest;
@@ -610,6 +613,25 @@ class ProgressStore {
     await addCoins(monthCardDailyCoins);
     return monthCardDailyCoins;
   }
+
+  // ---------- 移除廣告的每日金幣 ----------
+
+  /// 買了移除廣告、今天還沒領。
+  bool get canClaimAdFreeBonus => adsRemoved && _prefs.getString(_adFreeClaimedKey) != _today;
+
+  /// 領今天的移除廣告金幣，回傳領到的數量；今天領過或沒買回傳 0。
+  Future<int> claimAdFreeBonus() async {
+    if (!canClaimAdFreeBonus) return 0;
+    await _prefs.setString(_adFreeClaimedKey, _today);
+    await addCoins(removeAdsDailyCoins);
+    return removeAdsDailyCoins;
+  }
+
+  // ---------- 新手禮包推薦 ----------
+
+  /// 已經跳過新手禮包的推薦視窗（只跳一次）。
+  bool get starterOfferShown => _prefs.getBool(_starterOfferShownKey) ?? false;
+  Future<void> setStarterOfferShown() => _prefs.setBool(_starterOfferShownKey, true);
 
   // ---------- 重置 ----------
 

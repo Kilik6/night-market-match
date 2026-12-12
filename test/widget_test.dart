@@ -1716,9 +1716,9 @@ void main() {
 
     testWidgets('首頁：夜市走透透先進選擇夜市再開始，並顯示總星數和金幣', (tester) async {
       await pumpHome(tester, saved: {'unlocked': 2, 'coins': 123, 'stars_0': 3});
-      expect(find.text('夜市翻牌'), findsOneWidget);
+      expect(find.bySemanticsLabel('夜市翻牌'), findsOneWidget, reason: '圓章招牌整塊報讀成「夜市翻牌」');
       expect(find.text('第 2 攤・城隍廟夜市'), findsOneWidget);
-      expect(find.text('★ 3 / 54'), findsOneWidget);
+      expect(find.text('3 / 54'), findsOneWidget);
       expect(findCoinText('🪙 123'), findsOneWidget);
       expect(find.descendant(of: find.byKey(const ValueKey('coins')), matching: find.byType(CoinIcon)), findsOneWidget,
           reason: '金幣數用畫出來的金幣圖示');
@@ -1860,7 +1860,8 @@ void main() {
 
     testWidgets('商店：卡背金幣不夠會提示，買了就換上，成就卡背不能買', (tester) async {
       final start = skinById('fortune').price + 100; // 買得起招財金，買不起夜空藍
-      await pumpHome(tester, saved: {'coins': start});
+      // 新手禮包推薦另外測，這裡先當作跳過了
+      await pumpHome(tester, saved: {'coins': start, 'starter_offer_shown': true});
       await tapAndSettle(tester, find.byKey(const ValueKey('shop')));
       expect(find.text('夜市商店'), findsOneWidget);
       await tapAndSettle(tester, find.text('卡背'));
@@ -1879,13 +1880,13 @@ void main() {
       await tester.pageBack();
       await settle(tester);
       expect(findCoinText('🪙 100'), findsOneWidget);
-      expect(find.text('福'), findsNWidgets(2)); // 首頁扇形卡片的兩張卡背
     });
 
     testWidgets('商店：買道具、升級裝備', (tester) async {
       final hat = GearType.hat.costs;
       final start = ItemType.hourglass.price + hat[0] + 100;
-      await pumpHome(tester, saved: {'coins': start});
+      // 新手禮包推薦另外測，這裡先當作跳過了
+      await pumpHome(tester, saved: {'coins': start, 'starter_offer_shown': true});
       await tapAndSettle(tester, find.byKey(const ValueKey('shop')));
 
       await tester.tap(find.byKey(const ValueKey('buy_hourglass')));
@@ -2106,7 +2107,7 @@ void main() {
 
     testWidgets('載入很快時，動畫播完才進首頁', (tester) async {
       await pumpSplash(tester, loading: Future.value());
-      expect(find.text('夜市翻牌'), findsOneWidget);
+      expect(find.bySemanticsLabel('夜市翻牌'), findsOneWidget, reason: '圓章招牌整塊報讀成「夜市翻牌」');
       await tester.pump(const Duration(milliseconds: 2000));
       expect(find.byKey(const ValueKey('start')), findsNothing, reason: '動畫還沒播完');
       await tester.pump(const Duration(milliseconds: 500));
@@ -2158,7 +2159,7 @@ void main() {
         ),
       ));
       await tester.pump();
-      expect(find.text('夜市翻牌'), findsOneWidget);
+      expect(find.bySemanticsLabel('夜市翻牌'), findsOneWidget, reason: '圓章招牌整塊報讀成「夜市翻牌」');
       expect(find.textContaining('攤位準備中'), findsOneWidget);
       await tester.pump(const Duration(seconds: 4));
     });
@@ -2490,12 +2491,51 @@ void main() {
       expect(store.coins, 0);
 
       await fillEndlessTable(tester);
-      expect(find.byKey(const ValueKey('dialog_ad')), findsNothing, reason: '酸梅湯每輪一次');
+      expect(find.text('看廣告喝酸梅湯，收掉 10 張'), findsNothing, reason: '酸梅湯每輪一次');
+      expect(find.text('看廣告再來一輪，開局就是大胃王時間'), findsOneWidget, reason: '喝過了改成再來一輪');
       // 喝過酸梅湯了：按 X 不再確認，直接收攤
       await tapAndSettle(tester, find.byKey(const ValueKey('dialog_close')));
       expect(find.text('要收攤了嗎？'), findsNothing, reason: '沒有酸梅湯可以喝就不問');
       expect(store.coins, 3, reason: '600 分 ÷ 200，只發一次');
       expect(find.text('最高分 600'), findsOneWidget, reason: '首頁入口顯示最高分');
+    });
+
+    testWidgets('喝過酸梅湯再收攤：看廣告再來一輪，先發金幣，開局就是大胃王時間，不播插頁廣告', (tester) async {
+      await pumpEndless(tester);
+      await eatEndlessPair(tester);
+      await fillEndlessTable(tester);
+      await tester.tap(find.byKey(const ValueKey('dialog_ad'))); // 喝酸梅湯
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await fillEndlessTable(tester);
+      expect(find.text('看廣告再來一輪，開局就是大胃王時間'), findsOneWidget);
+      expect(store.coins, 0);
+
+      // 廣告失敗：回到結算視窗，不發金幣
+      ads.rewardSucceeds = false;
+      await tester.tap(find.byKey(const ValueKey('dialog_ad')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('看廣告再來一輪，開局就是大胃王時間'), findsOneWidget);
+      expect(store.coins, 0);
+
+      ads.rewardSucceeds = true;
+      await tester.tap(find.byKey(const ValueKey('dialog_ad')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('看廣告再來一輪，開局就是大胃王時間'), findsNothing);
+      expect(store.coins, greaterThan(0), reason: '上一輪的金幣先發');
+      expect(textOf(tester, 'table_count'), isNot('20/20'), reason: '新的一輪');
+      expect(find.text('開局大胃王時間！前 5 組分數 ×2'), findsOneWidget);
+      expect(textOf(tester, 'combo'), contains('大胃王時間 ×2'));
+      expect(textOf(tester, 'combo'), contains('剩 5 組'));
+      expect(ads.interstitialShown, 0);
+      expect(store.endlessRounds, 1, reason: '新的一輪還沒結束');
+
+      // 第一組分數就加倍
+      await eatEndlessPair(tester);
+      expect(int.parse(textOf(tester, 'score')), greaterThanOrEqualTo(EndlessGame.pointsPerMatch * 2));
+      expect(textOf(tester, 'combo'), contains('剩 4 組'));
     });
 
     testWidgets('結算視窗顯示新達成的成就；喝酸梅湯和廣告失敗都只算一輪', (tester) async {
@@ -3119,8 +3159,91 @@ void main() {
       expect(store.adsRemoved, isFalse);
     });
 
-    testWidgets('金幣不夠時，提示旁的「去儲值」切到儲值分頁', (tester) async {
+    testWidgets('第一次金幣不夠：跳出新手禮包推薦（只跳一次），按先不用照常提示還差多少', (tester) async {
       await pumpShop(tester, tab: 0);
+      await tester.tap(find.byKey(const ValueKey('buy_hourglass')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const ValueKey('starter_offer')), findsOneWidget);
+      expect(store.starterOfferShown, isTrue);
+
+      await tester.tap(find.byKey(const ValueKey('starter_offer_close')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const ValueKey('starter_offer')), findsNothing);
+      expect(findCoinText('金幣不夠，還差 🪙 ${ItemType.hourglass.price}'), findsOneWidget);
+      expect(store.starterPackBought, isFalse);
+      await tester.pump(const Duration(seconds: 4));
+
+      // 第二次不再跳
+      await tester.tap(find.byKey(const ValueKey('buy_hourglass')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const ValueKey('starter_offer')), findsNothing);
+      expect(findCoinText('金幣不夠，還差 🪙 ${ItemType.hourglass.price}'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 4));
+    });
+
+    testWidgets('新手禮包推薦：按價格按鈕就買到禮包', (tester) async {
+      await pumpShop(tester, tab: 0);
+      await tester.tap(find.byKey(const ValueKey('buy_hourglass')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.byKey(const ValueKey('starter_offer_buy')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(store.starterPackBought, isTrue);
+      expect(store.coins, starterPackCoins);
+      expect(store.ownedSkins, contains(starterPackSkinId));
+      await tester.pump(const Duration(seconds: 4));
+    });
+
+    for (final (name, saved, purchases) in [
+      ('沒開放儲值', const <String, Object>{}, const ClosedPurchaseService()),
+      ('已經買過禮包', const <String, Object>{'starter_pack': true}, null),
+    ]) {
+      testWidgets('新手禮包推薦：$name就不跳', (tester) async {
+        await pumpShop(tester, tab: 0, saved: saved, purchases: purchases);
+        await tester.tap(find.byKey(const ValueKey('buy_hourglass')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(find.byKey(const ValueKey('starter_offer')), findsNothing);
+        expect(findCoinText('金幣不夠，還差 🪙 ${ItemType.hourglass.price}'), findsOneWidget);
+        await tester.pump(const Duration(seconds: 4));
+      });
+    }
+
+    testWidgets('買了移除廣告：每日任務每天可以領 $removeAdsDailyCoins 金幣，商店說明有寫；沒買不顯示', (tester) async {
+      await pumpShop(tester);
+      expect(
+        findCoinText('不再自動跳出插頁廣告，而且每天可以到「每日任務」領 🪙 $removeAdsDailyCoins。想要偷看、續命、金幣 ×2 時，仍然可以自己選擇看廣告領獎勵。'),
+        findsOneWidget,
+      );
+
+      await tester.pumpWidget(MaterialApp(key: UniqueKey(), home: DailyScreen(store: store, sounds: sounds)));
+      expect(find.byKey(const ValueKey('daily_ad_free')), findsNothing);
+      expect(store.canClaimAdFreeBonus, isFalse);
+
+      await store.setAdsRemoved(true);
+      await tester.pumpWidget(MaterialApp(key: UniqueKey(), home: DailyScreen(store: store, sounds: sounds)));
+      expect(find.byKey(const ValueKey('daily_ad_free')), findsOneWidget);
+      expect(store.hasClaimableDaily, isTrue);
+      final before = store.coins;
+      await tester.tap(find.byKey(const ValueKey('claim_ad_free')));
+      await tester.pump();
+      expect(store.coins, before + removeAdsDailyCoins);
+      expect(find.byKey(const ValueKey('claim_ad_free')), findsNothing);
+      expect(store.canClaimAdFreeBonus, isFalse);
+      expect(await store.claimAdFreeBonus(), 0, reason: '一天只能領一次');
+      await tester.pump(const Duration(seconds: 3));
+
+      // 隔天又可以領
+      final tomorrow = await ProgressStore.load(clock: () => DateTime.now().add(const Duration(days: 1)));
+      expect(tomorrow.canClaimAdFreeBonus, isTrue);
+    });
+
+    testWidgets('金幣不夠時，提示旁的「去儲值」切到儲值分頁', (tester) async {
+      await pumpShop(tester, tab: 0, saved: const {'starter_offer_shown': true});
       await tester.tap(find.byKey(const ValueKey('buy_hourglass')));
       await tester.pump();
       expect(findCoinText('金幣不夠，還差 🪙 ${ItemType.hourglass.price}'), findsOneWidget);

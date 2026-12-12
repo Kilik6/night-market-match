@@ -202,8 +202,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         );
     // 用 Material 當底色（不是 Container），列表項目按下去的水波紋才看得到
     Widget group(List<Widget> children) => Material(
-          color: NightColors.stall,
-          borderRadius: BorderRadius.circular(12),
+          color: NightColors.card,
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16), side: const BorderSide(color: NightColors.cardBorder, width: 2)),
           clipBehavior: Clip.antiAlias,
           child: Column(children: children),
         );

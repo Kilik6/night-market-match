@@ -43,7 +43,8 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
     final reward = a.skinId != null ? l10n.achievementsScreen01(skinById(a.skinId!).name) : '🪙 ${a.coins}';
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: CoinText(l10n.achievementsScreen02(reward)), duration: const Duration(seconds: 2)));
+      ..showSnackBar(
+          SnackBar(content: CoinText(l10n.achievementsScreen02(reward)), duration: const Duration(seconds: 2)));
   }
 
   @override
@@ -52,7 +53,9 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
     final list = AchievementsScreen.ordered(_store);
     return NightScaffold(
       title: l10n.achievementsScreen03(done, achievements.length),
-      actions: [Padding(padding: const EdgeInsets.only(right: 16), child: Center(child: CoinBadge(coins: _store.coins)))],
+      actions: [
+        Padding(padding: const EdgeInsets.only(right: 16), child: Center(child: CoinBadge(coins: _store.coins)))
+      ],
       child: ListView.separated(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         itemCount: list.length,
@@ -65,7 +68,11 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
           final reward = a.skinId != null ? l10n.achievementsScreen01(skinById(a.skinId!).name) : '🪙 ${a.coins}';
           return Container(
             padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: NightColors.stall, borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(
+                color: NightColors.card,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: NightColors.cardBorder, width: 2),
+                boxShadow: const [BoxShadow(color: Color(0x59000000), blurRadius: 6, offset: Offset(0, 3))]),
             child: Row(
               children: [
                 Icon(
@@ -78,7 +85,8 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(a.name, style: const TextStyle(color: NightColors.paper, fontSize: 16, fontWeight: FontWeight.w700)),
+                      Text(a.name,
+                          style: const TextStyle(color: NightColors.paper, fontSize: 16, fontWeight: FontWeight.w700)),
                       const SizedBox(height: 2),
                       Text(a.description, style: const TextStyle(color: NightColors.mist, fontSize: 13)),
                       const SizedBox(height: 2),
@@ -91,7 +99,8 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
                 ),
                 const SizedBox(width: 8),
                 if (claimed)
-                  Text(l10n.achievementsScreen05, style: TextStyle(color: NightColors.jade, fontWeight: FontWeight.w700))
+                  Text(l10n.achievementsScreen05,
+                      style: TextStyle(color: NightColors.jade, fontWeight: FontWeight.w700))
                 else if (achieved)
                   FilledButton(
                     key: ValueKey('claim_${a.id}'),

@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 abstract final class NightColors {
   static const night = Color(0xFF16121F); // 夜空
   static const stall = Color(0xFF241B2E); // 攤位陰影
+  static const card = Color(0xFF4A3F6E); // Q 版列表卡片底色（同首頁小格子）
+  static const cardBorder = Color(0xFF6A5C92); // Q 版列表卡片外框
   static const lantern = Color(0xFFE8432F); // 紅燈籠
   static const glow = Color(0xFFFFB547); // 燈泡光
   static const paper = Color(0xFFFBF1DC); // 卡面、菜單紙

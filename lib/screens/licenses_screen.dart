@@ -60,8 +60,10 @@ class _LicensesScreenState extends State<LicensesScreen> {
                 ),
               ),
               Material(
-                color: NightColors.stall,
-                borderRadius: BorderRadius.circular(12),
+                color: NightColors.card,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: const BorderSide(color: NightColors.cardBorder, width: 2)),
                 clipBehavior: Clip.antiAlias,
                 child: Column(
                   children: [

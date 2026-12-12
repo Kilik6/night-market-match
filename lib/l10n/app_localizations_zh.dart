@@ -1740,9 +1740,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get shop44 => '永久移除廣告';
 
   @override
-  String get shop45 => '不再自動跳出插頁廣告。想要偷看、續命、金幣 ×2 時，仍然可以自己選擇看廣告領獎勵。';
-
-  @override
   String get shop46 => '已購買';
 
   @override
@@ -1904,6 +1901,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get home18 => '排行榜';
 
   @override
+  String get home19 => '開吃';
+
+  @override
   String share07(int month, int day, Object rule) {
     return '夜市翻牌 每日挑戰 $month/$day $rule';
   }
@@ -1920,4 +1920,36 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get widgets04 => '分享圖片';
+
+  @override
+  String get daily35 => '移除廣告福利';
+
+  @override
+  String daily36(Object coins) {
+    return '移除廣告今日獎勵，獲得 🪙 $coins';
+  }
+
+  @override
+  String daily37(Object coins) {
+    return '每天 🪙 $coins・永久有效';
+  }
+
+  @override
+  String shop50(Object coins) {
+    return '不再自動跳出插頁廣告，而且每天可以到「每日任務」領 🪙 $coins。想要偷看、續命、金幣 ×2 時，仍然可以自己選擇看廣告領獎勵。';
+  }
+
+  @override
+  String get shop51 => '金幣不夠嗎？新手禮包每人限購一次，是最划算的方案。';
+
+  @override
+  String get shop52 => '先不用';
+
+  @override
+  String get endless77 => '看廣告再來一輪，開局就是大胃王時間';
+
+  @override
+  String endless78(Object feverMatches, Object feverMultiplier) {
+    return '開局大胃王時間！前 $feverMatches 組分數 ×$feverMultiplier';
+  }
 }

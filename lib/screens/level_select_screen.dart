@@ -39,7 +39,9 @@ class _LevelSelectScreenState extends State<LevelSelectScreen> {
     final store = widget.store;
     return NightScaffold(
       title: l10n.levelSelect01,
-      actions: [Padding(padding: const EdgeInsets.only(right: 16), child: Center(child: CoinBadge(coins: store.coins)))],
+      actions: [
+        Padding(padding: const EdgeInsets.only(right: 16), child: Center(child: CoinBadge(coins: store.coins)))
+      ],
       child: ListView.separated(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         itemCount: levels.length,
@@ -49,11 +51,13 @@ class _LevelSelectScreenState extends State<LevelSelectScreen> {
           final locked = i >= store.unlocked;
           final stars = store.bestStars(i);
           return Material(
-            color: NightColors.stall,
-            borderRadius: BorderRadius.circular(12),
+            color: NightColors.card,
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: const BorderSide(color: NightColors.cardBorder, width: 2)),
             child: InkWell(
               key: ValueKey('level_$i'),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(16),
               onTap: locked ? () => _toast(l10n.levelSelect02(levels[i - 1].name)) : () => _play(i),
               child: Opacity(
                 opacity: locked ? 0.45 : 1,
