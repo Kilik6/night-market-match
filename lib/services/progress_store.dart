@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/widgets.dart' show StringCharacters;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../game/achievements.dart';
@@ -559,6 +560,23 @@ class ProgressStore {
   static const _stallPendingKey = 'stall_pending';
   static const _stallPendingMinutesKey = 'stall_pending_minutes';
   static const _stallCarryKey = 'stall_carry';
+  static const _stallNameKey = 'stall_name';
+
+  /// 攤位名稱最多幾個字（招牌放得下）。
+  static const stallNameMaxLength = 8;
+
+  /// 玩家幫攤位取的名字；沒取過是 null（畫面用預設的「我的攤位」）。
+  String? get stallName => _prefs.getString(_stallNameKey);
+
+  /// 取名：去掉前後空白、最多 [stallNameMaxLength] 個字；空的就回到預設。
+  Future<void> setStallName(String name) async {
+    final trimmed = name.trim().characters.take(stallNameMaxLength).toString();
+    if (trimmed.isEmpty) {
+      await _prefs.remove(_stallNameKey);
+    } else {
+      await _prefs.setString(_stallNameKey, trimmed);
+    }
+  }
 
   /// 攤位開張了沒（第一次進「我的攤位」才開始營業）。
   bool get stallOpened => _prefs.containsKey(_stallLastKey);

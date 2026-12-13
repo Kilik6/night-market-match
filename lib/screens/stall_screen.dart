@@ -79,6 +79,11 @@ class _StallScreenState extends State<StallScreen> {
     _toast(l10n.stall11(got));
   }
 
+  /// 幫攤位取名字（夜市街的木招牌也會換）。
+  Future<void> _rename() async {
+    if (await renameStall(context, _store) && mounted) setState(() {});
+  }
+
   Future<void> _upgrade() async {
     if (!await _store.upgradeStall()) {
       _toast(l10n.stall24);
@@ -194,9 +199,12 @@ class _StallScreenState extends State<StallScreen> {
                     onPressed: () => Navigator.of(context).maybePop(),
                     icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
                   ),
-                  Expanded(
+                  Flexible(
                     child: Text(
-                      l10n.stall01,
+                      _store.stallName ?? l10n.street03,
+                      key: const ValueKey('stall_title'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 22,
@@ -206,6 +214,13 @@ class _StallScreenState extends State<StallScreen> {
                       ),
                     ),
                   ),
+                  IconButton(
+                    key: const ValueKey('stall_rename'),
+                    tooltip: l10n.stall34,
+                    onPressed: _rename,
+                    icon: const Icon(Icons.edit_rounded, color: StreetColors.gold, size: 20),
+                  ),
+                  const Spacer(),
                   CoinBadge(coins: _store.coins),
                 ],
               ),
@@ -543,4 +558,55 @@ class _StallScreenState extends State<StallScreen> {
       ),
     );
   }
+}
+
+/// 跳出取名視窗；有按「好」存下來就回傳 true。我的攤位畫面和夜市街共用。
+Future<bool> renameStall(BuildContext context, ProgressStore store) async {
+  final name = await showDialog<String>(
+    context: context,
+    builder: (context) => _RenameDialog(initial: store.stallName ?? ''),
+  );
+  if (name == null) return false;
+  await store.setStallName(name);
+  return true;
+}
+
+/// 幫攤位取名字的視窗。輸入框的控制器跟著視窗一起釋放（關閉動畫播完才釋放）。
+class _RenameDialog extends StatefulWidget {
+  const _RenameDialog({required this.initial});
+  final String initial;
+
+  @override
+  State<_RenameDialog> createState() => _RenameDialogState();
+}
+
+class _RenameDialogState extends State<_RenameDialog> {
+  late final _controller = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: Text(l10n.stall34),
+        content: TextField(
+          key: const ValueKey('stall_name_field'),
+          controller: _controller,
+          autofocus: true,
+          maxLength: ProgressStore.stallNameMaxLength,
+          decoration: InputDecoration(hintText: l10n.street03, helperText: l10n.stall35, helperMaxLines: 2),
+          onSubmitted: (v) => Navigator.of(context).pop(v),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.stall36)),
+          FilledButton(
+            key: const ValueKey('stall_name_save'),
+            onPressed: () => Navigator.of(context).pop(_controller.text),
+            child: Text(l10n.stall37),
+          ),
+        ],
+      );
 }

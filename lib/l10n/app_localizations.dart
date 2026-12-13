@@ -3391,7 +3391,7 @@ abstract class AppLocalizations {
   /// street_screen.dart：翻牌攤視窗的說明
   ///
   /// In zh, this message translates to:
-  /// **'翻牌配對吃小吃，選一種玩法：'**
+  /// **'翻開兩張一樣的小吃就能吃掉，三種玩法任你挑：'**
   String get street12;
 
   /// street_screen.dart：翻牌攤：夜市大胃王按鈕
@@ -3507,12 +3507,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'進攤位・可領 🪙 {coins}'**
   String street20(int coins);
-
-  /// stall_screen.dart：標題
-  ///
-  /// In zh, this message translates to:
-  /// **'我的小吃攤'**
-  String get stall01;
 
   /// stall_screen.dart：人氣條標題
   ///
@@ -3705,6 +3699,30 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'還沒有收入，客人正在路上'**
   String get stall33;
+
+  /// stall_screen.dart：改名按鈕和視窗標題
+  ///
+  /// In zh, this message translates to:
+  /// **'幫攤位取名字'**
+  String get stall34;
+
+  /// stall_screen.dart：改名輸入框的說明
+  ///
+  /// In zh, this message translates to:
+  /// **'會寫在夜市街的招牌上，留空就用「我的攤位」'**
+  String get stall35;
+
+  /// stall_screen.dart：改名視窗：取消
+  ///
+  /// In zh, this message translates to:
+  /// **'取消'**
+  String get stall36;
+
+  /// stall_screen.dart：改名視窗：確定
+  ///
+  /// In zh, this message translates to:
+  /// **'好'**
+  String get stall37;
 }
 
 class _AppLocalizationsDelegate

@@ -2010,7 +2010,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get street11 => '你';
 
   @override
-  String get street12 => '翻牌配對吃小吃，選一種玩法：';
+  String get street12 => '翻開兩張一樣的小吃就能吃掉，三種玩法任你挑：';
 
   @override
   String get street13 => '大胃王';
@@ -2074,9 +2074,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String street20(int coins) {
     return '進攤位・可領 🪙 $coins';
   }
-
-  @override
-  String get stall01 => '我的小吃攤';
 
   @override
   String get stall02 => '人氣';
@@ -2199,4 +2196,16 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get stall33 => '還沒有收入，客人正在路上';
+
+  @override
+  String get stall34 => '幫攤位取名字';
+
+  @override
+  String get stall35 => '會寫在夜市街的招牌上，留空就用「我的攤位」';
+
+  @override
+  String get stall36 => '取消';
+
+  @override
+  String get stall37 => '好';
 }

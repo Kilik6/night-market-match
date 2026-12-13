@@ -47,6 +47,9 @@ class _StreetScreenState extends State<StreetScreen> {
   static const _stallBottom = 395.0;
   static const _feetY = 532.0;
 
+  /// 我的攤位木招牌（插畫上留空）寫字的範圍，以圖寬 1728 計。
+  static const _signRect = Rect.fromLTRB(243, 185, 328, 206);
+
   double _centerX(StreetStall s) => _stallCenters[s.index] * _scale;
 
   /// 街上散步的路人：在 [from]～[to] 之間來回走（以圖寬 1728 計），[feetY] 越大站得越前面。
@@ -142,8 +145,9 @@ class _StreetScreenState extends State<StreetScreen> {
       ..showSnackBar(SnackBar(content: Text(text), duration: const Duration(seconds: 2)));
   }
 
-  static String name(StreetStall s) => switch (s) {
-        StreetStall.mine => l10n.street03,
+  /// 攤位名稱；我的攤位用玩家取的名字。
+  String name(StreetStall s) => switch (s) {
+        StreetStall.mine => _launcher.store.stallName ?? l10n.street03,
         StreetStall.cards => l10n.street04,
         StreetStall.fish => l10n.street05,
         StreetStall.balloons => l10n.street06,
@@ -288,6 +292,30 @@ class _StreetScreenState extends State<StreetScreen> {
               child: Semantics(button: true, selected: s == _at, label: name(s), child: const SizedBox.expand()),
             ),
           ),
+        // 我的攤位招牌：寫玩家取的名字
+        Positioned(
+          left: _signRect.left * k,
+          top: _signRect.top * k,
+          width: _signRect.width * k,
+          height: _signRect.height * k,
+          child: IgnorePointer(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                name(StreetStall.mine),
+                key: const ValueKey('street_stall_sign'),
+                maxLines: 1,
+                style: TextStyle(
+                  color: const Color(0xFFFCEDCC),
+                  fontSize: 40,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 2,
+                  shadows: outline(const Color(0xFF45210D), width: 2.4),
+                ),
+              ),
+            ),
+          ),
+        ),
         // 目前所在攤位頭上的金色箭頭
         AnimatedPositioned(
           duration: _walkTime,
@@ -438,21 +466,56 @@ class _StreetScreenState extends State<StreetScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                name(_at),
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 19,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 2,
-                  shadows: outline(Wood.outline),
-                ),
-              ),
+              _panelTitle(),
               const SizedBox(height: 2),
               ..._panelBody(),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  /// 下方視窗的攤位名稱：置中；我的攤位旁邊有鉛筆可以改名（左邊留同寬的空位，名字才會在正中間）。
+  Widget _panelTitle() {
+    final mine = _at == StreetStall.mine;
+    const side = 34.0;
+    return SizedBox(
+      height: side,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (mine) const SizedBox(width: side),
+          Flexible(
+            child: Text(
+              name(_at),
+              key: const ValueKey('street_panel_title'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 19,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 2,
+                shadows: outline(Wood.outline),
+              ),
+            ),
+          ),
+          if (mine)
+            SizedBox.square(
+              dimension: side,
+              child: IconButton(
+                key: const ValueKey('street_rename'),
+                tooltip: l10n.stall34,
+                padding: EdgeInsets.zero,
+                onPressed: () async {
+                  if (await renameStall(context, _launcher.store) && mounted) setState(() {});
+                },
+                icon: const Icon(Icons.edit_rounded, color: StreetColors.gold, size: 20),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -486,7 +549,7 @@ class _StreetScreenState extends State<StreetScreen> {
       case StreetStall.cards:
         final daily = store.dailyChallengePlayed;
         return [
-          Text(l10n.street12, style: desc.copyWith(color: Colors.white, shadows: outline(Wood.outline, width: 1))),
+          note(l10n.street12),
           const SizedBox(height: 8),
           IntrinsicHeight(
             child: Row(

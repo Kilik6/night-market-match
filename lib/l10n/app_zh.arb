@@ -2728,7 +2728,7 @@
   "@street11": {
     "description": "street_screen.dart：玩家小人頭上的牌子"
   },
-  "street12": "翻牌配對吃小吃，選一種玩法：",
+  "street12": "翻開兩張一樣的小吃就能吃掉，三種玩法任你挑：",
   "@street12": {
     "description": "street_screen.dart：翻牌攤視窗的說明"
   },
@@ -2822,10 +2822,6 @@
         "type": "int"
       }
     }
-  },
-  "stall01": "我的小吃攤",
-  "@stall01": {
-    "description": "stall_screen.dart：標題"
   },
   "stall02": "人氣",
   "@stall02": {
@@ -3033,5 +3029,21 @@
   "stall33": "還沒有收入，客人正在路上",
   "@stall33": {
     "description": "stall_screen.dart：沒有收入時的說明"
+  },
+  "stall34": "幫攤位取名字",
+  "@stall34": {
+    "description": "stall_screen.dart：改名按鈕和視窗標題"
+  },
+  "stall35": "會寫在夜市街的招牌上，留空就用「我的攤位」",
+  "@stall35": {
+    "description": "stall_screen.dart：改名輸入框的說明"
+  },
+  "stall36": "取消",
+  "@stall36": {
+    "description": "stall_screen.dart：改名視窗：取消"
+  },
+  "stall37": "好",
+  "@stall37": {
+    "description": "stall_screen.dart：改名視窗：確定"
   }
 }

@@ -4292,6 +4292,51 @@ void main() {
       expect(offset('fish').abs(), lessThan(1), reason: '拉回置中');
     });
 
+    testWidgets('我的攤位可以自己取名字：標題和夜市街的招牌都換；清空回到「我的攤位」', (tester) async {
+      await pumpHome(tester);
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      String sign() => tester.widget<Text>(find.byKey(const ValueKey('street_stall_sign'))).data!;
+      expect(sign(), '我的攤位');
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_mine')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('open_stall')));
+      expect(find.text('我的攤位'), findsOneWidget, reason: '還沒取名用預設');
+
+      await tapAndSettle(tester, find.byKey(const ValueKey('stall_rename')));
+      await tester.enterText(find.byKey(const ValueKey('stall_name_field')), '  阿嬤的雞排  ');
+      await tapAndSettle(tester, find.byKey(const ValueKey('stall_name_save')));
+      expect(store.stallName, '阿嬤的雞排', reason: '去掉前後空白');
+      expect(find.byKey(const ValueKey('stall_title')), findsOneWidget);
+      expect(tester.widget<Text>(find.byKey(const ValueKey('stall_title'))).data, '阿嬤的雞排');
+
+      await tapAndSettle(tester, find.byKey(const ValueKey('back')));
+      expect(sign(), '阿嬤的雞排', reason: '夜市街的招牌也換了');
+      expect(find.text('阿嬤的雞排'), findsNWidgets(2), reason: '招牌和下方視窗的標題');
+
+      await store.setStallName('   ');
+      expect(store.stallName, isNull, reason: '空的回到預設');
+      await store.setStallName('一二三四五六七八九十');
+      expect(store.stallName, '一二三四五六七八', reason: '最多 8 個字');
+    });
+
+    testWidgets('夜市街下方視窗：攤位名稱置中，我的攤位可以直接點鉛筆改名', (tester) async {
+      await pumpHome(tester);
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      final title = find.byKey(const ValueKey('street_panel_title'));
+      final panel = find.byKey(const ValueKey('street_panel_cards'));
+      expect((tester.getCenter(title).dx - tester.getCenter(panel).dx).abs(), lessThan(1), reason: '翻牌攤標題置中');
+      expect(find.byKey(const ValueKey('street_rename')), findsNothing, reason: '別人的攤位不能改名');
+
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_mine')));
+      final minePanel = find.byKey(const ValueKey('street_panel_mine'));
+      expect((tester.getCenter(title).dx - tester.getCenter(minePanel).dx).abs(), lessThan(1), reason: '有鉛筆時名字還是在正中間');
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_rename')));
+      await tester.enterText(find.byKey(const ValueKey('stall_name_field')), '阿嬤的雞排');
+      await tapAndSettle(tester, find.byKey(const ValueKey('stall_name_save')));
+      expect(store.stallName, '阿嬤的雞排');
+      expect(tester.widget<Text>(title).data, '阿嬤的雞排');
+      expect(tester.widget<Text>(find.byKey(const ValueKey('street_stall_sign'))).data, '阿嬤的雞排', reason: '招牌也跟著換');
+    });
+
     testWidgets('設定裡也可以打開玩法說明', (tester) async {
       await pumpHome(tester);
       await tapAndSettle(tester, find.byKey(const ValueKey('settings')));
