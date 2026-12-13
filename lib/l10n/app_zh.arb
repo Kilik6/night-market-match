@@ -2659,5 +2659,379 @@
       "feverMatches": {},
       "feverMultiplier": {}
     }
+  },
+  "home21": "開始遊戲",
+  "@home21": {
+    "description": "home_screen.dart：下半部的大招牌標題，進夜市街"
+  },
+  "home22": "逛夜市・玩翻牌・顧攤位",
+  "@home22": {
+    "description": "home_screen.dart：開始遊戲招牌的副標"
+  },
+  "home23": "出發",
+  "@home23": {
+    "description": "home_screen.dart：開始遊戲招牌右邊的按鈕"
+  },
+  "settings28": "玩法說明",
+  "@settings28": {
+    "description": "settings_screen.dart：打開玩法說明"
+  },
+  "settings29": "翻牌、道具和各種玩法怎麼玩",
+  "@settings29": {
+    "description": "settings_screen.dart：玩法說明的副標"
+  },
+  "settings30": "遊戲",
+  "@settings30": {
+    "description": "settings_screen.dart：玩法說明的區塊標題"
+  },
+  "street01": "夜市街",
+  "@street01": {
+    "description": "street_screen.dart：標題"
+  },
+  "street02": "夜市入口",
+  "@street02": {
+    "description": "street_screen.dart：街口牌樓"
+  },
+  "street03": "我的攤位",
+  "@street03": {
+    "description": "street_screen.dart：攤位名稱"
+  },
+  "street04": "記憶翻牌攤",
+  "@street04": {
+    "description": "street_screen.dart：攤位名稱"
+  },
+  "street05": "撈金魚",
+  "@street05": {
+    "description": "street_screen.dart：攤位名稱"
+  },
+  "street06": "射氣球",
+  "@street06": {
+    "description": "street_screen.dart：攤位名稱"
+  },
+  "street07": "套圈圈",
+  "@street07": {
+    "description": "street_screen.dart：攤位名稱"
+  },
+  "street08": "彈珠台",
+  "@street08": {
+    "description": "street_screen.dart：攤位名稱"
+  },
+  "street09": "即將開張",
+  "@street09": {
+    "description": "street_screen.dart：還沒開放的攤位鐵門上的牌子"
+  },
+  "street10": "老闆還在準備金魚和紙網，下一個開張的就是這攤！",
+  "@street10": {
+    "description": "street_screen.dart：撈金魚攤的說明"
+  },
+  "street11": "你",
+  "@street11": {
+    "description": "street_screen.dart：玩家小人頭上的牌子"
+  },
+  "street12": "翻牌配對吃小吃，選一種玩法：",
+  "@street12": {
+    "description": "street_screen.dart：翻牌攤視窗的說明"
+  },
+  "street13": "大胃王",
+  "@street13": {
+    "description": "street_screen.dart：翻牌攤：夜市大胃王按鈕"
+  },
+  "street14": "每日挑戰",
+  "@street14": {
+    "description": "street_screen.dart：翻牌攤：每日挑戰按鈕"
+  },
+  "street15": "走透透",
+  "@street15": {
+    "description": "street_screen.dart：翻牌攤：夜市走透透按鈕"
+  },
+  "street17": "還沒挑戰過",
+  "@street17": {
+    "description": "street_screen.dart：翻牌攤：大胃王還沒有最高分"
+  },
+  "street19": "客人會自己上門，記得回來領收入、升級攤車。",
+  "@street19": {
+    "description": "street_screen.dart：我的攤位視窗的說明"
+  },
+  "street21": "往左走",
+  "@street21": {
+    "description": "street_screen.dart：左箭頭的螢幕報讀"
+  },
+  "street22": "往右走",
+  "@street22": {
+    "description": "street_screen.dart：右箭頭的螢幕報讀"
+  },
+  "street23": "這攤還沒開張，之後會陸續開放更多夜市小遊戲。",
+  "@street23": {
+    "description": "street_screen.dart：還沒開放的攤位說明"
+  },
+  "street24": "攤位",
+  "@street24": {
+    "description": "street_screen.dart：小地圖：我的攤位"
+  },
+  "street25": "翻牌",
+  "@street25": {
+    "description": "street_screen.dart：小地圖：翻牌攤"
+  },
+  "street26": "金魚",
+  "@street26": {
+    "description": "street_screen.dart：小地圖：撈金魚"
+  },
+  "street27": "氣球",
+  "@street27": {
+    "description": "street_screen.dart：小地圖：射氣球"
+  },
+  "street28": "套圈",
+  "@street28": {
+    "description": "street_screen.dart：小地圖：套圈圈"
+  },
+  "street29": "彈珠",
+  "@street29": {
+    "description": "street_screen.dart：小地圖：彈珠台"
+  },
+  "street30": "擺一攤自己的小吃攤！客人上門就有金幣，翻牌可以補食材。",
+  "@street30": {
+    "description": "street_screen.dart：我的攤位還沒開張時的說明"
+  },
+  "street31": "進攤位",
+  "@street31": {
+    "description": "street_screen.dart：我的攤位按鈕（還沒有收入時）"
+  },
+  "street16": "最高 {score}",
+  "@street16": {
+    "description": "street_screen.dart：翻牌攤：大胃王最高分",
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "street18": "第 {level} 攤",
+  "@street18": {
+    "description": "street_screen.dart：翻牌攤：走透透目前到第幾攤",
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "street20": "進攤位・可領 🪙 {coins}",
+  "@street20": {
+    "description": "street_screen.dart：我的攤位按鈕（有收入可以領）",
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "stall01": "我的小吃攤",
+  "@stall01": {
+    "description": "stall_screen.dart：標題"
+  },
+  "stall02": "人氣",
+  "@stall02": {
+    "description": "stall_screen.dart：人氣條標題"
+  },
+  "stall03": "熱鬧滾滾",
+  "@stall03": {
+    "description": "stall_screen.dart：人氣高"
+  },
+  "stall04": "普普通通",
+  "@stall04": {
+    "description": "stall_screen.dart：人氣中"
+  },
+  "stall05": "冷冷清清",
+  "@stall05": {
+    "description": "stall_screen.dart：人氣低"
+  },
+  "stall06": "攤位收入",
+  "@stall06": {
+    "description": "stall_screen.dart：收入卡標題"
+  },
+  "stall07": "已營業 {hours} 小時 {minutes} 分・最多累積 {max} 小時",
+  "@stall07": {
+    "description": "stall_screen.dart：累積時間",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "stall08": "每小時約 🪙 {coins}",
+  "@stall08": {
+    "description": "stall_screen.dart：每小時收入",
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "stall09": "看廣告領 2 倍",
+  "@stall09": {
+    "description": "stall_screen.dart：看廣告領雙倍按鈕"
+  },
+  "stall10": "領取",
+  "@stall10": {
+    "description": "stall_screen.dart：領收入按鈕"
+  },
+  "stall11": "領到 🪙 {coins}！",
+  "@stall11": {
+    "description": "stall_screen.dart：領收入後的提示",
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "stall12": "廣告還沒準備好，等一下再試試",
+  "@stall12": {
+    "description": "stall_screen.dart：廣告播不了"
+  },
+  "stall13": "攤車 Lv.{level}",
+  "@stall13": {
+    "description": "stall_screen.dart：攤車等級",
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "stall14": "每份 🪙 {price}・食材最多 {stock} 份",
+  "@stall14": {
+    "description": "stall_screen.dart：攤車效果",
+    "placeholders": {
+      "price": {
+        "type": "int"
+      },
+      "stock": {
+        "type": "int"
+      }
+    }
+  },
+  "stall15": "🪙 {cost} 升級",
+  "@stall15": {
+    "description": "stall_screen.dart：升級按鈕",
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "stall16": "已滿級",
+  "@stall16": {
+    "description": "stall_screen.dart：升級按鈕：滿級"
+  },
+  "stall17": "招牌菜 {count}/{max}",
+  "@stall17": {
+    "description": "stall_screen.dart：招牌菜數量",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "stall18": "招牌菜越多，客人越多",
+  "@stall18": {
+    "description": "stall_screen.dart：招牌菜說明"
+  },
+  "stall19": "🪙 {cost} 上架",
+  "@stall19": {
+    "description": "stall_screen.dart：上架按鈕",
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "stall20": "已滿",
+  "@stall20": {
+    "description": "stall_screen.dart：上架按鈕：滿了"
+  },
+  "stall21": "食材 {stock}/{max}",
+  "@stall21": {
+    "description": "stall_screen.dart：食材剩多少",
+    "placeholders": {
+      "stock": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "stall22": "玩一局翻牌補 {count} 份",
+  "@stall22": {
+    "description": "stall_screen.dart：補貨說明",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stall23": "去翻牌補貨",
+  "@stall23": {
+    "description": "stall_screen.dart：補貨按鈕"
+  },
+  "stall24": "金幣不夠，去翻牌賺金幣吧！",
+  "@stall24": {
+    "description": "stall_screen.dart：金幣不夠"
+  },
+  "stall25": "選一道招牌菜上架",
+  "@stall25": {
+    "description": "stall_screen.dart：上架視窗標題"
+  },
+  "stall26": "沒有可以上架的小吃了，去翻牌吃到新的小吃吧！",
+  "@stall26": {
+    "description": "stall_screen.dart：沒有候選小吃"
+  },
+  "stall27": "{name}上架了！",
+  "@stall27": {
+    "description": "stall_screen.dart：上架成功",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "stall28": "升到 Lv.{level}！每份賣 🪙 {price}",
+  "@stall28": {
+    "description": "stall_screen.dart：升級成功",
+    "placeholders": {
+      "level": {
+        "type": "int"
+      },
+      "price": {
+        "type": "int"
+      }
+    }
+  },
+  "stall29": "一份{name}！",
+  "@stall29": {
+    "description": "stall_screen.dart：客人的對話泡泡",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "stall30": "沒東西吃…",
+  "@stall30": {
+    "description": "stall_screen.dart：售完時路人的對話泡泡"
+  },
+  "stall31": "好冷清喔…",
+  "@stall31": {
+    "description": "stall_screen.dart：冷清時路人的對話泡泡"
+  },
+  "stall32": "今日售完",
+  "@stall32": {
+    "description": "stall_screen.dart：食材賣完的牌子"
+  },
+  "stall33": "還沒有收入，客人正在路上",
+  "@stall33": {
+    "description": "stall_screen.dart：沒有收入時的說明"
   }
 }

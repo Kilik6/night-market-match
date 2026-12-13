@@ -1957,4 +1957,246 @@ class AppLocalizationsZh extends AppLocalizations {
   String endless78(Object feverMatches, Object feverMultiplier) {
     return '開局大胃王時間！前 $feverMatches 組分數 ×$feverMultiplier';
   }
+
+  @override
+  String get home21 => '開始遊戲';
+
+  @override
+  String get home22 => '逛夜市・玩翻牌・顧攤位';
+
+  @override
+  String get home23 => '出發';
+
+  @override
+  String get settings28 => '玩法說明';
+
+  @override
+  String get settings29 => '翻牌、道具和各種玩法怎麼玩';
+
+  @override
+  String get settings30 => '遊戲';
+
+  @override
+  String get street01 => '夜市街';
+
+  @override
+  String get street02 => '夜市入口';
+
+  @override
+  String get street03 => '我的攤位';
+
+  @override
+  String get street04 => '記憶翻牌攤';
+
+  @override
+  String get street05 => '撈金魚';
+
+  @override
+  String get street06 => '射氣球';
+
+  @override
+  String get street07 => '套圈圈';
+
+  @override
+  String get street08 => '彈珠台';
+
+  @override
+  String get street09 => '即將開張';
+
+  @override
+  String get street10 => '老闆還在準備金魚和紙網，下一個開張的就是這攤！';
+
+  @override
+  String get street11 => '你';
+
+  @override
+  String get street12 => '翻牌配對吃小吃，選一種玩法：';
+
+  @override
+  String get street13 => '大胃王';
+
+  @override
+  String get street14 => '每日挑戰';
+
+  @override
+  String get street15 => '走透透';
+
+  @override
+  String get street17 => '還沒挑戰過';
+
+  @override
+  String get street19 => '客人會自己上門，記得回來領收入、升級攤車。';
+
+  @override
+  String get street21 => '往左走';
+
+  @override
+  String get street22 => '往右走';
+
+  @override
+  String get street23 => '這攤還沒開張，之後會陸續開放更多夜市小遊戲。';
+
+  @override
+  String get street24 => '攤位';
+
+  @override
+  String get street25 => '翻牌';
+
+  @override
+  String get street26 => '金魚';
+
+  @override
+  String get street27 => '氣球';
+
+  @override
+  String get street28 => '套圈';
+
+  @override
+  String get street29 => '彈珠';
+
+  @override
+  String get street30 => '擺一攤自己的小吃攤！客人上門就有金幣，翻牌可以補食材。';
+
+  @override
+  String get street31 => '進攤位';
+
+  @override
+  String street16(int score) {
+    return '最高 $score';
+  }
+
+  @override
+  String street18(int level) {
+    return '第 $level 攤';
+  }
+
+  @override
+  String street20(int coins) {
+    return '進攤位・可領 🪙 $coins';
+  }
+
+  @override
+  String get stall01 => '我的小吃攤';
+
+  @override
+  String get stall02 => '人氣';
+
+  @override
+  String get stall03 => '熱鬧滾滾';
+
+  @override
+  String get stall04 => '普普通通';
+
+  @override
+  String get stall05 => '冷冷清清';
+
+  @override
+  String get stall06 => '攤位收入';
+
+  @override
+  String stall07(int hours, int minutes, int max) {
+    return '已營業 $hours 小時 $minutes 分・最多累積 $max 小時';
+  }
+
+  @override
+  String stall08(int coins) {
+    return '每小時約 🪙 $coins';
+  }
+
+  @override
+  String get stall09 => '看廣告領 2 倍';
+
+  @override
+  String get stall10 => '領取';
+
+  @override
+  String stall11(int coins) {
+    return '領到 🪙 $coins！';
+  }
+
+  @override
+  String get stall12 => '廣告還沒準備好，等一下再試試';
+
+  @override
+  String stall13(int level) {
+    return '攤車 Lv.$level';
+  }
+
+  @override
+  String stall14(int price, int stock) {
+    return '每份 🪙 $price・食材最多 $stock 份';
+  }
+
+  @override
+  String stall15(int cost) {
+    return '🪙 $cost 升級';
+  }
+
+  @override
+  String get stall16 => '已滿級';
+
+  @override
+  String stall17(int count, int max) {
+    return '招牌菜 $count/$max';
+  }
+
+  @override
+  String get stall18 => '招牌菜越多，客人越多';
+
+  @override
+  String stall19(int cost) {
+    return '🪙 $cost 上架';
+  }
+
+  @override
+  String get stall20 => '已滿';
+
+  @override
+  String stall21(int stock, int max) {
+    return '食材 $stock/$max';
+  }
+
+  @override
+  String stall22(int count) {
+    return '玩一局翻牌補 $count 份';
+  }
+
+  @override
+  String get stall23 => '去翻牌補貨';
+
+  @override
+  String get stall24 => '金幣不夠，去翻牌賺金幣吧！';
+
+  @override
+  String get stall25 => '選一道招牌菜上架';
+
+  @override
+  String get stall26 => '沒有可以上架的小吃了，去翻牌吃到新的小吃吧！';
+
+  @override
+  String stall27(Object name) {
+    return '$name上架了！';
+  }
+
+  @override
+  String stall28(int level, int price) {
+    return '升到 Lv.$level！每份賣 🪙 $price';
+  }
+
+  @override
+  String stall29(Object name) {
+    return '一份$name！';
+  }
+
+  @override
+  String get stall30 => '沒東西吃…';
+
+  @override
+  String get stall31 => '好冷清喔…';
+
+  @override
+  String get stall32 => '今日售完';
+
+  @override
+  String get stall33 => '還沒有收入，客人正在路上';
 }

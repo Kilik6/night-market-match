@@ -23,12 +23,14 @@ abstract final class HomeArt {
   static const dart = 'assets/home/dart.png';
   static const map = 'assets/home/map.png';
   static const stall = 'assets/home/stall.png';
+  static const shopBag = 'assets/home/shop_bag.png';
+  static const goButton = 'assets/home/go_button.png';
   static const mission = 'assets/home/mission.png';
   static const trophy = 'assets/home/trophy.png';
   static const book = 'assets/home/book.png';
   static const bulb = 'assets/home/bulb.png';
   static const gear = 'assets/home/gear.png';
-  static const all = [bowl, dart, map, stall, mission, trophy, book, bulb, gear];
+  static const all = [bowl, dart, map, stall, shopBag, goButton, mission, trophy, book, bulb, gear];
 }
 
 /// 用一圈陰影描邊的字（只有一個 Text，找文字的測試找得到）。
@@ -519,6 +521,13 @@ class EndlessSign extends StatelessWidget {
     required this.go,
     required this.onTap,
     this.height = 96,
+    this.buttonKey = 'endless',
+    this.image = HomeArt.bowl,
+    this.goBadge = '🔥',
+    this.dot = false,
+    this.goMaxHeight = 62,
+    this.goImage,
+    this.titleGap = 3,
   });
 
   final String title;
@@ -527,11 +536,35 @@ class EndlessSign extends StatelessWidget {
   final VoidCallback onTap;
   final double height;
 
+  /// 測試和螢幕報讀用的 key（首頁「開始遊戲」也用這塊招牌）。
+  final String buttonKey;
+
+  /// 左邊的插圖。
+  final String image;
+
+  /// 右邊按鈕右上角的小圖。
+  final String goBadge;
+
+  /// 右上角紅點（有東西可以領、今天還沒玩）。
+  final bool dot;
+
+  /// 右邊按鈕最高多高。
+  final double goMaxHeight;
+
+  /// 右邊按鈕改用整張圖（字畫在圖上，[go] 給螢幕報讀）。
+  final String? goImage;
+
+  /// 標題和下面小牌子之間的距離。
+  final double titleGap;
+
   @override
   Widget build(BuildContext context) {
     const awningH = 20.0;
+    // 招牌比較高時（首頁的開始遊戲），左圖和右邊按鈕不跟著無限放大，中間的字才有空間
+    final art = min(height * 0.92, 96.0);
+    final goH = min(height * 0.68, goMaxHeight);
     return PressScale(
-      key: const ValueKey('endless'),
+      key: ValueKey(buttonKey),
       onTap: onTap,
       child: SizedBox(
         height: height,
@@ -550,11 +583,10 @@ class EndlessSign extends StatelessWidget {
                     children: [
                       // 碗可以稍微超出木板上下緣，看起來比較大
                       SizedBox(
-                        width: height * 0.92,
+                        width: art,
                         child: OverflowBox(
-                          maxHeight: height * 0.92,
-                          child: Image.asset(HomeArt.bowl,
-                              width: height * 0.92, height: height * 0.92, excludeFromSemantics: true),
+                          maxHeight: art,
+                          child: Image.asset(image, width: art, height: art, excludeFromSemantics: true),
                         ),
                       ),
                       Expanded(
@@ -564,7 +596,12 @@ class EndlessSign extends StatelessWidget {
                         ),
                       ),
                       // 按鈕跟著招牌高度縮放
-                      SizedBox(height: height * 0.68, child: FittedBox(fit: BoxFit.contain, child: _goButton())),
+                      SizedBox(
+                        height: goH,
+                        child: goImage != null
+                            ? Image.asset(goImage!, height: goH, semanticLabel: go)
+                            : FittedBox(fit: BoxFit.contain, child: _goButton()),
+                      ),
                     ],
                   ),
                 ),
@@ -582,6 +619,21 @@ class EndlessSign extends StatelessWidget {
                 top: 0, left: -6, width: 58, height: awningH, child: CustomPaint(painter: _AwningPainter())),
             const Positioned(
                 top: 0, right: -6, width: 58, height: awningH, child: CustomPaint(painter: _AwningPainter())),
+            if (dot)
+              Positioned(
+                top: awningH * 0.55 - 4,
+                right: -2,
+                child: Container(
+                  key: ValueKey('${buttonKey}_dot'),
+                  width: 16,
+                  height: 16,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE5473B),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 2.5),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
@@ -615,7 +667,7 @@ class EndlessSign extends StatelessWidget {
         children: [
           // 跟每日挑戰／走透透一樣：純白字加深色描邊，不加框
           Text(title, maxLines: 1, textAlign: TextAlign.center, style: titleStyle(spacing)),
-          const SizedBox(height: 3),
+          SizedBox(height: titleGap),
           ConstrainedBox(
             constraints: BoxConstraints(minWidth: plaqueWidth),
             child: Container(
@@ -668,7 +720,7 @@ class EndlessSign extends StatelessWidget {
             ),
           ),
         ),
-        const Positioned(top: -10, right: -6, child: Text('🔥', style: TextStyle(fontSize: 16))),
+        Positioned(top: -10, right: -6, child: Text(goBadge, style: const TextStyle(fontSize: 16))),
       ],
     );
   }

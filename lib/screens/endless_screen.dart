@@ -435,6 +435,10 @@ class EndlessScreenState extends State<EndlessScreen> {
   Future<void> _settleDaily() async {
     _game.isEnded = true; // 金幣要結束後才算得出來
     await _store.recordDailyChallenge(_game.score);
+    if (!_roundCounted) {
+      _roundCounted = true;
+      await _store.restockStall();
+    }
     if (widget.leaderboards.available) await widget.leaderboards.submit(_board, _game.score);
     await _store.addCoins(_game.coinsEarned);
   }
@@ -745,6 +749,8 @@ class EndlessScreenState extends State<EndlessScreen> {
       _roundCounted = true;
       if (widget.dailyChallenge) {
         await _store.bumpToday('challenge_rounds');
+        // 我的攤位補貨（大胃王在 recordEndlessRound 裡補）
+        await _store.restockStall();
       } else {
         await _store.recordEndlessRound();
       }
