@@ -18,6 +18,7 @@ import '../theme.dart';
 import '../widgets/card_widget.dart';
 import '../widgets/coin.dart';
 import '../widgets/game_widgets.dart';
+import '../services/economy.dart';
 import '../widgets/match_effects.dart';
 import '../widgets/night_scaffold.dart';
 import '../l10n/l10n.dart';
@@ -505,7 +506,7 @@ class _GameScreenState extends State<GameScreen> {
       if (watchedAd) coins *= 2;
     }
 
-    await _store.addCoins(coins);
+    await _store.addCoins(coins, source: CoinSource.tour, ad: watchedAd);
     if (!mounted) return;
     _sounds.play(Sfx.coin);
     if (watchedAd) _toast(l10n.game36(coins));

@@ -5,6 +5,9 @@
         android:label="夜市翻牌"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        <!-- Firebase Analytics：預設不送，正式版由程式打開；不收集廣告 ID -->
+        <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
+        <meta-data android:name="google_analytics_adid_collection_enabled" android:value="false" />
         <!-- AdMob App ID（夜市翻牌 Android）。廣告單元 ID 在 lib/services/ad_service.dart，debug 版用測試廣告 -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"

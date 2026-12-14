@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'economy.dart';
 import 'progress_store.dart';
 import '../l10n/l10n.dart';
 
@@ -134,7 +135,7 @@ Future<void> deliverPurchase(ProgressStore store, String productId) async {
       await store.activateMonthCard();
     default:
       final pack = coinPacks.where((p) => p.id == productId).firstOrNull;
-      if (pack != null) await store.addCoins(pack.coins);
+      if (pack != null) await store.addCoins(pack.coins, source: CoinSource.coinPack);
   }
 }
 
@@ -197,7 +198,8 @@ class ClosedPurchaseService implements PurchaseService {
 }
 
 /// 付款成功、而且購買服務沒有自己發放時，由這裡發放。
-Future<void> _deliverIfNeeded(PurchaseService purchases, ProgressStore store, String productId, PurchaseResult result) async {
+Future<void> _deliverIfNeeded(
+    PurchaseService purchases, ProgressStore store, String productId, PurchaseResult result) async {
   if (result == PurchaseResult.success && !purchases.deliversContent) await deliverPurchase(store, productId);
 }
 

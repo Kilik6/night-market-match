@@ -10,6 +10,7 @@ import 'screens/home_screen.dart';
 import 'screens/splash_screen.dart';
 import 'services/ad_service.dart';
 import 'services/diagnostics.dart';
+import 'services/economy.dart';
 import 'services/leaderboard_service.dart';
 import 'services/progress_store.dart';
 import 'services/purchase_service.dart';
@@ -30,6 +31,15 @@ Future<void> main() async {
   // 遊戲只有直式版面，手機橫放也不轉（iOS 另外在 Info.plist 只開直式）
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   final store = await ProgressStore.load();
+  // 經濟統計（Firebase Analytics）：只有正式版送；debug 版要測時加 --dart-define=ANALYTICS=true
+  if (kReleaseMode || const bool.fromEnvironment('ANALYTICS')) {
+    try {
+      await Economy.init();
+      store.logEconomySnapshot();
+    } catch (_) {
+      // 統計開不起來不影響遊戲
+    }
+  }
   // 強制更新檢查：和開場動畫同時跑，進首頁後版本太舊就跳出「請更新」
   final updates = UpdateService();
   final updateCheck = updates.needsUpdate();
