@@ -9,10 +9,11 @@ import '../services/sound_service.dart';
 import '../theme.dart';
 import '../widgets/night_scaffold.dart';
 import '../widgets/restore_dialog.dart';
+import 'how_to_play_screen.dart';
 import 'licenses_screen.dart';
 import '../l10n/l10n.dart';
 
-/// 設定：背景音樂、音效（開關和音量）、震動、每日提醒、恢復購買、廣告隱私權（需要的地區）、重置進度、版本、開源授權。
+/// 設定：背景音樂、音效（開關和音量）、震動、每日提醒、恢復購買、廣告隱私權（需要的地區）、玩法說明、重置進度、版本、開源授權。
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
     super.key,
@@ -300,6 +301,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ]),
           ],
+          section(l10n.settings30),
+          group([
+            ListTile(
+              key: const ValueKey('settings_howto'),
+              leading: const Icon(Icons.lightbulb_outline_rounded, color: NightColors.glow),
+              title: Text(l10n.settings28, style: labelStyle),
+              subtitle: Text(l10n.settings29, style: const TextStyle(color: NightColors.mist, fontSize: 13)),
+              trailing: const Icon(Icons.chevron_right_rounded, color: NightColors.mist),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const HowToPlayScreen())),
+            ),
+          ]),
           section(l10n.settings23),
           group([
             ListTile(

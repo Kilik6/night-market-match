@@ -19,16 +19,15 @@ import '../widgets/night_scaffold.dart';
 import '../widgets/q_home_art.dart';
 import 'achievements_screen.dart';
 import 'daily_screen.dart';
-import 'endless_screen.dart';
 import 'food_guide_screen.dart';
-import 'game_screen.dart';
+import 'game_launcher.dart';
 import 'how_to_play_screen.dart';
-import 'level_select_screen.dart';
 import 'settings_screen.dart';
 import 'shop_screen.dart';
+import 'street_screen.dart';
 import '../l10n/l10n.dart';
 
-/// 首頁：夜市大胃王（大按鈕）、每日挑戰和夜市走透透（並排半寬，走透透先進選擇夜市再開始闖關）、卡背商店、每日任務、成就、圖鑑、玩法說明、設定。
+/// 首頁：「開始遊戲」大招牌（進夜市街，三種翻牌玩法在記憶翻牌攤裡選），下面卡背商店、每日任務、成就、圖鑑、玩法說明、設定。
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
@@ -83,9 +82,6 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  /// 最新解鎖的那一攤。
-  int get _latestLevel => _store.unlocked.clamp(1, levels.length) - 1;
-
   /// 打開下一頁，回來時重新整理（金幣、星數、卡背可能變了）。
   Future<void> _open(Widget page) async {
     widget.sounds.play(Sfx.flip);
@@ -93,33 +89,30 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) setState(() {});
   }
 
-  GameScreen _game(int level) => GameScreen(
-        levelIndex: level,
-        store: _store,
-        ads: widget.ads,
-        sounds: widget.sounds,
-        random: widget.random,
-        previewSeconds: widget.previewSeconds,
-        purchases: _purchases,
-        reviews: widget.reviews,
-      );
+  late final _launcher = GameLauncher(
+    store: _store,
+    ads: widget.ads,
+    sounds: widget.sounds,
+    purchases: _purchases,
+    leaderboards: widget.leaderboards,
+    random: widget.random,
+    previewSeconds: widget.previewSeconds,
+    reviews: widget.reviews,
+  );
 
-  Future<void> _openEndless({bool daily = false}) => _open(EndlessScreen(
+  void _openShopTopUp() => _open(ShopScreen(
         store: _store,
-        ads: widget.ads,
         sounds: widget.sounds,
-        // 每日挑戰用當天的種子，不吃外面給的亂數
-        random: daily ? null : widget.random,
-        previewSeconds: widget.previewSeconds,
         purchases: _purchases,
-        dailyChallenge: daily,
-        leaderboards: widget.leaderboards,
-        reviews: widget.reviews,
+        initialTab: ShopScreen.topUpTab,
+        ads: widget.ads,
       ));
+
+  /// 開始遊戲：進夜市街，站在記憶翻牌攤前面。
+  void _openStreet() => _open(StreetScreen(launcher: _launcher, onTopUp: _openShopTopUp));
 
   @override
   Widget build(BuildContext context) {
-    final latest = levels[_latestLevel];
     // 矮的螢幕上燈籠縮小，把高度留給中間的招牌
     final scale = Lanterns.scaleFor(context);
     return NightScaffold(
@@ -151,13 +144,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           CoinBadge(
                             coins: _store.coins,
                             topUpLabel: _purchases.open ? l10n.home01 : l10n.home02,
-                            onTopUp: () => _open(ShopScreen(
-                              store: _store,
-                              sounds: widget.sounds,
-                              purchases: _purchases,
-                              initialTab: ShopScreen.topUpTab,
-                              ads: widget.ads,
-                            )),
+                            onTopUp: _openShopTopUp,
                           ),
                           // 排行榜：iPhone 才有（Game Center），Android 還沒接所以不顯示
                           if (widget.leaderboards.available) ...[
@@ -180,7 +167,7 @@ class _HomeScreenState extends State<HomeScreen> {
               const Expanded(child: _Hero()),
               // 上半部招牌和小吃卡片、下半部按鈕區，各佔一半高度
               const SizedBox(height: 8),
-              Expanded(child: LayoutBuilder(builder: (context, c) => _buttons(c.maxHeight, latest.name))),
+              Expanded(child: LayoutBuilder(builder: (context, c) => _buttons(c.maxHeight))),
             ],
           ),
         ),
@@ -188,74 +175,33 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// 下半部按鈕區：依分到的高度等比調整每個按鈕的高度（寬度維持滿版），內容一起縮放。
-  Widget _buttons(double height, String latestName) {
-    // 連續天數小木牌要的高度不縮放，其餘按設計稿的高度（招牌 96、橫幅 72、木板 84 和間距）等比縮放
-    final tagGap = _store.dailyStreak > 0 ? 42.0 : 16.0;
-    const design = 96 + 72 + 14 + 84 + 12 + 84;
-    final k = ((height - tagGap) / design).clamp(0.4, 1.25);
+  /// 下半部按鈕區：「開始遊戲」大招牌，下面兩排六格木板。依分到的高度等比調整每個按鈕的高度（寬度維持滿版）。
+  Widget _buttons(double height) {
+    // 按設計稿的高度（招牌 120、木板 84 和間距）等比縮放
+    const design = 120 + 18 + 84 + 12 + 84;
+    final k = (height / design).clamp(0.4, 1.25);
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         EndlessSign(
-          title: EndlessScreen.title,
-          subtitle: _store.endlessBest > 0 ? l10n.home03(_store.endlessBest) : l10n.home04,
-          go: l10n.home19,
-          onTap: _openEndless,
-          height: 96 * k,
+          buttonKey: 'play',
+          image: HomeArt.stall,
+          title: l10n.home21,
+          subtitle: l10n.home22,
+          go: l10n.home23,
+          goImage: HomeArt.goButton,
+          goMaxHeight: 54,
+          titleGap: 9,
+          // 今天還沒玩每日挑戰、攤位有收入可以領時亮紅點
+          dot: !_store.dailyChallengePlayed || _store.stallPendingPreview > 0,
+          onTap: _openStreet,
+          height: 120 * k,
         ),
-        // 每日挑戰的連續天數：小木牌掛在大胃王招牌下面
-        SizedBox(
-          height: tagGap,
-          child: _store.dailyStreak > 0
-              ? Align(
-                  alignment: Alignment.topCenter,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child:
-                        HangingTag(key: const ValueKey('daily_challenge_badge'), text: l10n.home20(_store.dailyStreak)),
-                  ),
-                )
-              : null,
-        ),
-        // 每日挑戰和走透透並排半寬的票券橫幅
+        SizedBox(height: 18 * k),
         Row(
           children: [
-            // 一天只能玩一次：玩過就變暗，點了提示明天再來
-            Expanded(
-              child: ModeBanner(
-                buttonKey: 'daily_challenge',
-                titleSpacing: 12,
-                image: HomeArt.dart,
-                title: EndlessScreen.dailyTitle,
-                subtitle: _store.dailyChallengePlayed ? l10n.home05(_store.dailyChallengeBest) : _store.dailyRule.title,
-                onTap: _store.dailyChallengePlayed ? _dailyDone : () => _openEndless(daily: true),
-                colors: BannerColors.red,
-                dot: !_store.dailyChallengePlayed,
-                dim: _store.dailyChallengePlayed,
-                height: 72 * k,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: ModeBanner(
-                buttonKey: 'start',
-                image: HomeArt.map,
-                title: l10n.home06,
-                subtitle: l10n.home07(_latestLevel + 1, latestName),
-                // 先到選擇夜市的列表，選好一攤才開始
-                onTap: () => _open(LevelSelectScreen(store: _store, sounds: widget.sounds, gameBuilder: _game)),
-                colors: BannerColors.green,
-                height: 72 * k,
-              ),
-            ),
-          ],
-        ),
-        SizedBox(height: 14 * k),
-        Row(
-          children: [
-            _tile(k, 'shop', HomeArt.stall, l10n.home08,
+            _tile(k, 'shop', HomeArt.shopBag, l10n.home08,
                 () => _open(ShopScreen(store: _store, sounds: widget.sounds, purchases: _purchases, ads: widget.ads))),
             const SizedBox(width: 10),
             _tile(
@@ -321,16 +267,6 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
       );
-
-  /// 今天的每日挑戰已經玩過了。
-  void _dailyDone() {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text(l10n.home14),
-        duration: Duration(seconds: 2),
-      ));
-  }
 
   /// 首頁的木板方塊按鈕；dot 表示有獎勵可以領。
   Widget _tile(double k, String key, String image, String label, VoidCallback onTap, {bool dot = false}) => Expanded(

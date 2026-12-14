@@ -3285,6 +3285,444 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'開局大胃王時間！前 {feverMatches} 組分數 ×{feverMultiplier}'**
   String endless78(Object feverMatches, Object feverMultiplier);
+
+  /// home_screen.dart：下半部的大招牌標題，進夜市街
+  ///
+  /// In zh, this message translates to:
+  /// **'開始遊戲'**
+  String get home21;
+
+  /// home_screen.dart：開始遊戲招牌的副標
+  ///
+  /// In zh, this message translates to:
+  /// **'逛夜市・玩翻牌・顧攤位'**
+  String get home22;
+
+  /// home_screen.dart：開始遊戲招牌右邊的按鈕
+  ///
+  /// In zh, this message translates to:
+  /// **'出發'**
+  String get home23;
+
+  /// settings_screen.dart：打開玩法說明
+  ///
+  /// In zh, this message translates to:
+  /// **'玩法說明'**
+  String get settings28;
+
+  /// settings_screen.dart：玩法說明的副標
+  ///
+  /// In zh, this message translates to:
+  /// **'翻牌、道具和各種玩法怎麼玩'**
+  String get settings29;
+
+  /// settings_screen.dart：玩法說明的區塊標題
+  ///
+  /// In zh, this message translates to:
+  /// **'遊戲'**
+  String get settings30;
+
+  /// street_screen.dart：標題
+  ///
+  /// In zh, this message translates to:
+  /// **'夜市街'**
+  String get street01;
+
+  /// street_screen.dart：街口牌樓
+  ///
+  /// In zh, this message translates to:
+  /// **'夜市入口'**
+  String get street02;
+
+  /// street_screen.dart：攤位名稱
+  ///
+  /// In zh, this message translates to:
+  /// **'我的攤位'**
+  String get street03;
+
+  /// street_screen.dart：攤位名稱
+  ///
+  /// In zh, this message translates to:
+  /// **'記憶翻牌攤'**
+  String get street04;
+
+  /// street_screen.dart：攤位名稱
+  ///
+  /// In zh, this message translates to:
+  /// **'撈金魚'**
+  String get street05;
+
+  /// street_screen.dart：攤位名稱
+  ///
+  /// In zh, this message translates to:
+  /// **'射氣球'**
+  String get street06;
+
+  /// street_screen.dart：攤位名稱
+  ///
+  /// In zh, this message translates to:
+  /// **'套圈圈'**
+  String get street07;
+
+  /// street_screen.dart：攤位名稱
+  ///
+  /// In zh, this message translates to:
+  /// **'彈珠台'**
+  String get street08;
+
+  /// street_screen.dart：還沒開放的攤位鐵門上的牌子
+  ///
+  /// In zh, this message translates to:
+  /// **'即將開張'**
+  String get street09;
+
+  /// street_screen.dart：撈金魚攤的說明
+  ///
+  /// In zh, this message translates to:
+  /// **'老闆還在準備金魚和紙網，下一個開張的就是這攤！'**
+  String get street10;
+
+  /// street_screen.dart：玩家小人頭上的牌子
+  ///
+  /// In zh, this message translates to:
+  /// **'你'**
+  String get street11;
+
+  /// street_screen.dart：翻牌攤視窗的說明
+  ///
+  /// In zh, this message translates to:
+  /// **'翻開兩張一樣的小吃就能吃掉，三種玩法任你挑：'**
+  String get street12;
+
+  /// street_screen.dart：翻牌攤：夜市大胃王按鈕
+  ///
+  /// In zh, this message translates to:
+  /// **'大胃王'**
+  String get street13;
+
+  /// street_screen.dart：翻牌攤：每日挑戰按鈕
+  ///
+  /// In zh, this message translates to:
+  /// **'每日挑戰'**
+  String get street14;
+
+  /// street_screen.dart：翻牌攤：夜市走透透按鈕
+  ///
+  /// In zh, this message translates to:
+  /// **'走透透'**
+  String get street15;
+
+  /// street_screen.dart：翻牌攤：大胃王還沒有最高分
+  ///
+  /// In zh, this message translates to:
+  /// **'還沒挑戰過'**
+  String get street17;
+
+  /// street_screen.dart：我的攤位視窗的說明
+  ///
+  /// In zh, this message translates to:
+  /// **'客人會自己上門，記得回來領收入、升級攤車。'**
+  String get street19;
+
+  /// street_screen.dart：左箭頭的螢幕報讀
+  ///
+  /// In zh, this message translates to:
+  /// **'往左走'**
+  String get street21;
+
+  /// street_screen.dart：右箭頭的螢幕報讀
+  ///
+  /// In zh, this message translates to:
+  /// **'往右走'**
+  String get street22;
+
+  /// street_screen.dart：還沒開放的攤位說明
+  ///
+  /// In zh, this message translates to:
+  /// **'這攤還沒開張，之後會陸續開放更多夜市小遊戲。'**
+  String get street23;
+
+  /// street_screen.dart：小地圖：我的攤位
+  ///
+  /// In zh, this message translates to:
+  /// **'攤位'**
+  String get street24;
+
+  /// street_screen.dart：小地圖：翻牌攤
+  ///
+  /// In zh, this message translates to:
+  /// **'翻牌'**
+  String get street25;
+
+  /// street_screen.dart：小地圖：撈金魚
+  ///
+  /// In zh, this message translates to:
+  /// **'金魚'**
+  String get street26;
+
+  /// street_screen.dart：小地圖：射氣球
+  ///
+  /// In zh, this message translates to:
+  /// **'氣球'**
+  String get street27;
+
+  /// street_screen.dart：小地圖：套圈圈
+  ///
+  /// In zh, this message translates to:
+  /// **'套圈'**
+  String get street28;
+
+  /// street_screen.dart：小地圖：彈珠台
+  ///
+  /// In zh, this message translates to:
+  /// **'彈珠'**
+  String get street29;
+
+  /// street_screen.dart：我的攤位還沒開張時的說明
+  ///
+  /// In zh, this message translates to:
+  /// **'擺一攤自己的小吃攤！客人上門就有金幣，翻牌可以補食材。'**
+  String get street30;
+
+  /// street_screen.dart：我的攤位按鈕（還沒有收入時）
+  ///
+  /// In zh, this message translates to:
+  /// **'進攤位'**
+  String get street31;
+
+  /// street_screen.dart：翻牌攤：大胃王最高分
+  ///
+  /// In zh, this message translates to:
+  /// **'最高 {score}'**
+  String street16(int score);
+
+  /// street_screen.dart：翻牌攤：走透透目前到第幾攤
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {level} 攤'**
+  String street18(int level);
+
+  /// street_screen.dart：我的攤位按鈕（有收入可以領）
+  ///
+  /// In zh, this message translates to:
+  /// **'進攤位・可領 🪙 {coins}'**
+  String street20(int coins);
+
+  /// stall_screen.dart：人氣條標題
+  ///
+  /// In zh, this message translates to:
+  /// **'人氣'**
+  String get stall02;
+
+  /// stall_screen.dart：人氣高
+  ///
+  /// In zh, this message translates to:
+  /// **'熱鬧滾滾'**
+  String get stall03;
+
+  /// stall_screen.dart：人氣中
+  ///
+  /// In zh, this message translates to:
+  /// **'普普通通'**
+  String get stall04;
+
+  /// stall_screen.dart：人氣低
+  ///
+  /// In zh, this message translates to:
+  /// **'冷冷清清'**
+  String get stall05;
+
+  /// stall_screen.dart：收入卡標題
+  ///
+  /// In zh, this message translates to:
+  /// **'攤位收入'**
+  String get stall06;
+
+  /// stall_screen.dart：累積時間
+  ///
+  /// In zh, this message translates to:
+  /// **'已營業 {hours} 小時 {minutes} 分・最多累積 {max} 小時'**
+  String stall07(int hours, int minutes, int max);
+
+  /// stall_screen.dart：每小時收入
+  ///
+  /// In zh, this message translates to:
+  /// **'每小時約 🪙 {coins}'**
+  String stall08(int coins);
+
+  /// stall_screen.dart：看廣告領雙倍按鈕
+  ///
+  /// In zh, this message translates to:
+  /// **'看廣告領 2 倍'**
+  String get stall09;
+
+  /// stall_screen.dart：領收入按鈕
+  ///
+  /// In zh, this message translates to:
+  /// **'領取'**
+  String get stall10;
+
+  /// stall_screen.dart：領收入後的提示
+  ///
+  /// In zh, this message translates to:
+  /// **'領到 🪙 {coins}！'**
+  String stall11(int coins);
+
+  /// stall_screen.dart：廣告播不了
+  ///
+  /// In zh, this message translates to:
+  /// **'廣告還沒準備好，等一下再試試'**
+  String get stall12;
+
+  /// stall_screen.dart：攤車等級
+  ///
+  /// In zh, this message translates to:
+  /// **'攤車 Lv.{level}'**
+  String stall13(int level);
+
+  /// stall_screen.dart：攤車效果
+  ///
+  /// In zh, this message translates to:
+  /// **'每份 🪙 {price}・食材最多 {stock} 份'**
+  String stall14(int price, int stock);
+
+  /// stall_screen.dart：升級按鈕
+  ///
+  /// In zh, this message translates to:
+  /// **'🪙 {cost} 升級'**
+  String stall15(int cost);
+
+  /// stall_screen.dart：升級按鈕：滿級
+  ///
+  /// In zh, this message translates to:
+  /// **'已滿級'**
+  String get stall16;
+
+  /// stall_screen.dart：招牌菜數量
+  ///
+  /// In zh, this message translates to:
+  /// **'招牌菜 {count}/{max}'**
+  String stall17(int count, int max);
+
+  /// stall_screen.dart：招牌菜說明
+  ///
+  /// In zh, this message translates to:
+  /// **'招牌菜越多，客人越多'**
+  String get stall18;
+
+  /// stall_screen.dart：上架按鈕
+  ///
+  /// In zh, this message translates to:
+  /// **'🪙 {cost} 上架'**
+  String stall19(int cost);
+
+  /// stall_screen.dart：上架按鈕：滿了
+  ///
+  /// In zh, this message translates to:
+  /// **'已滿'**
+  String get stall20;
+
+  /// stall_screen.dart：食材剩多少
+  ///
+  /// In zh, this message translates to:
+  /// **'食材 {stock}/{max}'**
+  String stall21(int stock, int max);
+
+  /// stall_screen.dart：補貨說明
+  ///
+  /// In zh, this message translates to:
+  /// **'玩一局翻牌補 {count} 份'**
+  String stall22(int count);
+
+  /// stall_screen.dart：補貨按鈕
+  ///
+  /// In zh, this message translates to:
+  /// **'去翻牌補貨'**
+  String get stall23;
+
+  /// stall_screen.dart：金幣不夠
+  ///
+  /// In zh, this message translates to:
+  /// **'金幣不夠，去翻牌賺金幣吧！'**
+  String get stall24;
+
+  /// stall_screen.dart：上架視窗標題
+  ///
+  /// In zh, this message translates to:
+  /// **'選一道招牌菜上架'**
+  String get stall25;
+
+  /// stall_screen.dart：沒有候選小吃
+  ///
+  /// In zh, this message translates to:
+  /// **'沒有可以上架的小吃了，去翻牌吃到新的小吃吧！'**
+  String get stall26;
+
+  /// stall_screen.dart：上架成功
+  ///
+  /// In zh, this message translates to:
+  /// **'{name}上架了！'**
+  String stall27(Object name);
+
+  /// stall_screen.dart：升級成功
+  ///
+  /// In zh, this message translates to:
+  /// **'升到 Lv.{level}！每份賣 🪙 {price}'**
+  String stall28(int level, int price);
+
+  /// stall_screen.dart：客人的對話泡泡
+  ///
+  /// In zh, this message translates to:
+  /// **'一份{name}！'**
+  String stall29(Object name);
+
+  /// stall_screen.dart：售完時路人的對話泡泡
+  ///
+  /// In zh, this message translates to:
+  /// **'沒東西吃…'**
+  String get stall30;
+
+  /// stall_screen.dart：冷清時路人的對話泡泡
+  ///
+  /// In zh, this message translates to:
+  /// **'好冷清喔…'**
+  String get stall31;
+
+  /// stall_screen.dart：食材賣完的牌子
+  ///
+  /// In zh, this message translates to:
+  /// **'今日售完'**
+  String get stall32;
+
+  /// stall_screen.dart：沒有收入時的說明
+  ///
+  /// In zh, this message translates to:
+  /// **'還沒有收入，客人正在路上'**
+  String get stall33;
+
+  /// stall_screen.dart：改名按鈕和視窗標題
+  ///
+  /// In zh, this message translates to:
+  /// **'幫攤位取名字'**
+  String get stall34;
+
+  /// stall_screen.dart：改名輸入框的說明
+  ///
+  /// In zh, this message translates to:
+  /// **'會寫在夜市街的招牌上，留空就用「我的攤位」'**
+  String get stall35;
+
+  /// stall_screen.dart：改名視窗：取消
+  ///
+  /// In zh, this message translates to:
+  /// **'取消'**
+  String get stall36;
+
+  /// stall_screen.dart：改名視窗：確定
+  ///
+  /// In zh, this message translates to:
+  /// **'好'**
+  String get stall37;
 }
 
 class _AppLocalizationsDelegate
