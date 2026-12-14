@@ -2208,4 +2208,84 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get stall37 => '好';
+
+  @override
+  String get street32 => '這攤還沒開耶。';
+
+  @override
+  String get street33 => '嗯…沒什麼新鮮的。';
+
+  @override
+  String get street34 => '看起來不錯，下次來吃！';
+
+  @override
+  String get street35 => '哇，好香！排隊排隊！';
+
+  @override
+  String get street36 => '來玩翻牌囉！';
+
+  @override
+  String get street37 => '我也來翻一下！';
+
+  @override
+  String get street38 => '今天一定要破紀錄！';
+
+  @override
+  String get street39 => '翻牌最好玩了！';
+
+  @override
+  String get street40 => '記憶力大考驗！';
+
+  @override
+  String get street41 => '看我一次翻對！';
+
+  @override
+  String get street42 => '這攤什麼時候開啊？';
+
+  @override
+  String get street43 => '好期待喔！';
+
+  @override
+  String get street44 => '下次再來看看。';
+
+  @override
+  String get street45 => '咦？這攤還沒營業。';
+
+  @override
+  String get street46 => '好冷清喔，去別攤看看。';
+
+  @override
+  String get street47 => '今天好像沒什麼東西。';
+
+  @override
+  String get street48 => '老闆，來一份！';
+
+  @override
+  String get street49 => '這攤好熱門！';
+
+  @override
+  String get street50 => '聞起來還不錯耶。';
+
+  @override
+  String get street51 => '等等再來買！';
+
+  @override
+  String get street52 => '尚未開張';
+
+  @override
+  String get street53 => '賣完了';
+
+  @override
+  String street54(String level) {
+    return '人氣：$level';
+  }
+
+  @override
+  String get street55 => '熱門';
+
+  @override
+  String get street56 => '普通';
+
+  @override
+  String get street57 => '冷清';
 }

@@ -1,0 +1,118 @@
+import 'package:firebase_analytics/firebase_analytics.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
+
+import '../firebase_options.dart';
+
+/// 金幣從哪裡來（Firebase 報表裡的 source）。
+enum CoinSource {
+  tour,
+  endless,
+  dailyChallenge,
+  mission,
+  dailyChest,
+  checkIn,
+  achievement,
+  wheel,
+  shopAd,
+  stall,
+  starterPack,
+  monthCard,
+  adFreeBonus,
+  coinPack,
+}
+
+/// 遊戲經濟統計：金幣怎麼賺、怎麼花，以及玩家目前的狀況，送到 Firebase Analytics。
+///
+/// 只有呼叫過 [init] 才會送（正式版的 main 會呼叫）；測試和 debug 版什麼都不做。
+/// 測試可以用 [debugSink] 接住事件。不收集廣告識別碼（iOS 用不含 IDFA 的版本，Android 關掉 AD_ID 收集）。
+class Economy {
+  Economy._();
+
+  static const currency = 'coins';
+
+  static FirebaseAnalytics? _analytics;
+
+  /// 測試用：設定後事件會交給它（名稱、參數），不送 Firebase。
+  @visibleForTesting
+  static void Function(String name, Map<String, Object> params)? debugSink;
+
+  static bool get enabled => _analytics != null || debugSink != null;
+
+  /// 開始送統計（Firebase 還沒初始化會先初始化）。
+  static Future<void> init() async {
+    if (Firebase.apps.isEmpty) await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+    final analytics = FirebaseAnalytics.instance;
+    await analytics.setAnalyticsCollectionEnabled(true);
+    _analytics = analytics;
+  }
+
+  /// 賺到金幣；[ad] 是看廣告多拿的（雙倍）。
+  static void earn(CoinSource source, int amount, {bool ad = false}) {
+    if (amount <= 0 || !enabled) return;
+    final params = <String, Object>{'source': _name(source), 'ad': ad ? 1 : 0};
+    _send('earn_virtual_currency', {'virtual_currency_name': currency, 'value': amount, ...params},
+        (a) => a.logEarnVirtualCurrency(virtualCurrencyName: currency, value: amount, parameters: params));
+  }
+
+  /// 花掉金幣買了 [item]（例如 item_hourglass、gear_abacus_2、stall_level_3）。
+  static void spend(String item, int amount) {
+    if (amount <= 0 || !enabled) return;
+    _send('spend_virtual_currency', {'virtual_currency_name': currency, 'value': amount, 'item_name': item},
+        (a) => a.logSpendVirtualCurrency(itemName: item, virtualCurrencyName: currency, value: amount));
+  }
+
+  /// 開遊戲時記一次目前狀況：金幣存量、攤位、裝備、卡背，也設成使用者屬性方便分群。
+  static void snapshot({
+    required int coins,
+    required bool stallOpened,
+    required int stallLevel,
+    required int stallDishes,
+    required int gearLevels,
+    required int skins,
+  }) {
+    if (!enabled) return;
+    final params = <String, Object>{
+      'coins': coins,
+      'stall_level': stallOpened ? stallLevel : 0,
+      'stall_dishes': stallOpened ? stallDishes : 0,
+      'gear_levels': gearLevels,
+      'skins': skins,
+    };
+    _send('economy_snapshot', params, (a) async {
+      await a.logEvent(name: 'economy_snapshot', parameters: params);
+      await a.setUserProperty(name: 'coins_range', value: coinsRange(coins));
+      await a.setUserProperty(name: 'stall_level', value: '${stallOpened ? stallLevel : 0}');
+    });
+  }
+
+  /// 金幣存量分組（使用者屬性只能是字串）。
+  static String coinsRange(int coins) => switch (coins) {
+        < 1000 => '0-999',
+        < 5000 => '1k-5k',
+        < 20000 => '5k-20k',
+        < 50000 => '20k-50k',
+        _ => '50k+',
+      };
+
+  static String _name(CoinSource s) => switch (s) {
+        CoinSource.dailyChallenge => 'daily_challenge',
+        CoinSource.dailyChest => 'daily_chest',
+        CoinSource.checkIn => 'check_in',
+        CoinSource.shopAd => 'shop_ad',
+        CoinSource.starterPack => 'starter_pack',
+        CoinSource.monthCard => 'month_card',
+        CoinSource.adFreeBonus => 'ad_free_bonus',
+        CoinSource.coinPack => 'coin_pack',
+        _ => s.name,
+      };
+
+  static void _send(String name, Map<String, Object> params, Future<void> Function(FirebaseAnalytics) log) {
+    final sink = debugSink;
+    if (sink != null) return sink(name, params);
+    final a = _analytics;
+    if (a == null) return;
+    // 統計失敗不影響遊戲
+    log(a).catchError((Object _) {});
+  }
+}

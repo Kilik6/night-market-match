@@ -3045,5 +3045,114 @@
   "stall37": "好",
   "@stall37": {
     "description": "stall_screen.dart：改名視窗：確定"
+  },
+  "street32": "這攤還沒開耶。",
+  "@street32": {
+    "description": "street_screen.dart：路人走過我的攤位（還沒開張）"
+  },
+  "street33": "嗯…沒什麼新鮮的。",
+  "@street33": {
+    "description": "street_screen.dart：路人走過我的攤位（冷清或賣完）"
+  },
+  "street34": "看起來不錯，下次來吃！",
+  "@street34": {
+    "description": "street_screen.dart：路人走過我的攤位（普通）"
+  },
+  "street35": "哇，好香！排隊排隊！",
+  "@street35": {
+    "description": "street_screen.dart：路人走過我的攤位（生意好）"
+  },
+  "street36": "來玩翻牌囉！",
+  "@street36": {
+    "description": "street_screen.dart：路人停在記憶翻牌攤"
+  },
+  "street37": "我也來翻一下！",
+  "@street37": {
+    "description": "street_screen.dart：路人停在記憶翻牌攤（另一位）"
+  },
+  "street38": "今天一定要破紀錄！",
+  "@street38": {
+    "description": "street_screen.dart：路人停在記憶翻牌攤（輪流）"
+  },
+  "street39": "翻牌最好玩了！",
+  "@street39": {
+    "description": "street_screen.dart：路人停在記憶翻牌攤（輪流）"
+  },
+  "street40": "記憶力大考驗！",
+  "@street40": {
+    "description": "street_screen.dart：路人停在記憶翻牌攤，另一位（輪流）"
+  },
+  "street41": "看我一次翻對！",
+  "@street41": {
+    "description": "street_screen.dart：路人停在記憶翻牌攤，另一位（輪流）"
+  },
+  "street42": "這攤什麼時候開啊？",
+  "@street42": {
+    "description": "street_screen.dart：路人停在還沒開張的攤位（輪流）"
+  },
+  "street43": "好期待喔！",
+  "@street43": {
+    "description": "street_screen.dart：路人停在還沒開張的攤位（輪流）"
+  },
+  "street44": "下次再來看看。",
+  "@street44": {
+    "description": "street_screen.dart：路人停在還沒開張的攤位（輪流）"
+  },
+  "street45": "咦？這攤還沒營業。",
+  "@street45": {
+    "description": "street_screen.dart：路人走過我的攤位，還沒開張（輪流）"
+  },
+  "street46": "好冷清喔，去別攤看看。",
+  "@street46": {
+    "description": "street_screen.dart：路人走過我的攤位，冷清或賣完（輪流）"
+  },
+  "street47": "今天好像沒什麼東西。",
+  "@street47": {
+    "description": "street_screen.dart：路人走過我的攤位，冷清或賣完（輪流）"
+  },
+  "street48": "老闆，來一份！",
+  "@street48": {
+    "description": "street_screen.dart：路人在我的攤位櫃台前，生意好（輪流）"
+  },
+  "street49": "這攤好熱門！",
+  "@street49": {
+    "description": "street_screen.dart：路人在我的攤位櫃台前，生意好（輪流）"
+  },
+  "street50": "聞起來還不錯耶。",
+  "@street50": {
+    "description": "street_screen.dart：路人走過我的攤位，普通（輪流）"
+  },
+  "street51": "等等再來買！",
+  "@street51": {
+    "description": "street_screen.dart：路人走過我的攤位，普通（輪流）"
+  },
+  "street52": "尚未開張",
+  "@street52": {
+    "description": "street_screen.dart：夜市街我的攤位人氣標記（還沒開張）"
+  },
+  "street53": "賣完了",
+  "@street53": {
+    "description": "street_screen.dart：夜市街我的攤位人氣標記（食材賣完）"
+  },
+  "street54": "人氣：{level}",
+  "@street54": {
+    "description": "street_screen.dart：人氣標記給讀螢幕軟體的說明",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "street55": "熱門",
+  "@street55": {
+    "description": "street_screen.dart：夜市街我的攤位人氣標記的小字"
+  },
+  "street56": "普通",
+  "@street56": {
+    "description": "street_screen.dart：夜市街我的攤位人氣標記的小字"
+  },
+  "street57": "冷清",
+  "@street57": {
+    "description": "street_screen.dart：夜市街我的攤位人氣標記的小字"
   }
 }

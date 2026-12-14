@@ -4133,7 +4133,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('我的攤位：營業兩小時領 40；看廣告領 2 倍，廣告沒播成功不給', (tester) async {
+    testWidgets('我的攤位：營業兩小時領 30；看廣告領 2 倍，廣告沒播成功不給', (tester) async {
       await pumpHome(tester, saved: {
         'stall_last': twoHoursAgo(),
         'stall_menu': ['bubble_tea']
@@ -4143,7 +4143,7 @@ void main() {
       await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_mine')));
       expect(find.byKey(const ValueKey('street_stall_pending')), findsOneWidget, reason: '攤位上冒出可以領的金幣');
       await tapAndSettle(tester, find.byKey(const ValueKey('open_stall')));
-      expect(findCoinText('🪙 40'), findsOneWidget);
+      expect(findCoinText('🪙 30'), findsOneWidget);
 
       ads.rewardSucceeds = false;
       await tapAndSettle(tester, find.byKey(const ValueKey('stall_collect_ad')));
@@ -4153,14 +4153,14 @@ void main() {
 
       ads.rewardSucceeds = true;
       await tapAndSettle(tester, find.byKey(const ValueKey('stall_collect_ad')));
-      expect(store.coins, 80);
+      expect(store.coins, 60);
       expect(store.stallPending, 0);
-      expect(findCoinText('領到 🪙 80！'), findsOneWidget);
+      expect(findCoinText('領到 🪙 60！'), findsOneWidget);
     });
 
     testWidgets('我的攤位：花金幣升級攤車、上架招牌菜；去翻牌補貨回到翻牌攤', (tester) async {
       await pumpHome(tester, saved: {
-        'coins': 500,
+        'coins': 800,
         'foods': ['bubble_tea', 'grilled_squid']
       });
       await openStall(tester);
@@ -4335,6 +4335,145 @@ void main() {
       expect(store.stallName, '阿嬤的雞排');
       expect(tester.widget<Text>(title).data, '阿嬤的雞排');
       expect(tester.widget<Text>(find.byKey(const ValueKey('street_stall_sign'))).data, '阿嬤的雞排', reason: '招牌也跟著換');
+    });
+
+    testWidgets('夜市街：點兩下我的攤位就直接進攤位；別的攤位點兩下不會開新畫面', (tester) async {
+      await pumpHome(tester);
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_fish')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_stall_fish')));
+      expect(find.byType(StallScreen), findsNothing, reason: '別的攤位沒有畫面可進');
+      expect(find.byKey(const ValueKey('street_panel_fish')), findsOneWidget);
+
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_mine')));
+      expect(find.byType(StallScreen), findsNothing, reason: '走過去不會自己進攤位');
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_stall_mine')));
+      expect(find.byType(StallScreen), findsOneWidget, reason: '站在攤位前再點一下就進去');
+    });
+
+    testWidgets('夜市街：從隔壁攤快速點兩下我的攤位，第二下在走路途中也算數', (tester) async {
+      await pumpHome(tester);
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      expect(find.byKey(const ValueKey('street_panel_cards')), findsOneWidget);
+      final mine = tester.getRect(find.byKey(const ValueKey('street_stall_mine')));
+      final spot = Offset(mine.right - 12, mine.center.dy); // 避開左邊的箭頭
+      await tester.tapAt(spot);
+      await tester.pump(const Duration(milliseconds: 150)); // 還在走
+      expect(find.byType(StallScreen), findsNothing);
+      final now = tester.getRect(find.byKey(const ValueKey('street_stall_mine')));
+      await tester.tapAt(Offset(now.right - 12, now.center.dy));
+      await settle(tester);
+      expect(find.byType(StallScreen), findsOneWidget);
+    });
+
+    testWidgets('夜市街：路人會在我的攤位、翻牌攤前停下來說話；台詞看攤位生意', (tester) async {
+      // 同一個地方的台詞會輪流換，出現其中一句就算
+      Future<bool> waitFor(String text, [List<String> others = const []]) async {
+        for (var i = 0; i < 160; i++) {
+          if ([text, ...others].any((t) => find.text(t).evaluate().isNotEmpty)) return true;
+          await tester.pump(const Duration(milliseconds: 500));
+        }
+        return false;
+      }
+
+      Finder boy() => find.byWidgetPredicate((w) =>
+          w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/street/walker_1.png');
+      await pumpHome(tester);
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      final streetFeet = tester.getRect(boy()).bottom;
+      expect(await waitFor('這攤還沒開耶。', ['咦？這攤還沒營業。']), isTrue, reason: '還沒開張');
+      expect(await waitFor('來玩翻牌囉！'), isTrue);
+      expect(tester.getRect(boy()).bottom, lessThan(streetFeet - 20), reason: '往上走到翻牌攤前面');
+      expect(await waitFor('我也來翻一下！', ['記憶力大考驗！', '看我一次翻對！']), isTrue);
+
+      await tapAndSettle(tester, find.byKey(const ValueKey('back')));
+      await store.openStall();
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      expect(await waitFor('看起來不錯，下次來吃！', ['聞起來還不錯耶。', '等等再來買！']), isTrue, reason: '剛開張、有食材');
+
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await tester.pump(const Duration(seconds: 1));
+      for (final t in ['這攤還沒開耶。', '看起來不錯，下次來吃！', '聞起來還不錯耶。', '等等再來買！', '來玩翻牌囉！', '我也來翻一下！', '這攤什麼時候開啊？']) {
+        expect(find.text(t), findsNothing, reason: '減少動態效果時不說話');
+      }
+    });
+
+    testWidgets('夜市街：生意好時路人走到我的攤位櫃台前買；沒開的攤位前也會說話；台詞每圈換一句', (tester) async {
+      Future<bool> waitFor(String text) async {
+        for (var i = 0; i < 200; i++) {
+          if (find.text(text).evaluate().isNotEmpty) return true;
+          await tester.pump(const Duration(milliseconds: 500));
+        }
+        return false;
+      }
+
+      Finder boy() => find.byWidgetPredicate((w) =>
+          w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/street/walker_1.png');
+
+      await pumpHome(tester);
+      // 攤位生意好：3 道菜、食材夠
+      await store.openStall();
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList('stall_menu', ['bubble_tea', 'grilled_squid', 'oyster_omelet']);
+      await prefs.setInt('stall_stock', 40);
+      expect(store.stallStats.busy, isTrue);
+
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      final streetFeet = tester.getRect(boy()).bottom;
+      // 男孩繞到我的攤位：走到櫃台前面（比街上高），停在那裡說生意好的話
+      Finder boySays(String text) =>
+          find.descendant(of: find.ancestor(of: boy(), matching: find.byType(Column)).first, matching: find.text(text));
+      var bought = false;
+      for (var i = 0; i < 200 && !bought; i++) {
+        await tester.pump(const Duration(milliseconds: 500));
+        bought = boySays('哇，好香！排隊排隊！').evaluate().isNotEmpty;
+      }
+      expect(bought, isTrue, reason: '生意好');
+      expect(tester.getRect(boy()).bottom, lessThan(streetFeet - 20), reason: '走到櫃台前面買');
+
+      expect(await waitFor('這攤什麼時候開啊？'), isTrue, reason: '沒開的攤位');
+      expect(await waitFor('來玩翻牌囉！'), isTrue);
+      expect(await waitFor('今天一定要破紀錄！'), isTrue, reason: '下一圈換一句');
+    });
+
+    testWidgets('夜市街：我的攤位有人氣火焰，櫃台前排隊的客人看生意多寡', (tester) async {
+      Finder badge(Finder what) =>
+          find.descendant(of: find.byKey(const ValueKey('street_mine_popularity')), matching: what);
+      int flames() => badge(find.text('🔥')).evaluate().length;
+      int queue() => [0, 1].where((i) => find.byKey(ValueKey('street_queue_$i')).evaluate().isNotEmpty).length;
+      Future<void> reopenStreet() async {
+        await tapAndSettle(tester, find.byKey(const ValueKey('back')));
+        await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      }
+
+      await pumpHome(tester);
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      expect(find.descendant(of: find.byKey(const ValueKey('street_mine_popularity')), matching: find.text('尚未開張')),
+          findsOneWidget);
+      expect(queue(), 0);
+
+      await store.openStall(); // 1 道菜：普通
+      await reopenStreet();
+      expect(flames(), 2);
+      expect(badge(find.text('普通')), findsNothing, reason: '只有火焰不加字');
+      expect(queue(), 1);
+
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList('stall_menu', ['bubble_tea', 'grilled_squid', 'oyster_omelet']);
+      await prefs.setInt('stall_stock', 40);
+      await reopenStreet();
+      expect(flames(), 3, reason: '熱門');
+      expect(badge(find.text('熱門')), findsNothing, reason: '只有火焰不加字');
+      expect(queue(), 2);
+      expect(find.bySemanticsLabel('人氣：熱門'), findsOneWidget);
+
+      await prefs.setInt('stall_stock', 0);
+      await reopenStreet();
+      expect(find.descendant(of: find.byKey(const ValueKey('street_mine_popularity')), matching: find.text('賣完了')),
+          findsOneWidget);
+      expect(queue(), 0, reason: '賣完沒人排');
     });
 
     testWidgets('設定裡也可以打開玩法說明', (tester) async {

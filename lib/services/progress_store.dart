@@ -3,6 +3,8 @@ import 'dart:math';
 import 'package:flutter/widgets.dart' show StringCharacters;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'economy.dart';
+
 import '../game/achievements.dart';
 import '../game/card_skins.dart';
 import '../game/daily_challenge.dart';
@@ -118,7 +120,26 @@ class ProgressStore {
 
   DateTime get now => _clock();
 
-  Future<void> addCoins(int amount) => _prefs.setInt(_coinsKey, coins + amount);
+  /// 加金幣（[source] 記到經濟統計，[ad] 是看廣告多拿的）。扣金幣請用 [_spendCoins]。
+  Future<void> addCoins(int amount, {CoinSource? source, bool ad = false}) async {
+    await _prefs.setInt(_coinsKey, coins + amount);
+    if (source != null) Economy.earn(source, amount, ad: ad);
+  }
+
+  Future<void> _spendCoins(int amount, String item) async {
+    await _prefs.setInt(_coinsKey, coins - amount);
+    Economy.spend(item, amount);
+  }
+
+  /// 開遊戲時記下目前的經濟狀況。
+  void logEconomySnapshot() => Economy.snapshot(
+        coins: coins,
+        stallOpened: stallOpened,
+        stallLevel: stallLevel,
+        stallDishes: stallMenu.length,
+        gearLevels: GearType.values.fold(0, (sum, g) => sum + gearLevel(g)),
+        skins: ownedSkins.length,
+      );
 
   Future<void> unlockUpTo(int count) async {
     if (count > unlocked) await _prefs.setInt(_unlockedKey, count);
@@ -181,7 +202,7 @@ class ProgressStore {
   /// 用金幣買卡背。金幣不夠、已經擁有或只能靠成就、禮包取得就回傳 false。
   Future<bool> buySkin(CardSkin skin) async {
     if (!skin.buyable || ownedSkins.contains(skin.id) || coins < skin.price) return false;
-    await _prefs.setInt(_coinsKey, coins - skin.price);
+    await _spendCoins(skin.price, 'skin_${skin.id}');
     await _grantSkin(skin.id);
     return true;
   }
@@ -198,7 +219,7 @@ class ProgressStore {
 
   Future<bool> buyItem(ItemType type) async {
     if (coins < type.price) return false;
-    await _prefs.setInt(_coinsKey, coins - type.price);
+    await _spendCoins(type.price, 'item_${type.name}');
     await addItem(type);
     return true;
   }
@@ -224,7 +245,7 @@ class ProgressStore {
   Future<bool> upgradeGear(GearType type) async {
     final cost = upgradeCost(type);
     if (cost == null || coins < cost) return false;
-    await _prefs.setInt(_coinsKey, coins - cost);
+    await _spendCoins(cost, 'gear_${type.name}_${gearLevel(type) + 1}');
     await _prefs.setInt(_gearKey(type), gearLevel(type) + 1);
     return true;
   }
@@ -339,7 +360,7 @@ class ProgressStore {
   Future<bool> claimAchievement(Achievement a) async {
     if (!isAchieved(a) || isClaimed(a)) return false;
     await _prefs.setStringList(_achievementsKey, {..._claimedAchievements, a.id}.toList());
-    if (a.coins > 0) await addCoins(a.coins);
+    if (a.coins > 0) await addCoins(a.coins, source: CoinSource.achievement);
     if (a.skinId != null) await _grantSkin(a.skinId!);
     return true;
   }
@@ -397,7 +418,7 @@ class ProgressStore {
   Future<bool> claimDaily(DailyTask t, {bool doubled = false}) async {
     if (!isDailyDone(t) || isDailyClaimed(t)) return false;
     await _prefs.setStringList(_dailyClaimedKey, {..._claimedDaily, t.id}.toList());
-    await addCoins(t.coins * (doubled ? 2 : 1));
+    await addCoins(t.coins * (doubled ? 2 : 1), source: CoinSource.mission, ad: doubled);
     return true;
   }
 
@@ -423,7 +444,7 @@ class ProgressStore {
     final reward = checkInRewards[day - 1];
     await _prefs.setString(_checkInDateKey, _today);
     await _prefs.setInt(_checkInStreakKey, day);
-    await addCoins(reward);
+    await addCoins(reward, source: CoinSource.checkIn);
     return reward;
   }
 
@@ -435,7 +456,7 @@ class ProgressStore {
     if (!canDoubleCheckIn) return 0;
     await bumpToday('checkin');
     final reward = checkInRewards[checkInStreak - 1];
-    await addCoins(reward);
+    await addCoins(reward, source: CoinSource.checkIn, ad: true);
     return reward;
   }
 
@@ -461,7 +482,7 @@ class ProgressStore {
   Future<bool> openDailyChest({bool doubled = false}) async {
     if (!canOpenDailyChest) return false;
     await _prefs.setStringList(_dailyClaimedKey, {..._claimedDaily, _chestId}.toList());
-    await addCoins(dailyChestCoins * (doubled ? 2 : 1));
+    await addCoins(dailyChestCoins * (doubled ? 2 : 1), source: CoinSource.dailyChest, ad: doubled);
     await addItem(ItemType.luckyCat);
     return true;
   }
@@ -488,7 +509,7 @@ class ProgressStore {
   /// 付款成功後呼叫：發金幣、每種道具和限定卡背。
   Future<void> grantStarterPack() async {
     await _prefs.setBool(_starterPackKey, true);
-    await addCoins(starterPackCoins);
+    await addCoins(starterPackCoins, source: CoinSource.starterPack);
     for (final type in ItemType.values) {
       await addItem(type, starterPackItemsEach);
     }
@@ -645,7 +666,7 @@ class ProgressStore {
   Future<int> collectStall({bool doubled = false}) async {
     await settleStall();
     final got = stallPending * (doubled ? 2 : 1);
-    if (got > 0) await addCoins(got);
+    if (got > 0) await addCoins(got, source: CoinSource.stall, ad: doubled);
     await _prefs.setInt(_stallPendingKey, 0);
     await _prefs.setDouble(_stallPendingMinutesKey, 0);
     return got;
@@ -656,7 +677,7 @@ class ProgressStore {
     final cost = stallStats.upgradeCost;
     if (cost == null || coins < cost) return false;
     await settleStall();
-    await addCoins(-cost);
+    await _spendCoins(cost, 'stall_level_${stallLevel + 1}');
     await _prefs.setInt(_stallLevelKey, stallLevel + 1);
     return true;
   }
@@ -667,7 +688,7 @@ class ProgressStore {
     final menu = stallMenu;
     if (cost == null || coins < cost || menu.contains(foodId) || !discoveredFoods.contains(foodId)) return false;
     await settleStall();
-    await addCoins(-cost);
+    await _spendCoins(cost, 'stall_dish_${menu.length + 1}');
     await _prefs.setStringList(_stallMenuKey, [...menu, foodId]);
     return true;
   }
@@ -703,7 +724,7 @@ class ProgressStore {
     await bumpToday(byAd ? 'wheel_ad' : 'wheel_free');
     _bumpDaily('wheel');
     final prize = wheelPrizes[index];
-    if (prize.coins > 0) await addCoins(prize.coins);
+    if (prize.coins > 0) await addCoins(prize.coins, source: CoinSource.wheel, ad: byAd);
     if (prize.item != null) await addItem(prize.item!);
   }
 
@@ -714,7 +735,7 @@ class ProgressStore {
   Future<int> claimShopAdCoins() async {
     if (shopAdCoinsLeft == 0) return 0;
     await bumpToday('shop_coins');
-    await addCoins(shopAdCoins);
+    await addCoins(shopAdCoins, source: CoinSource.shopAd, ad: true);
     return shopAdCoins;
   }
 
@@ -748,14 +769,14 @@ class ProgressStore {
     final start = monthCardActive ? _monthCardEnd!.add(const Duration(days: 1)) : today;
     final end = start.add(const Duration(days: monthCardDays - 1));
     await _prefs.setString(_monthCardEndKey, _dateKey(end));
-    await addCoins(monthCardInstantCoins);
+    await addCoins(monthCardInstantCoins, source: CoinSource.monthCard);
   }
 
   /// 領今天的月卡金幣，回傳領到的數量；今天領過或沒有月卡回傳 0。
   Future<int> claimMonthCard() async {
     if (!canClaimMonthCard) return 0;
     await _prefs.setString(_monthCardClaimedKey, _today);
-    await addCoins(monthCardDailyCoins);
+    await addCoins(monthCardDailyCoins, source: CoinSource.monthCard);
     return monthCardDailyCoins;
   }
 
@@ -768,7 +789,7 @@ class ProgressStore {
   Future<int> claimAdFreeBonus() async {
     if (!canClaimAdFreeBonus) return 0;
     await _prefs.setString(_adFreeClaimedKey, _today);
-    await addCoins(removeAdsDailyCoins);
+    await addCoins(removeAdsDailyCoins, source: CoinSource.adFreeBonus);
     return removeAdsDailyCoins;
   }
 

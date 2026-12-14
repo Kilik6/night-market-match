@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../services/economy.dart';
 import '../game/achievements.dart';
 import '../game/card_skins.dart';
 import '../game/daily_challenge.dart';
@@ -243,6 +244,7 @@ class EndlessScreenState extends State<EndlessScreen> {
   int get _best => widget.dailyChallenge ? _store.dailyChallengeBest : _store.endlessBest;
 
   String get _diagMode => widget.dailyChallenge ? 'daily' : 'endless';
+  CoinSource get _coinSource => widget.dailyChallenge ? CoinSource.dailyChallenge : CoinSource.endless;
 
   Leaderboard get _board => widget.dailyChallenge ? Leaderboard.daily : Leaderboard.endless;
 
@@ -440,7 +442,7 @@ class EndlessScreenState extends State<EndlessScreen> {
       await _store.restockStall();
     }
     if (widget.leaderboards.available) await widget.leaderboards.submit(_board, _game.score);
-    await _store.addCoins(_game.coinsEarned);
+    await _store.addCoins(_game.coinsEarned, source: _coinSource);
   }
 
   /// 播全螢幕廣告時暫停背景音樂。
@@ -814,7 +816,7 @@ class EndlessScreenState extends State<EndlessScreen> {
       if (!mounted) return;
       if (earned) {
         _coinsDoubled = true;
-        await _store.addCoins(coins * 2);
+        await _store.addCoins(coins * 2, source: _coinSource, ad: true);
         if (!mounted) return;
         _sounds.play(Sfx.coin);
         _toast(l10n.endless54(coins * 2));
@@ -842,7 +844,7 @@ class EndlessScreenState extends State<EndlessScreen> {
         return;
       }
       // 看廣告再來一輪：先發這一輪的金幣，新的一輪開局就是大胃王時間（剛看過廣告，不播插頁廣告）
-      await _store.addCoins(coins);
+      await _store.addCoins(coins, source: _coinSource);
       if (!mounted) return;
       _sounds.play(Sfx.coin);
       setState(() => _startRound(feverStart: true));
@@ -850,7 +852,7 @@ class EndlessScreenState extends State<EndlessScreen> {
     }
 
     // 決定不喝酸梅湯了才發金幣，喝酸梅湯後分數還會變
-    await _store.addCoins(coins);
+    await _store.addCoins(coins, source: _coinSource);
     if (!mounted) return;
     _sounds.play(Sfx.coin);
 
