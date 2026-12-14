@@ -3723,6 +3723,162 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'好'**
   String get stall37;
+
+  /// street_screen.dart：路人走過我的攤位（還沒開張）
+  ///
+  /// In zh, this message translates to:
+  /// **'這攤還沒開耶。'**
+  String get street32;
+
+  /// street_screen.dart：路人走過我的攤位（冷清或賣完）
+  ///
+  /// In zh, this message translates to:
+  /// **'嗯…沒什麼新鮮的。'**
+  String get street33;
+
+  /// street_screen.dart：路人走過我的攤位（普通）
+  ///
+  /// In zh, this message translates to:
+  /// **'看起來不錯，下次來吃！'**
+  String get street34;
+
+  /// street_screen.dart：路人走過我的攤位（生意好）
+  ///
+  /// In zh, this message translates to:
+  /// **'哇，好香！排隊排隊！'**
+  String get street35;
+
+  /// street_screen.dart：路人停在記憶翻牌攤
+  ///
+  /// In zh, this message translates to:
+  /// **'來玩翻牌囉！'**
+  String get street36;
+
+  /// street_screen.dart：路人停在記憶翻牌攤（另一位）
+  ///
+  /// In zh, this message translates to:
+  /// **'我也來翻一下！'**
+  String get street37;
+
+  /// street_screen.dart：路人停在記憶翻牌攤（輪流）
+  ///
+  /// In zh, this message translates to:
+  /// **'今天一定要破紀錄！'**
+  String get street38;
+
+  /// street_screen.dart：路人停在記憶翻牌攤（輪流）
+  ///
+  /// In zh, this message translates to:
+  /// **'翻牌最好玩了！'**
+  String get street39;
+
+  /// street_screen.dart：路人停在記憶翻牌攤，另一位（輪流）
+  ///
+  /// In zh, this message translates to:
+  /// **'記憶力大考驗！'**
+  String get street40;
+
+  /// street_screen.dart：路人停在記憶翻牌攤，另一位（輪流）
+  ///
+  /// In zh, this message translates to:
+  /// **'看我一次翻對！'**
+  String get street41;
+
+  /// street_screen.dart：路人停在還沒開張的攤位（輪流）
+  ///
+  /// In zh, this message translates to:
+  /// **'這攤什麼時候開啊？'**
+  String get street42;
+
+  /// street_screen.dart：路人停在還沒開張的攤位（輪流）
+  ///
+  /// In zh, this message translates to:
+  /// **'好期待喔！'**
+  String get street43;
+
+  /// street_screen.dart：路人停在還沒開張的攤位（輪流）
+  ///
+  /// In zh, this message translates to:
+  /// **'下次再來看看。'**
+  String get street44;
+
+  /// street_screen.dart：路人走過我的攤位，還沒開張（輪流）
+  ///
+  /// In zh, this message translates to:
+  /// **'咦？這攤還沒營業。'**
+  String get street45;
+
+  /// street_screen.dart：路人走過我的攤位，冷清或賣完（輪流）
+  ///
+  /// In zh, this message translates to:
+  /// **'好冷清喔，去別攤看看。'**
+  String get street46;
+
+  /// street_screen.dart：路人走過我的攤位，冷清或賣完（輪流）
+  ///
+  /// In zh, this message translates to:
+  /// **'今天好像沒什麼東西。'**
+  String get street47;
+
+  /// street_screen.dart：路人在我的攤位櫃台前，生意好（輪流）
+  ///
+  /// In zh, this message translates to:
+  /// **'老闆，來一份！'**
+  String get street48;
+
+  /// street_screen.dart：路人在我的攤位櫃台前，生意好（輪流）
+  ///
+  /// In zh, this message translates to:
+  /// **'這攤好熱門！'**
+  String get street49;
+
+  /// street_screen.dart：路人走過我的攤位，普通（輪流）
+  ///
+  /// In zh, this message translates to:
+  /// **'聞起來還不錯耶。'**
+  String get street50;
+
+  /// street_screen.dart：路人走過我的攤位，普通（輪流）
+  ///
+  /// In zh, this message translates to:
+  /// **'等等再來買！'**
+  String get street51;
+
+  /// street_screen.dart：夜市街我的攤位人氣標記（還沒開張）
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未開張'**
+  String get street52;
+
+  /// street_screen.dart：夜市街我的攤位人氣標記（食材賣完）
+  ///
+  /// In zh, this message translates to:
+  /// **'賣完了'**
+  String get street53;
+
+  /// street_screen.dart：人氣標記給讀螢幕軟體的說明
+  ///
+  /// In zh, this message translates to:
+  /// **'人氣：{level}'**
+  String street54(String level);
+
+  /// street_screen.dart：夜市街我的攤位人氣標記的小字
+  ///
+  /// In zh, this message translates to:
+  /// **'熱門'**
+  String get street55;
+
+  /// street_screen.dart：夜市街我的攤位人氣標記的小字
+  ///
+  /// In zh, this message translates to:
+  /// **'普通'**
+  String get street56;
+
+  /// street_screen.dart：夜市街我的攤位人氣標記的小字
+  ///
+  /// In zh, this message translates to:
+  /// **'冷清'**
+  String get street57;
 }
 
 class _AppLocalizationsDelegate

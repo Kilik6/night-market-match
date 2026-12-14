@@ -32,7 +32,7 @@ class StreetScreen extends StatefulWidget {
   State<StreetScreen> createState() => _StreetScreenState();
 }
 
-class _StreetScreenState extends State<StreetScreen> {
+class _StreetScreenState extends State<StreetScreen> with SingleTickerProviderStateMixin {
   /// 夜市街插畫（3:1），高度撐滿街景區，左右捲動。
   static const _art = 'assets/street/street.jpg';
   static const _player = 'assets/street/player.png';
@@ -52,16 +52,116 @@ class _StreetScreenState extends State<StreetScreen> {
 
   double _centerX(StreetStall s) => _stallCenters[s.index] * _scale;
 
-  /// 街上散步的路人：在 [from]～[to] 之間來回走（以圖寬 1728 計），[feetY] 越大站得越前面。
+  /// 路人在攤位前停下來的位置：避開攤位正中間（玩家站的地方），泡泡才不會蓋住「你」。
+  static const _mineStop = 215.0;
+  static const _mineStopRight = 365.0;
+  static const _cardsStop = 455.0;
+  static const _cardsStop2 = 560.0;
+  static const _balloonsStop = 1035.0;
+  static const _pinballStop = 1470.0;
+
+  /// 站到攤位櫃台前面時腳踩的位置（以圖高 576 計）。
+  static const _counterY = 418.0;
+
+  /// 街上的路人。有的會逛我的攤位、翻牌攤並說話，有的只是來回散步。[feetY] 越大站得越前面。
   static const _walkers = [
-    _Walker('assets/street/walker_1.png', from: 380, to: 900, feetY: 506, seconds: 16, phase: 0.2, height: 112),
-    _Walker('assets/street/walker_2.png', from: 700, to: 1250, feetY: 548, seconds: 20, phase: 0.6, height: 118),
-    _Walker('assets/street/walker_3.png', from: 1000, to: 1560, feetY: 514, seconds: 18, phase: 0.1, height: 116),
-    _Walker('assets/street/walker_4.png', from: 230, to: 700, feetY: 556, seconds: 14, phase: 0.8, height: 100),
-    _Walker('assets/street/walker_5.png', from: 1200, to: 1680, feetY: 524, seconds: 15, phase: 0.4, height: 98),
+    // 逛到我的攤位看看，再去翻牌攤
+    _Walker('assets/street/walker_1.png',
+        stops: [
+          _Stop(900),
+          _Stop(_mineStop, busyY: _counterY, pause: 2.4, line: _Line.mine), // 生意好就走到櫃台前買
+          _Stop(_cardsStop2 - 30),
+          _Stop(_cardsStop2, y: _counterY, pause: 3.2, line: _Line.cards), // 往上走到翻牌攤前面玩
+          _Stop(_cardsStop2 + 30),
+        ],
+        feetY: 506,
+        speed: 42,
+        phase: 0.05,
+        height: 112),
+    // 逛到還沒開的射氣球攤看看
+    _Walker('assets/street/walker_2.png',
+        stops: [_Stop(700), _Stop(_balloonsStop, pause: 2.4, line: _Line.comingSoon), _Stop(1250)],
+        feetY: 548,
+        speed: 28,
+        phase: 0.6,
+        height: 118),
+    // 從街尾走來玩翻牌
+    _Walker('assets/street/walker_3.png',
+        stops: [
+          _Stop(1560),
+          _Stop(_cardsStop + 30),
+          _Stop(_cardsStop, y: _counterY, pause: 3.2, line: _Line.cardsToo),
+          _Stop(_cardsStop + 40),
+          _Stop(1100),
+        ],
+        feetY: 514,
+        speed: 40,
+        phase: 0.35,
+        height: 116),
+    // 小朋友在我的攤位前張望
+    _Walker('assets/street/walker_4.png',
+        stops: [_Stop(720), _Stop(_mineStopRight, pause: 2.2, line: _Line.mine)],
+        feetY: 556,
+        speed: 34,
+        phase: 0.5,
+        height: 100),
+    // 在還沒開的彈珠台前張望
+    _Walker('assets/street/walker_5.png',
+        stops: [_Stop(1200), _Stop(1680), _Stop(_pinballStop, pause: 2.4, line: _Line.comingSoon)],
+        feetY: 524,
+        speed: 32,
+        phase: 0.4,
+        height: 98),
   ];
 
+  /// 我的攤位現在生意好不好（有開張、有食材、人氣夠）。
+  bool get _mineBusy {
+    final store = _launcher.store;
+    if (!store.stallOpened) return false;
+    final stats = store.stallStats;
+    return stats.stock > 0 && stats.busy;
+  }
+
+  /// 路人的台詞：同一個地方有好幾句輪流講；我的攤位那幾句看生意好不好，提醒玩家去顧攤。
+  String _say(_Line line, int round) {
+    final store = _launcher.store;
+    final List<String> lines;
+    switch (line) {
+      case _Line.cards:
+        lines = [l10n.street36, l10n.street38, l10n.street39];
+      case _Line.cardsToo:
+        lines = [l10n.street37, l10n.street40, l10n.street41];
+      case _Line.comingSoon:
+        lines = [l10n.street42, l10n.street43, l10n.street44];
+      case _Line.mine:
+        final stats = store.stallStats;
+        if (!store.stallOpened) {
+          lines = [l10n.street32, l10n.street45];
+        } else if (stats.stock == 0 || stats.quiet) {
+          lines = [l10n.street33, l10n.street46, l10n.street47];
+        } else if (stats.busy) {
+          lines = [l10n.street35, l10n.street48, l10n.street49];
+        } else {
+          lines = [l10n.street34, l10n.street50, l10n.street51];
+        }
+    }
+    return lines[round % lines.length];
+  }
+
   final _scroll = ScrollController();
+
+  /// 畫面跟著小人走的捲動。自己一格一格 jumpTo，不用 animateTo：捲動區在 animateTo 期間會忽略點擊，
+  /// 走路途中點攤位（例如點兩下我的攤位）就會被吃掉。
+  late final _follow = AnimationController(vsync: this)..addListener(_onFollow);
+  double _followFrom = 0;
+  double _followTo = 0;
+
+  void _onFollow() {
+    if (!_scroll.hasClients) return;
+    final t = Curves.easeInOut.transform(_follow.value);
+    _scroll.jumpTo(_followFrom + (_followTo - _followFrom) * t);
+  }
+
   late StreetStall _at = widget.initial;
   bool _facingLeft = false;
 
@@ -79,6 +179,7 @@ class _StreetScreenState extends State<StreetScreen> {
 
   @override
   void dispose() {
+    _follow.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -86,8 +187,12 @@ class _StreetScreenState extends State<StreetScreen> {
   void _scrollTo(StreetStall s, {bool animate = true, Duration? duration}) {
     if (!_scroll.hasClients) return;
     final target = (_centerX(s) - _viewport / 2).clamp(0.0, _scroll.position.maxScrollExtent);
+    _follow.stop();
     if (animate) {
-      _scroll.animateTo(target, duration: duration ?? _walkTime, curve: Curves.easeInOut);
+      _followFrom = _scroll.offset;
+      _followTo = target;
+      _follow.duration = duration ?? _walkTime;
+      _follow.forward(from: 0);
     } else {
       _scroll.jumpTo(target);
     }
@@ -95,7 +200,11 @@ class _StreetScreenState extends State<StreetScreen> {
 
   /// 手指滑完（含甩動後慣性滑完）停下來：走到畫面正中間最近的那一攤；還是同一攤就拉回置中。
   bool _onUserScroll(UserScrollNotification n) {
-    if (n.direction != ScrollDirection.idle || !_scroll.hasClients) return false;
+    if (n.direction != ScrollDirection.idle) {
+      _follow.stop(); // 手指拖街景：交給手指
+      return false;
+    }
+    if (!_scroll.hasClients) return false;
     final center = _scroll.offset + _viewport / 2;
     var nearest = _at;
     for (final s in StreetStall.values) {
@@ -114,6 +223,15 @@ class _StreetScreenState extends State<StreetScreen> {
 
   /// 正在走路（身體一跳一跳、左右搖），走到了就停。
   bool _walking = false;
+
+  /// 點街上的攤位：走過去；已經站在我的攤位前面再點一下（等於點兩下）就直接進攤位。
+  void _tapStall(StreetStall s) {
+    if (s == _at && s == StreetStall.mine) {
+      _open(StallScreen(launcher: _launcher));
+    } else {
+      _goTo(s);
+    }
+  }
 
   void _goTo(StreetStall s) {
     if (s == _at) return;
@@ -288,7 +406,7 @@ class _StreetScreenState extends State<StreetScreen> {
             child: GestureDetector(
               key: ValueKey('street_stall_${s.name}'),
               behavior: HitTestBehavior.opaque,
-              onTap: () => _goTo(s),
+              onTap: () => _tapStall(s),
               child: Semantics(button: true, selected: s == _at, label: name(s), child: const SizedBox.expand()),
             ),
           ),
@@ -330,8 +448,17 @@ class _StreetScreenState extends State<StreetScreen> {
             top: _stallTop * k + 4,
             child: IgnorePointer(child: _coinBubble(pending)),
           ),
+        // 我的攤位人氣標記（雨棚左上角，和右上角的金幣泡泡對稱）
+        Positioned(
+          left: (_stallCenters[StreetStall.mine.index] - 95) * k,
+          top: _stallTop * k + 4,
+          child: IgnorePointer(child: _popularityBadge()),
+        ),
+        // 櫃台前排隊的客人（站得比路人後面，先畫）
+        for (var i = 0; i < _queueSize; i++) _queueCustomer(i, k),
         // 站在玩家後面的路人先畫，前面的後畫（被擋住的感覺）
-        for (final w in _walkers.where((w) => w.feetY < _feetY)) _Passerby(walker: w, scale: k),
+        for (final w in _walkers.where((w) => w.feetY < _feetY))
+          _Passerby(walker: w, scale: k, say: _say, busy: _mineBusy),
         // 玩家：走到所在攤位前面
         AnimatedPositioned(
           duration: _walkTime,
@@ -366,10 +493,108 @@ class _StreetScreenState extends State<StreetScreen> {
             ),
           ),
         ),
-        for (final w in _walkers.where((w) => w.feetY >= _feetY)) _Passerby(walker: w, scale: k),
+        for (final w in _walkers.where((w) => w.feetY >= _feetY))
+          _Passerby(walker: w, scale: k, say: _say, busy: _mineBusy),
       ],
     );
   }
+
+  /// 我的攤位櫃台前排幾位客人：熱門 2 位、普通 1 位、冷清或賣完沒人（熱門時藍衣男孩還會走來買，共 3 位）。
+  int get _queueSize {
+    final store = _launcher.store;
+    if (!store.stallOpened) return 0;
+    final stats = store.stallStats;
+    if (stats.stock == 0 || stats.quiet) return 0;
+    return stats.busy ? 2 : 1;
+  }
+
+  /// 排隊客人：借用平常只在街尾走動的路人（不會和我的攤位同時入鏡）。站在櫃台前，左右翻轉朝向攤位中間。
+  static const _queue = [
+    (image: 'assets/street/walker_5.png', x: 300.0, height: 98.0, baseY: 524.0),
+    (image: 'assets/street/walker_2.png', x: 362.0, height: 118.0, baseY: 548.0),
+  ];
+
+  Widget _queueCustomer(int i, double k) {
+    final c = _queue[i];
+    // 站在櫃台前＝離得比較遠，跟走到櫃台前的路人一樣縮小
+    final h = c.height * k * (1 - (c.baseY - _counterY) / 576 * 0.8);
+    return Positioned(
+      key: ValueKey('street_queue_$i'),
+      left: c.x * k - h * 0.3,
+      top: _counterY * k - h,
+      child: IgnorePointer(
+        child: Transform.flip(flipX: true, child: Image.asset(c.image, height: h, excludeFromSemantics: true)),
+      ),
+    );
+  }
+
+  /// 我的攤位人氣：1～3 團火加小字（冷清／普通／熱門）；沒開張、賣完改寫字。
+  Widget _popularityBadge() {
+    final store = _launcher.store;
+    final stats = store.stallStats;
+    final Widget content;
+    final String label;
+    if (!store.stallOpened) {
+      label = l10n.street52;
+      content = Text(label, style: _badgeText);
+    } else if (stats.stock == 0) {
+      label = l10n.street53;
+      content = Text(label, style: _badgeText);
+    } else {
+      final heat = stats.busy ? _Heat.hot : (stats.quiet ? _Heat.cold : _Heat.warm);
+      label = l10n.street54(_heatWord(heat));
+      content = _heatRow(heat);
+    }
+    return Semantics(
+      label: label,
+      child: Container(
+        key: const ValueKey('street_mine_popularity'),
+        padding: const EdgeInsets.fromLTRB(6, 3, 6, 3),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFF4DC),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: StreetColors.goldEdge, width: 2),
+        ),
+        child: ExcludeSemantics(child: content),
+      ),
+    );
+  }
+
+  String _heatWord(_Heat h) => switch (h) {
+        _Heat.hot => l10n.street55,
+        _Heat.warm => l10n.street56,
+        _Heat.cold => l10n.street57,
+      };
+
+  /// 火焰越多越熱門（用系統的 🔥，不加字）；冷清時是一團轉成灰色、快熄掉的火。
+  Widget _heatRow(_Heat heat) {
+    final flames = switch (heat) { _Heat.hot => 3, _Heat.warm => 2, _Heat.cold => 1 };
+    Widget flame(int i) =>
+        Text('🔥', key: ValueKey('street_flame_$i'), style: const TextStyle(fontSize: 13, height: 1.1));
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < flames; i++)
+          if (heat == _Heat.cold)
+            const ColorFiltered(
+                colorFilter: _greyscale,
+                child: Opacity(
+                    opacity: 0.7,
+                    child: Text('🔥', key: ValueKey('street_flame_0'), style: TextStyle(fontSize: 13, height: 1.1))))
+          else
+            flame(i),
+      ],
+    );
+  }
+
+  static const _greyscale = ColorFilter.matrix(<double>[
+    0.2126, 0.7152, 0.0722, 0, 0, //
+    0.2126, 0.7152, 0.0722, 0, 0,
+    0.2126, 0.7152, 0.0722, 0, 0,
+    0, 0, 0, 1, 0,
+  ]);
+
+  static const _badgeText = TextStyle(color: StreetColors.goldInk, fontSize: 11, fontWeight: FontWeight.w900);
 
   Widget _coinBubble(int coins) => Container(
         key: const ValueKey('street_stall_pending'),
@@ -843,47 +1068,126 @@ class _WalkBobState extends State<_WalkBob> with SingleTickerProviderStateMixin 
       );
 }
 
-/// 一位路人的設定。
+/// 我的攤位人氣的三種熱度。
+enum _Heat { hot, warm, cold }
+
+/// 路人在攤位前停下來說的話。
+enum _Line { mine, cards, cardsToo, comingSoon }
+
+/// 路人行程的一站：走到 [x]（以圖寬 1728 計，是路人的中心）後停 [pause] 秒；有 [line] 就冒泡泡說話。
+/// [y] 是腳踩的位置（以圖高 576 計），沒給就走在自己平常那條線上；給比較小的值就是往上走到攤位前面。
+///
+/// [busyY]：我的攤位生意好的時候改走到這裡（例如櫃台前面買東西）。
+class _Stop {
+  const _Stop(this.x, {this.y, this.busyY, this.pause = 0, this.line});
+  final double x;
+  final double? y;
+  final double? busyY;
+  final double pause;
+  final _Line? line;
+}
+
+/// 一位路人的設定：照 [stops] 的順序繞一圈再從頭走。
 class _Walker {
   const _Walker(this.image,
-      {required this.from,
-      required this.to,
-      required this.feetY,
-      required this.seconds,
-      required this.phase,
-      required this.height});
+      {required this.stops, required this.feetY, required this.speed, required this.phase, required this.height});
   final String image;
-  final double from;
-  final double to;
+  final List<_Stop> stops;
   final double feetY;
 
-  /// 走一趟（單程）要幾秒。
-  final int seconds;
+  /// 每秒走多少（以圖寬 1728 計）。
+  final double speed;
 
-  /// 一開始走到來回的哪裡（0～1），大家才不會同時轉身。
+  /// 一開始在行程的哪裡（0～1），大家才不會同時轉身。
   final double phase;
 
   /// 身高（以圖高 576 計）。
   final double height;
 }
 
-/// 在街上來回散步的路人：一跳一跳地走，到底就轉身往回走。開了減少動態效果時站著不動。
+/// 行程裡的一段：走路（從 [from] 走到 [to]）或停下（兩點一樣，可能在說話）。位置是（x, 腳踩的 y）。
+class _Leg {
+  _Leg(this.from, this.to, this.seconds, {this.line, required this.facingLeft});
+  final Offset from;
+  final Offset to;
+  final double seconds;
+  final _Line? line;
+  final bool facingLeft;
+  bool get walking => from != to;
+}
+
+/// 在街上照行程走的路人：一步一步地走，到攤位前停下來看看、說句話。開了減少動態效果時站著不動、不說話。
 class _Passerby extends StatefulWidget {
-  const _Passerby({required this.walker, required this.scale});
+  const _Passerby({required this.walker, required this.scale, required this.say, required this.busy});
   final _Walker walker;
   final double scale;
+
+  /// 台詞：同一個地方有好幾句，每繞一圈（[round]）換一句；我的攤位那句要看攤位生意好不好。
+  final String Function(_Line line, int round) say;
+
+  /// 我的攤位生意好：有的路人會走到櫃台前面買東西。
+  final bool busy;
 
   @override
   State<_Passerby> createState() => _PasserbyState();
 }
 
 class _PasserbyState extends State<_Passerby> with SingleTickerProviderStateMixin {
+  late List<_Leg> _legs = _plan(widget.walker, widget.busy);
+  late double _total = _legs.fold(0.0, (t, l) => t + l.seconds);
   late final _c = AnimationController(
     vsync: this,
-    duration: Duration(seconds: widget.walker.seconds * 2),
+    duration: Duration(milliseconds: (_total * 1000).round()),
     value: widget.walker.phase,
-  );
+  )..addListener(_countRounds);
   bool _still = false;
+
+  /// 繞了幾圈（換台詞用）。
+  int _round = 0;
+  double _last = 0;
+
+  void _countRounds() {
+    if (_c.value < _last) _round++;
+    _last = _c.value;
+  }
+
+  @override
+  void didUpdateWidget(_Passerby old) {
+    super.didUpdateWidget(old);
+    if (old.busy == widget.busy) return;
+    // 攤位生意變了（例如剛從我的攤位回來）：重排行程，走到一半的位置照比例接上
+    _legs = _plan(widget.walker, widget.busy);
+    _total = _legs.fold(0.0, (t, l) => t + l.seconds);
+    _c.duration = Duration(milliseconds: (_total * 1000).round());
+    if (_c.isAnimating) _c.repeat();
+  }
+
+  static List<_Leg> _plan(_Walker w, bool busy) {
+    final legs = <_Leg>[];
+    var left = false;
+    Offset at(_Stop s) => Offset(s.x, (busy ? s.busyY : null) ?? s.y ?? w.feetY);
+    for (var i = 0; i < w.stops.length; i++) {
+      final a = at(w.stops[i]);
+      final next = w.stops[(i + 1) % w.stops.length];
+      final b = at(next);
+      if (a != b) {
+        if (a.dx != b.dx) left = b.dx < a.dx;
+        legs.add(_Leg(a, b, (b - a).distance / w.speed, facingLeft: left));
+      }
+      if (next.pause > 0) legs.add(_Leg(b, b, next.pause, line: next.line, facingLeft: left));
+    }
+    return legs;
+  }
+
+  /// 現在走到哪一段、這段走了多少。
+  (_Leg, double) _now() {
+    var t = _c.value * _total;
+    for (final l in _legs) {
+      if (t <= l.seconds) return (l, l.seconds == 0 ? 1 : t / l.seconds);
+      t -= l.seconds;
+    }
+    return (_legs.last, 1);
+  }
 
   @override
   void didChangeDependencies() {
@@ -906,28 +1210,48 @@ class _PasserbyState extends State<_Passerby> with SingleTickerProviderStateMixi
   Widget build(BuildContext context) {
     final w = widget.walker;
     final k = widget.scale;
-    final h = w.height * k;
+    const bubbleH = 26.0;
+    const boxW = 190.0;
     return AnimatedBuilder(
       animation: _c,
-      builder: (context, child) {
-        // 前半段往右走，後半段往左走
-        final t = _c.value;
-        final goingRight = t < 0.5;
-        final p = goingRight ? t * 2 : 2 - t * 2;
-        final x = (w.from + (w.to - w.from) * Curves.easeInOut.transform(p)) * k;
+      builder: (context, _) {
+        final (leg, p) = _now();
+        final pos = Offset.lerp(leg.from, leg.to, Curves.easeInOut.transform(p))!;
+        final x = pos.dx * k;
+        // 往上走到攤位前面＝離得比較遠，人稍微變小
+        final h = w.height * k * (1 - (w.feetY - pos.dy) / 576 * 0.8);
+        final line = _still ? null : leg.line;
         return Positioned(
-          left: x - h * 0.3,
-          top: w.feetY * k - h,
+          left: x - boxW / 2,
+          top: pos.dy * k - h - bubbleH,
+          width: boxW,
           child: IgnorePointer(
-            child: Transform.flip(flipX: !goingRight, child: child),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  height: bubbleH,
+                  child: AnimatedOpacity(
+                    opacity: line == null ? 0 : 1,
+                    duration: const Duration(milliseconds: 200),
+                    child: line == null
+                        ? const SizedBox.shrink()
+                        : FittedBox(fit: BoxFit.scaleDown, child: SpeechBubble(widget.say(line, _round))),
+                  ),
+                ),
+                _WalkBob(
+                  walking: !_still && leg.walking,
+                  stride: const Duration(milliseconds: 1100),
+                  child: Transform.flip(
+                    flipX: leg.facingLeft,
+                    child: Image.asset(w.image, height: h, excludeFromSemantics: true),
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },
-      child: _WalkBob(
-        walking: !_still,
-        stride: const Duration(milliseconds: 1100),
-        child: Image.asset(w.image, height: h, excludeFromSemantics: true),
-      ),
     );
   }
 }

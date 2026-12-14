@@ -27,8 +27,8 @@ class StallStats {
   /// 食材最多存幾份：攤車越大放越多。
   int get maxStock => 30 + 10 * level;
 
-  /// 每份賣多少金幣。
-  int get price => 3 + level;
+  /// 每份賣多少金幣：每升兩級多 1 枚（Lv.1 是 3、Lv.10 是 8）。
+  int get price => 3 + level ~/ 2;
 
   /// 人氣 0～100：招牌菜越多、攤車越大越熱鬧；食材賣完就冷清。
   int get popularity {
@@ -46,7 +46,7 @@ class StallStats {
   int get incomePerHour => stock > 0 ? customersPerHour * price : 0;
 
   /// 升到下一級要花的金幣；已經滿級回傳 null。
-  int? get upgradeCost => level >= maxLevel ? null : 200 * level;
+  int? get upgradeCost => level >= maxLevel ? null : 500 * level;
 
   /// 再上架一道招牌菜要花的金幣；滿了回傳 null。第一道免費。
   int? get dishCost => dishes >= maxDishes ? null : 150 * dishes;

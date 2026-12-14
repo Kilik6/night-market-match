@@ -18,17 +18,21 @@ void main() {
     });
 
     test('升級和上架的價錢；滿了回傳 null', () {
-      expect(const StallStats(level: 1, dishes: 1, stock: 0).upgradeCost, 200);
+      expect(const StallStats(level: 1, dishes: 1, stock: 0).upgradeCost, 500);
+      expect(const StallStats(level: 9, dishes: 1, stock: 0).upgradeCost, 4500);
+      expect(const StallStats(level: 1, dishes: 1, stock: 0).price, 3);
+      expect(const StallStats(level: 2, dishes: 1, stock: 0).price, 4);
+      expect(const StallStats(level: 10, dishes: 1, stock: 0).price, 8);
       expect(const StallStats(level: StallStats.maxLevel, dishes: 1, stock: 0).upgradeCost, isNull);
       expect(const StallStats(level: 1, dishes: 2, stock: 0).dishCost, 300);
       expect(const StallStats(level: 1, dishes: StallStats.maxDishes, stock: 0).dishCost, isNull);
     });
 
     test('結算：最多累積 8 小時、賣的份數不超過食材，不滿一份的零頭留到下次', () {
-      const stats = StallStats(level: 1, dishes: 1, stock: 40); // 每小時 5 位、每份 4
+      const stats = StallStats(level: 1, dishes: 1, stock: 40); // 每小時 5 位、每份 3
       final hour = settleSales(stats: stats, elapsedMinutes: 60, pendingMinutes: 0, carry: 0);
       expect(hour.portions, 5);
-      expect(hour.coins, 20);
+      expect(hour.coins, 15);
 
       final capped = settleSales(stats: stats, elapsedMinutes: 600, pendingMinutes: 7 * 60, carry: 0);
       expect(capped.minutes, 60, reason: '已經累積 7 小時，只再算 1 小時');
@@ -70,22 +74,22 @@ void main() {
       expect(store.stallDishCandidates.map((f) => f.id), ['grilled_squid']);
     });
 
-    test('離線收入：一小時 20 金幣，最多 8 小時；領走歸零、看廣告領 2 倍', () async {
+    test('離線收入：一小時 15 金幣，最多 8 小時；領走歸零、看廣告領 2 倍', () async {
       final store = await load({'coins': 0});
       await store.openStall();
       now = now.add(const Duration(hours: 1));
-      expect(store.stallPendingPreview, 20);
-      expect(await store.collectStall(), 20);
-      expect(store.coins, 20);
+      expect(store.stallPendingPreview, 15);
+      expect(await store.collectStall(), 15);
+      expect(store.coins, 15);
       expect(store.stallPendingPreview, 0);
 
       now = now.add(const Duration(hours: 20));
       await store.settleStall();
       expect(store.stallPendingMinutes, 8 * 60, reason: '最多累積 8 小時');
       expect(store.stallStock, 0, reason: '剩下的 35 份在 8 小時內賣完');
-      expect(store.stallPending, 140);
-      expect(await store.collectStall(doubled: true), 280);
-      expect(store.coins, 300);
+      expect(store.stallPending, 105);
+      expect(await store.collectStall(doubled: true), 210);
+      expect(store.coins, 225);
     });
 
     test('食材賣完就沒收入；玩一局補 15 份（不超過上限）', () async {
@@ -113,13 +117,13 @@ void main() {
       });
       await store.openStall();
       expect(await store.addStallDish('grilled_squid'), isFalse, reason: '第二道要 150');
-      expect(await store.upgradeStall(), isFalse, reason: '升 2 級要 200');
+      expect(await store.upgradeStall(), isFalse, reason: '升 2 級要 500');
       expect(store.coins, 100);
-      await store.addCoins(150);
+      await store.addCoins(450);
       expect(await store.upgradeStall(), isTrue);
       expect(store.coins, 50);
       expect(store.stallLevel, 2);
-      expect(await store.upgradeStall(), isFalse, reason: '升 3 級要 400');
+      expect(await store.upgradeStall(), isFalse, reason: '升 3 級要 1000');
 
       await store.addCoins(500);
       expect(await store.addStallDish('oyster_omelette'), isFalse, reason: '沒吃過');
