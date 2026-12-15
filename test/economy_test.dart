@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:night_market_match/game/items.dart';
+import 'package:night_market_match/game/stall.dart';
 import 'package:night_market_match/services/economy.dart';
 import 'package:night_market_match/services/progress_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -45,6 +46,7 @@ void main() {
     });
     await store.checkIn();
     await store.claimShopAdCoins();
+    await store.addCoins(StallStats.openCost); // 開張費
     await store.openStall();
     now = now.add(const Duration(hours: 1));
     await store.collectStall(doubled: true);
@@ -60,6 +62,7 @@ void main() {
       'coins': 3000,
       'foods': ['bubble_tea', 'grilled_squid']
     });
+    await store.addCoins(StallStats.openCost); // 開張費
     await store.openStall();
     expect(await store.buyItem(ItemType.hourglass), isTrue);
     expect(await store.upgradeStall(), isTrue);
@@ -70,7 +73,13 @@ void main() {
       for (final (n, p) in events)
         if (n == 'spend_virtual_currency') (p['item_name'], p['value'])
     ];
-    expect(spent, [('item_hourglass', 300), ('stall_level_2', 500), ('stall_dish_2', 150), ('gear_abacus_1', 2000)]);
+    expect(spent, [
+      ('stall_open', 200),
+      ('item_hourglass', 300),
+      ('stall_level_2', 500),
+      ('stall_dish_2', 150),
+      ('gear_abacus_1', 2000)
+    ]);
     expect(store.coins, 50);
   });
 
@@ -80,6 +89,7 @@ void main() {
       'foods': ['bubble_tea'],
       'gear_abacus': 2,
     });
+    await store.addCoins(StallStats.openCost); // 開張費
     await store.openStall();
     events.clear();
     store.logEconomySnapshot();

@@ -17,6 +17,7 @@ import '../widgets/home_buttons.dart';
 import '../widgets/lanterns.dart';
 import '../widgets/night_scaffold.dart';
 import '../widgets/q_home_art.dart';
+import '../widgets/tutorial.dart';
 import 'achievements_screen.dart';
 import 'daily_screen.dart';
 import 'food_guide_screen.dart';
@@ -69,6 +70,18 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   ProgressStore get _store => widget.store;
   late final PurchaseService _purchases = widget.purchases ?? DevPurchaseService();
+
+  @override
+  void initState() {
+    super.initState();
+    // 新手第一次看到導覽：記一筆「教學開始」
+    if (!_store.tutorialDone) _store.beginTutorial();
+  }
+
+  Future<void> _skipTutorial() async {
+    await _store.finishTutorial(skipped: true);
+    if (mounted) setState(() {});
+  }
 
   /// 先把小吃圖片載入記憶體，第一次翻到牌時才不會閃一下。
   @override
@@ -184,19 +197,25 @@ class _HomeScreenState extends State<HomeScreen> {
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        EndlessSign(
-          buttonKey: 'play',
-          image: HomeArt.stall,
-          title: l10n.home21,
-          subtitle: l10n.home22,
-          go: l10n.home23,
-          goImage: HomeArt.goButton,
-          goMaxHeight: 54,
-          titleGap: 9,
-          // 今天還沒玩每日挑戰、攤位有收入可以領時亮紅點
-          dot: !_store.dailyChallengePlayed || _store.stallPendingPreview > 0,
-          onTap: _openStreet,
-          height: 120 * k,
+        TutorialTarget(
+          // 新手導覽第 1 步：開始遊戲
+          active: !_store.tutorialDone,
+          text: l10n.tutorial01,
+          onSkip: _skipTutorial,
+          child: EndlessSign(
+            buttonKey: 'play',
+            image: HomeArt.stall,
+            title: l10n.home21,
+            subtitle: l10n.home22,
+            go: l10n.home23,
+            goImage: HomeArt.goButton,
+            goMaxHeight: 54,
+            titleGap: 9,
+            // 今天還沒玩每日挑戰、攤位有收入可以領、存夠開張費時亮紅點
+            dot: !_store.dailyChallengePlayed || _store.stallPendingPreview > 0 || _store.canOpenStall,
+            onTap: _openStreet,
+            height: 120 * k,
+          ),
         ),
         SizedBox(height: 18 * k),
         Row(

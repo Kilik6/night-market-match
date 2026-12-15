@@ -62,6 +62,21 @@ class Economy {
         (a) => a.logSpendVirtualCurrency(itemName: item, virtualCurrencyName: currency, value: amount));
   }
 
+  /// 新手導覽：begin（第一次看到）、complete（走完）、skip（跳過），用 Google 建議的教學事件。
+  static void tutorial(String stage) {
+    if (!enabled) return;
+    final name =
+        switch (stage) { 'begin' => 'tutorial_begin', 'complete' => 'tutorial_complete', _ => 'tutorial_skip' };
+    _send(
+        name,
+        {},
+        (a) => switch (stage) {
+              'begin' => a.logTutorialBegin(),
+              'complete' => a.logTutorialComplete(),
+              _ => a.logEvent(name: 'tutorial_skip'),
+            });
+  }
+
   /// 開遊戲時記一次目前狀況：金幣存量、攤位、裝備、卡背，也設成使用者屬性方便分群。
   static void snapshot({
     required int coins,

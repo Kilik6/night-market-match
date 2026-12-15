@@ -13,6 +13,9 @@ class StallStats {
   static const maxHours = 8;
   static const restockPerGame = 15;
 
+  /// 開張費：新玩家先玩翻牌存到這麼多金幣，才能開自己的攤位。
+  static const openCost = 200;
+
   /// 人氣到這裡算熱鬧，低於 [quietBelow] 算冷清。
   static const busyFrom = 60;
   static const quietBelow = 30;

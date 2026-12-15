@@ -3478,11 +3478,11 @@ abstract class AppLocalizations {
   /// **'彈珠'**
   String get street29;
 
-  /// street_screen.dart：我的攤位還沒開張時的說明
+  /// street_screen.dart：夜市街我的攤位還沒開張的說明
   ///
   /// In zh, this message translates to:
-  /// **'擺一攤自己的小吃攤！客人上門就有金幣，翻牌可以補食材。'**
-  String get street30;
+  /// **'擺一攤自己的小吃攤！開張費 🪙 {cost}，客人上門就有金幣，翻牌可以補食材。'**
+  String street30(int cost);
 
   /// street_screen.dart：我的攤位按鈕（還沒有收入時）
   ///
@@ -3879,6 +3879,72 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'冷清'**
   String get street57;
+
+  /// tutorial：首頁新手導覽，指著開始遊戲
+  ///
+  /// In zh, this message translates to:
+  /// **'來逛夜市吧！'**
+  String get tutorial01;
+
+  /// tutorial：夜市街新手導覽，指著走透透
+  ///
+  /// In zh, this message translates to:
+  /// **'先從「夜市走透透」開始！'**
+  String get tutorial02;
+
+  /// tutorial：選擇夜市新手導覽，指著第一攤
+  ///
+  /// In zh, this message translates to:
+  /// **'點第一攤開始玩'**
+  String get tutorial03;
+
+  /// tutorial：第一關新手導覽，指著牌
+  ///
+  /// In zh, this message translates to:
+  /// **'翻開兩張一樣的小吃就能吃掉！'**
+  String get tutorial04;
+
+  /// tutorial：新手導覽的跳過按鈕
+  ///
+  /// In zh, this message translates to:
+  /// **'跳過教學'**
+  String get tutorial05;
+
+  /// street_screen.dart：我的攤位人氣牌，存夠開張費時
+  ///
+  /// In zh, this message translates to:
+  /// **'可以開張了！'**
+  String get street58;
+
+  /// street_screen.dart：我的攤位開張按鈕
+  ///
+  /// In zh, this message translates to:
+  /// **'🪙 {cost} 開張'**
+  String street59(int cost);
+
+  /// street_screen.dart：金幣不夠開張時的按鈕（按了走去翻牌攤）
+  ///
+  /// In zh, this message translates to:
+  /// **'存到 🪙 {cost} 就能開張（{coins}/{cost}）'**
+  String street60(int cost, int coins);
+
+  /// street_screen.dart：付了開張費後的提示
+  ///
+  /// In zh, this message translates to:
+  /// **'開張囉！客人很快就會上門'**
+  String get street61;
+
+  /// level_select_screen.dart：存夠開張費時的橫幅
+  ///
+  /// In zh, this message translates to:
+  /// **'存到 🪙 {cost} 了！回夜市街開一間自己的攤位吧'**
+  String levelSelect04(int cost);
+
+  /// No description provided for @street62.
+  ///
+  /// In zh, this message translates to:
+  /// **'開張大吉！'**
+  String get street62;
 }
 
 class _AppLocalizationsDelegate

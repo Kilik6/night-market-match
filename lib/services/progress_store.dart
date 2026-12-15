@@ -19,8 +19,11 @@ class ProgressStore {
   ProgressStore._(this._prefs, this._clock);
 
   /// [clock] 讓測試可以指定「今天」。
-  static Future<ProgressStore> load({DateTime Function()? clock}) async =>
-      ProgressStore._(await SharedPreferences.getInstance(), clock ?? DateTime.now);
+  static Future<ProgressStore> load({DateTime Function()? clock}) async {
+    final store = ProgressStore._(await SharedPreferences.getInstance(), clock ?? DateTime.now);
+    await store._initTutorial();
+    return store;
+  }
 
   static const _coinsKey = 'coins';
   static const _unlockedKey = 'unlocked';
@@ -62,6 +65,8 @@ class ProgressStore {
   static String _dailyProgressKey(String id) => 'daily_p_$id';
 
   /// 重置進度時要清掉的 key 前綴。
+  static const _tutorialDoneKey = 'tutorial_done';
+  static const _tutorialBegunKey = 'tutorial_begun';
   static const _resetPrefixes = ['stars_', 'best_score_', 'item_', 'gear_', 'stat_', 'daily_', 'checkin_', 'stall_'];
 
   final SharedPreferences _prefs;
@@ -640,15 +645,49 @@ class ProgressStore {
   /// 不寫入存檔，估算現在可以領多少（首頁、夜市街提醒用）。
   int get stallPendingPreview => stallOpened ? stallPending + _salesSinceLast().coins : 0;
 
-  /// 第一次打開攤位：從現在開始營業，先免費上架一道招牌菜（吃過的第一道，沒吃過就雞排）。
-  Future<void> openStall() async {
-    if (stallOpened) return;
+  // ---------- 新手導覽 ----------
+
+  /// 新手導覽走完或跳過了。
+  bool get tutorialDone => _prefs.getBool(_tutorialDoneKey) ?? false;
+
+  /// 開 App 時決定要不要看新手導覽，記下來：已經玩過的人（有金幣、過過關、吃過小吃或開了攤位）當作看過。
+  /// 要先記，不然新玩家在導覽途中簽到拿了金幣，就會被當成老玩家。
+  Future<void> _initTutorial() async {
+    if (_prefs.containsKey(_tutorialDoneKey)) return;
+    final played = coins > 0 || clears > 0 || unlocked > 1 || stallOpened || discoveredFoods.isNotEmpty;
+    await _prefs.setBool(_tutorialDoneKey, played);
+  }
+
+  /// 第一次看到導覽時記一筆「教學開始」（統計用，只記一次）。
+  Future<void> beginTutorial() async {
+    if (tutorialDone || _prefs.getBool(_tutorialBegunKey) == true) return;
+    await _prefs.setBool(_tutorialBegunKey, true);
+    Economy.tutorial('begin');
+  }
+
+  /// 走完（[skipped] 是按了跳過）。
+  Future<void> finishTutorial({bool skipped = false}) async {
+    if (tutorialDone) return;
+    await _prefs.setBool(_tutorialDoneKey, true);
+    Economy.tutorial(skipped ? 'skip' : 'complete');
+  }
+
+  /// 還沒開張、金幣也存夠開張費了（夜市街、選擇夜市提醒去開張）。
+  bool get canOpenStall => !stallOpened && coins >= StallStats.openCost;
+
+  /// 付開張費開攤位：從現在開始營業，先免費上架一道招牌菜（吃過的第一道，沒吃過就雞排）。
+  /// 已經開張回傳 true；金幣不夠回傳 false。
+  Future<bool> openStall() async {
+    if (stallOpened) return true;
+    if (coins < StallStats.openCost) return false;
+    await _spendCoins(StallStats.openCost, 'stall_open');
     await _prefs.setString(_stallLastKey, _clock().toIso8601String());
     if (stallMenu.isEmpty) {
       final found = discoveredFoods;
       final first = foods.firstWhere((f) => found.contains(f.id), orElse: () => foods.first);
       await _prefs.setStringList(_stallMenuKey, [first.id]);
     }
+    return true;
   }
 
   /// 把上次結算到現在的生意算進去：扣食材、累積金幣和時間。

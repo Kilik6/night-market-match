@@ -40,7 +40,7 @@ class _StallScreenState extends State<StallScreen> {
   }
 
   Future<void> _start() async {
-    await _store.openStall();
+    // 開張（付開張費）在夜市街做，這裡只結算
     await _store.settleStall();
     if (mounted) setState(() {});
   }
