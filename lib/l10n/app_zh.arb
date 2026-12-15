@@ -2788,9 +2788,14 @@
   "@street29": {
     "description": "street_screen.dart：小地圖：彈珠台"
   },
-  "street30": "擺一攤自己的小吃攤！客人上門就有金幣，翻牌可以補食材。",
+  "street30": "擺一攤自己的小吃攤！開張費 🪙 {cost}，客人上門就有金幣，翻牌可以補食材。",
   "@street30": {
-    "description": "street_screen.dart：我的攤位還沒開張時的說明"
+    "description": "street_screen.dart：夜市街我的攤位還沒開張的說明",
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
   },
   "street31": "進攤位",
   "@street31": {
@@ -3154,5 +3159,64 @@
   "street57": "冷清",
   "@street57": {
     "description": "street_screen.dart：夜市街我的攤位人氣標記的小字"
-  }
+  },
+  "tutorial01": "來逛夜市吧！",
+  "@tutorial01": {
+    "description": "tutorial：首頁新手導覽，指著開始遊戲"
+  },
+  "tutorial02": "先從「夜市走透透」開始！",
+  "@tutorial02": {
+    "description": "tutorial：夜市街新手導覽，指著走透透"
+  },
+  "tutorial03": "點第一攤開始玩",
+  "@tutorial03": {
+    "description": "tutorial：選擇夜市新手導覽，指著第一攤"
+  },
+  "tutorial04": "翻開兩張一樣的小吃就能吃掉！",
+  "@tutorial04": {
+    "description": "tutorial：第一關新手導覽，指著牌"
+  },
+  "tutorial05": "跳過教學",
+  "@tutorial05": {
+    "description": "tutorial：新手導覽的跳過按鈕"
+  },
+  "street58": "可以開張了！",
+  "@street58": {
+    "description": "street_screen.dart：我的攤位人氣牌，存夠開張費時"
+  },
+  "street59": "🪙 {cost} 開張",
+  "@street59": {
+    "description": "street_screen.dart：我的攤位開張按鈕",
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "street60": "存到 🪙 {cost} 就能開張（{coins}/{cost}）",
+  "@street60": {
+    "description": "street_screen.dart：金幣不夠開張時的按鈕（按了走去翻牌攤）",
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      },
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "street61": "開張囉！客人很快就會上門",
+  "@street61": {
+    "description": "street_screen.dart：付了開張費後的提示"
+  },
+  "levelSelect04": "存到 🪙 {cost} 了！回夜市街開一間自己的攤位吧",
+  "@levelSelect04": {
+    "description": "level_select_screen.dart：存夠開張費時的橫幅",
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "street62": "開張大吉！"
 }

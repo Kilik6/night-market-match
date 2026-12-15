@@ -68,6 +68,7 @@ void main() {
       await store.restockStall();
       expect(store.stallOpened, isFalse);
 
+      await store.addCoins(StallStats.openCost); // 開張費
       await store.openStall();
       expect(store.stallMenu, ['bubble_tea']);
       expect(store.stallStock, 40, reason: '一開張食材是滿的');
@@ -76,6 +77,7 @@ void main() {
 
     test('離線收入：一小時 15 金幣，最多 8 小時；領走歸零、看廣告領 2 倍', () async {
       final store = await load({'coins': 0});
+      await store.addCoins(StallStats.openCost); // 開張費
       await store.openStall();
       now = now.add(const Duration(hours: 1));
       expect(store.stallPendingPreview, 15);
@@ -94,6 +96,7 @@ void main() {
 
     test('食材賣完就沒收入；玩一局補 15 份（不超過上限）', () async {
       final store = await load({});
+      await store.addCoins(StallStats.openCost); // 開張費
       await store.openStall();
       now = now.add(const Duration(hours: 10));
       await store.collectStall();
@@ -115,6 +118,7 @@ void main() {
         'coins': 100,
         'foods': ['bubble_tea', 'grilled_squid']
       });
+      await store.addCoins(StallStats.openCost); // 開張費
       await store.openStall();
       expect(await store.addStallDish('grilled_squid'), isFalse, reason: '第二道要 150');
       expect(await store.upgradeStall(), isFalse, reason: '升 2 級要 500');
@@ -135,6 +139,7 @@ void main() {
 
     test('重置進度會清掉攤位', () async {
       final store = await load({});
+      await store.addCoins(StallStats.openCost); // 開張費
       await store.openStall();
       await store.upgradeStall();
       await store.resetProgress();

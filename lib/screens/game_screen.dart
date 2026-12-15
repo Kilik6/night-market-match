@@ -19,6 +19,7 @@ import '../widgets/card_widget.dart';
 import '../widgets/coin.dart';
 import '../widgets/game_widgets.dart';
 import '../services/economy.dart';
+import '../widgets/tutorial.dart';
 import '../widgets/match_effects.dart';
 import '../widgets/night_scaffold.dart';
 import '../l10n/l10n.dart';
@@ -303,6 +304,26 @@ class _GameScreenState extends State<GameScreen> {
     return earned;
   }
 
+  /// 新手導覽：第一關、記牌時間過了、還沒配對成功。
+  bool get _tutorialCards =>
+      !_store.tutorialDone && _levelIndex == 0 && !_game.isPreviewing && !_game.isMatched.contains(true);
+
+  /// 下一張要翻的牌：已經翻開一張就指另一張一樣的，不然指第一張。
+  int get _tutorialCard {
+    final cards = _game.cards;
+    final open = [
+      for (var i = 0; i < cards.length; i++)
+        if (_game.isFaceUp(i) && !_game.isMatched[i]) i
+    ];
+    if (open.isEmpty) return 0;
+    final first = open.first;
+    return [
+          for (var i = 0; i < cards.length; i++)
+            if (i != first && cards[i].id == cards[first].id) i
+        ].firstOrNull ??
+        0;
+  }
+
   void _onCardTap(int index) {
     if (_paused) return;
     final result = _game.pick(index);
@@ -328,6 +349,8 @@ class _GameScreenState extends State<GameScreen> {
   /// 配對成功（翻牌或放大鏡）：音效、震動、提示、圖鑑紀錄，全部配完就過關。
   void _onMatched() {
     final food = _game.lastMatched!;
+    // 新手導覽：第一關第一次配對成功就算走完
+    if (!_store.tutorialDone && _levelIndex == 0) _store.finishTutorial();
     _addBursts();
     final isNew = !_store.discoveredFoods.contains(food.id);
     _store.recordMatch(food, _game.lastCombo);
@@ -822,6 +845,14 @@ class _GameScreenState extends State<GameScreen> {
                     ),
                 ],
               ),
+              // 新手導覽第 4 步：手指指著下一張要翻的牌
+              if (_tutorialCards)
+                Positioned(
+                  left: cardCenter(_tutorialCard).dx - 130,
+                  width: 260,
+                  bottom: (cardHeight + gap) * ((count - 1) ~/ columns + 1) - gap - cardCenter(_tutorialCard).dy + 4,
+                  child: IgnorePointer(child: TutorialTip(text: l10n.tutorial04)),
+                ),
               // 開局提示框：牌桌正中央倒數
               if (_game.isPreviewing)
                 Positioned.fill(

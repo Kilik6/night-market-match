@@ -2055,7 +2055,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get street29 => '彈珠';
 
   @override
-  String get street30 => '擺一攤自己的小吃攤！客人上門就有金幣，翻牌可以補食材。';
+  String street30(int cost) {
+    return '擺一攤自己的小吃攤！開張費 🪙 $cost，客人上門就有金幣，翻牌可以補食材。';
+  }
 
   @override
   String get street31 => '進攤位';
@@ -2288,4 +2290,43 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get street57 => '冷清';
+
+  @override
+  String get tutorial01 => '來逛夜市吧！';
+
+  @override
+  String get tutorial02 => '先從「夜市走透透」開始！';
+
+  @override
+  String get tutorial03 => '點第一攤開始玩';
+
+  @override
+  String get tutorial04 => '翻開兩張一樣的小吃就能吃掉！';
+
+  @override
+  String get tutorial05 => '跳過教學';
+
+  @override
+  String get street58 => '可以開張了！';
+
+  @override
+  String street59(int cost) {
+    return '🪙 $cost 開張';
+  }
+
+  @override
+  String street60(int cost, int coins) {
+    return '存到 🪙 $cost 就能開張（$coins/$cost）';
+  }
+
+  @override
+  String get street61 => '開張囉！客人很快就會上門';
+
+  @override
+  String levelSelect04(int cost) {
+    return '存到 🪙 $cost 了！回夜市街開一間自己的攤位吧';
+  }
+
+  @override
+  String get street62 => '開張大吉！';
 }

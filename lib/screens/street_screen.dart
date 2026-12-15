@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -7,9 +8,13 @@ import '../l10n/l10n.dart';
 import '../services/sound_service.dart';
 import '../widgets/coin.dart';
 import '../widgets/home_buttons.dart';
+import '../widgets/match_effects.dart';
 import '../widgets/night_scaffold.dart';
+import '../game/stall.dart';
 import '../widgets/street_art.dart';
+import '../widgets/tutorial.dart';
 import 'game_launcher.dart';
+import 'level_select_screen.dart' show openStallResult;
 import 'stall_screen.dart';
 
 /// 街上的一攤。
@@ -32,7 +37,7 @@ class StreetScreen extends StatefulWidget {
   State<StreetScreen> createState() => _StreetScreenState();
 }
 
-class _StreetScreenState extends State<StreetScreen> with SingleTickerProviderStateMixin {
+class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMixin {
   /// 夜市街插畫（3:1），高度撐滿街景區，左右捲動。
   static const _art = 'assets/street/street.jpg';
   static const _player = 'assets/street/player.png';
@@ -50,6 +55,10 @@ class _StreetScreenState extends State<StreetScreen> with SingleTickerProviderSt
   /// 我的攤位木招牌（插畫上留空）寫字的範圍，以圖寬 1728 計。
   static const _signRect = Rect.fromLTRB(243, 185, 328, 206);
 
+  /// 還沒開張時蓋在我的攤位上的圖，和它在插畫上的範圍（以圖寬 1728 計）。
+  static const _closedArt = 'assets/street/mine_closed.png';
+  static const _closedRect = Rect.fromLTWH(183.9, 126.6, 204.2, 268.4);
+
   double _centerX(StreetStall s) => _stallCenters[s.index] * _scale;
 
   /// 路人在攤位前停下來的位置：避開攤位正中間（玩家站的地方），泡泡才不會蓋住「你」。
@@ -59,6 +68,7 @@ class _StreetScreenState extends State<StreetScreen> with SingleTickerProviderSt
   static const _cardsStop2 = 560.0;
   static const _balloonsStop = 1035.0;
   static const _pinballStop = 1470.0;
+  static const _fishStop = 790.0;
 
   /// 站到攤位櫃台前面時腳踩的位置（以圖高 576 計）。
   static const _counterY = 418.0;
@@ -112,6 +122,13 @@ class _StreetScreenState extends State<StreetScreen> with SingleTickerProviderSt
         speed: 32,
         phase: 0.4,
         height: 98),
+    // 在下一個開張的撈金魚攤前張望
+    _Walker('assets/street/walker_7.png',
+        stops: [_Stop(1150), _Stop(_fishStop, pause: 2.4, line: _Line.comingSoon), _Stop(620)],
+        feetY: 540,
+        speed: 36,
+        phase: 0.2,
+        height: 114),
   ];
 
   /// 我的攤位現在生意好不好（有開張、有食材、人氣夠）。
@@ -179,9 +196,168 @@ class _StreetScreenState extends State<StreetScreen> with SingleTickerProviderSt
 
   @override
   void dispose() {
+    for (final t in _openTimers) {
+      t.cancel();
+    }
+    _openAnim.dispose();
     _follow.dispose();
     _scroll.dispose();
     super.dispose();
+  }
+
+  // ── 開張動畫 ──────────────────────────────────────────────
+  // 0s「準備中」淡出 → 0.5s 燈籠一盞盞亮 → 1s 煙火＋彩帶 → 1.5s 招牌換名字、「開張大吉！」
+  // → 2s 兩位客人走到櫃台前 → 3s 進攤位。
+
+  /// 開張動畫總長。
+  static const openingDuration = Duration(milliseconds: 3000);
+
+  late final _openAnim = AnimationController(vsync: this, duration: openingDuration)
+    ..addListener(() {
+      if (_opening) setState(() {});
+    });
+
+  /// 正在播開張動畫（期間不能點別的攤位）。
+  bool _opening = false;
+  final List<Timer> _openTimers = [];
+  final List<_OpenBurst> _openBursts = [];
+  int _burstSeed = 0;
+
+  /// 開張動畫在 [a]～[b]（0～1）之間的進度。
+  double _openPhase(double a, double b) => _opening ? ((_openAnim.value - a) / (b - a)).clamp(0.0, 1.0) : 1.0;
+
+  /// 攤位上燈籠的位置（以圖寬 1728、圖高 576 計）：兩盞大的掛在柱子上，一排小的掛在小雨棚下。
+  static const _lanterns = [
+    Offset(211, 207), Offset(359, 207), //
+    Offset(236, 253), Offset(262, 251), Offset(274, 251), Offset(287, 251), //
+    Offset(300, 251), Offset(312, 251), Offset(333, 253),
+  ];
+
+  /// 煙火在攤位上方炸開的位置與大小。
+  static const _openFireworks = [
+    (Offset(285, 95), 9),
+    (Offset(215, 140), 7),
+    (Offset(355, 130), 8),
+    (Offset(250, 60), 7),
+    (Offset(325, 55), 8),
+  ];
+
+  Future<void> _playOpening() async {
+    if (MediaQuery.of(context).disableAnimations) {
+      _toast(l10n.street61);
+      return;
+    }
+    setState(() => _opening = true);
+    for (var i = 0; i < _openFireworks.length; i++) {
+      _openTimers.add(Timer(openingDuration * 0.33 + const Duration(milliseconds: 140) * i, () {
+        if (!mounted) return;
+        if (i == 0) _launcher.sounds.play(Sfx.win);
+        final (at, intensity) = _openFireworks[i];
+        setState(() => _openBursts.add(_OpenBurst(at, intensity, _burstSeed++)));
+      }));
+    }
+    await _openAnim.forward(from: 0).orCancel.catchError((_) {});
+    if (!mounted) return;
+    setState(() {
+      _opening = false;
+      _openBursts.clear();
+    });
+  }
+
+  /// 開張動畫的圖層：燈籠亮光、煙火、彩帶、「開張大吉！」。
+  List<Widget> _openingLayers(double k) {
+    if (!_opening) return const [];
+    final cx = _stallCenters[StreetStall.mine.index];
+    final banner = Curves.elasticOut.transform(_openPhase(0.5, 0.68));
+    return [
+      // 燈籠一盞一盞亮起來：亮光先放大再收成光暈，最後淡掉換成插畫上亮著的燈籠
+      for (var i = 0; i < _lanterns.length; i++)
+        () {
+          final on = _openPhase(0.17 + i * 0.022, 0.24 + i * 0.022);
+          final fade = 1 - _openPhase(0.85, 1);
+          final r = (i < 2 ? 34.0 : 16.0) * k * (0.6 + 0.6 * Curves.easeOutBack.transform(on));
+          return Positioned(
+            left: _lanterns[i].dx * k - r,
+            top: _lanterns[i].dy * k - r,
+            width: r * 2,
+            height: r * 2,
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: (on * fade).clamp(0.0, 1.0),
+                child: const DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(colors: [Color(0xCCFFE7A0), Color(0x66FF9A3C), Color(0x00FF7A2C)]),
+                  ),
+                ),
+              ),
+            ),
+          );
+        }(),
+      // 彩帶從攤位上方灑下來
+      Positioned(
+        left: (cx - 140) * k,
+        top: 0,
+        width: 280 * k,
+        height: _stallBottom * k,
+        child: IgnorePointer(
+          child: CustomPaint(
+            key: const ValueKey('street_opening_confetti'),
+            painter: _ConfettiPainter(progress: _openPhase(0.33, 1)),
+          ),
+        ),
+      ),
+      for (final b in _openBursts)
+        Positioned(
+          left: b.at.dx * k - MatchBurst.size / 2,
+          top: b.at.dy * k - MatchBurst.size / 2,
+          child: IgnorePointer(
+            child: MatchBurst(
+              key: ObjectKey(b),
+              intensity: b.intensity,
+              seed: b.seed,
+              onDone: () {
+                if (mounted) setState(() => _openBursts.remove(b));
+              },
+            ),
+          ),
+        ),
+      // 開張大吉！
+      Positioned(
+        left: (cx - 120) * k,
+        width: 240 * k,
+        top: 285 * k,
+        child: IgnorePointer(
+          child: Opacity(
+            opacity: _openPhase(0.5, 0.55),
+            child: Transform.scale(
+              scale: banner,
+              child: Center(
+                child: Container(
+                  key: const ValueKey('street_opening_banner'),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: StreetColors.red,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: StreetColors.gold, width: 2.5),
+                    boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 8, offset: Offset(0, 3))],
+                  ),
+                  child: Text(
+                    l10n.street62,
+                    style: const TextStyle(
+                      color: StreetColors.gold,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 2,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ];
   }
 
   void _scrollTo(StreetStall s, {bool animate = true, Duration? duration}) {
@@ -226,15 +402,16 @@ class _StreetScreenState extends State<StreetScreen> with SingleTickerProviderSt
 
   /// 點街上的攤位：走過去；已經站在我的攤位前面再點一下（等於點兩下）就直接進攤位。
   void _tapStall(StreetStall s) {
+    if (_opening) return;
     if (s == _at && s == StreetStall.mine) {
-      _open(StallScreen(launcher: _launcher));
+      _enterStall();
     } else {
       _goTo(s);
     }
   }
 
   void _goTo(StreetStall s) {
-    if (s == _at) return;
+    if (s == _at || _opening) return;
     _launcher.sounds.play(Sfx.flip);
     setState(() {
       _walkTime = Duration(milliseconds: 150 + 350 * (s.index - _at.index).abs());
@@ -252,9 +429,31 @@ class _StreetScreenState extends State<StreetScreen> with SingleTickerProviderSt
     // 從我的攤位按「去翻牌補貨」回來：走到翻牌攤
     if (result == true) {
       _goTo(StreetStall.cards);
+    } else if (result == openStallResult) {
+      // 選擇夜市的「回夜市街開攤位」橫幅：走到我的攤位
+      _goTo(StreetStall.mine);
     } else {
       setState(() {});
     }
+  }
+
+  Future<void> _skipTutorial() async {
+    await _launcher.store.finishTutorial(skipped: true);
+    if (mounted) setState(() {});
+  }
+
+  /// 進我的攤位：還沒開張時，金幣夠就付開張費開張再進去；不夠就不進去（面板上的按鈕會帶去翻牌攤）。
+  Future<void> _enterStall() async {
+    if (_opening) return;
+    final store = _launcher.store;
+    if (!store.stallOpened) {
+      if (!await store.openStall()) return;
+      if (!mounted) return;
+      _launcher.sounds.play(Sfx.coin);
+      await _playOpening();
+      if (!mounted) return;
+    }
+    await _open(StallScreen(launcher: _launcher));
   }
 
   void _toast(String text) {
@@ -391,7 +590,8 @@ class _StreetScreenState extends State<StreetScreen> with SingleTickerProviderSt
 
   Widget _streetContent(double height) {
     final k = _scale;
-    final pending = _launcher.store.stallPendingPreview;
+    final store = _launcher.store;
+    final pending = store.stallPendingPreview;
     final playerH = 92 * k * 1.15;
     return Stack(
       clipBehavior: Clip.none,
@@ -410,30 +610,48 @@ class _StreetScreenState extends State<StreetScreen> with SingleTickerProviderSt
               child: Semantics(button: true, selected: s == _at, label: name(s), child: const SizedBox.expand()),
             ),
           ),
-        // 我的攤位招牌：寫玩家取的名字
+        // 還沒開張：燈籠熄滅、櫃台蓋布的「準備中」攤位蓋在上面，開張時淡出
         Positioned(
-          left: _signRect.left * k,
-          top: _signRect.top * k,
-          width: _signRect.width * k,
-          height: _signRect.height * k,
+          left: _closedRect.left * k,
+          top: _closedRect.top * k,
+          width: _closedRect.width * k,
+          height: _closedRect.height * k,
           child: IgnorePointer(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                name(StreetStall.mine),
-                key: const ValueKey('street_stall_sign'),
-                maxLines: 1,
-                style: TextStyle(
-                  color: const Color(0xFFFCEDCC),
-                  fontSize: 40,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 2,
-                  shadows: outline(const Color(0xFF45210D), width: 2.4),
+            child: Opacity(
+              key: const ValueKey('street_mine_closed'),
+              opacity: !store.stallOpened ? 1 : 1 - _openPhase(0, 0.25),
+              child: Image.asset(_closedArt, fit: BoxFit.fill, excludeFromSemantics: true),
+            ),
+          ),
+        ),
+        // 我的攤位招牌：寫玩家取的名字（還沒開張時招牌寫「準備中」，不蓋上名字）
+        if (store.stallOpened)
+          Positioned(
+            left: _signRect.left * k,
+            top: _signRect.top * k,
+            width: _signRect.width * k,
+            height: _signRect.height * k,
+            child: Opacity(
+              opacity: _openPhase(0.5, 0.6),
+              child: IgnorePointer(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    name(StreetStall.mine),
+                    key: const ValueKey('street_stall_sign'),
+                    maxLines: 1,
+                    style: TextStyle(
+                      color: const Color(0xFFFCEDCC),
+                      fontSize: 40,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 2,
+                      shadows: outline(const Color(0xFF45210D), width: 2.4),
+                    ),
+                  ),
                 ),
               ),
             ),
           ),
-        ),
         // 目前所在攤位頭上的金色箭頭
         AnimatedPositioned(
           duration: _walkTime,
@@ -495,6 +713,7 @@ class _StreetScreenState extends State<StreetScreen> with SingleTickerProviderSt
         ),
         for (final w in _walkers.where((w) => w.feetY >= _feetY))
           _Passerby(walker: w, scale: k, say: _say, busy: _mineBusy),
+        ..._openingLayers(k),
       ],
     );
   }
@@ -503,24 +722,27 @@ class _StreetScreenState extends State<StreetScreen> with SingleTickerProviderSt
   int get _queueSize {
     final store = _launcher.store;
     if (!store.stallOpened) return 0;
+    if (_opening) return 2; // 開張時兩位客人一起走過來
     final stats = store.stallStats;
     if (stats.stock == 0 || stats.quiet) return 0;
     return stats.busy ? 2 : 1;
   }
 
-  /// 排隊客人：借用平常只在街尾走動的路人（不會和我的攤位同時入鏡）。站在櫃台前，左右翻轉朝向攤位中間。
+  /// 排隊客人（專門排隊的兩個小朋友）：站在櫃台前，左右翻轉朝向攤位中間。
   static const _queue = [
-    (image: 'assets/street/walker_5.png', x: 300.0, height: 98.0, baseY: 524.0),
-    (image: 'assets/street/walker_2.png', x: 362.0, height: 118.0, baseY: 548.0),
+    (image: 'assets/street/walker_8.png', x: 300.0, height: 98.0, baseY: 524.0),
+    (image: 'assets/street/walker_6.png', x: 362.0, height: 104.0, baseY: 536.0),
   ];
 
   Widget _queueCustomer(int i, double k) {
     final c = _queue[i];
     // 站在櫃台前＝離得比較遠，跟走到櫃台前的路人一樣縮小
     final h = c.height * k * (1 - (c.baseY - _counterY) / 576 * 0.8);
+    // 開張動畫：從右邊走到櫃台前，第二位晚一點到
+    final walk = Curves.easeOut.transform(_openPhase(0.67 + i * 0.05, 0.9 + i * 0.05));
     return Positioned(
       key: ValueKey('street_queue_$i'),
-      left: c.x * k - h * 0.3,
+      left: (c.x + (1 - walk) * 260) * k - h * 0.3,
       top: _counterY * k - h,
       child: IgnorePointer(
         child: Transform.flip(flipX: true, child: Image.asset(c.image, height: h, excludeFromSemantics: true)),
@@ -535,8 +757,9 @@ class _StreetScreenState extends State<StreetScreen> with SingleTickerProviderSt
     final Widget content;
     final String label;
     if (!store.stallOpened) {
-      label = l10n.street52;
-      content = Text(label, style: _badgeText);
+      // 存夠開張費時換成綠色的「可以開張了！」
+      label = store.canOpenStall ? l10n.street58 : l10n.street52;
+      content = Text(label, style: store.canOpenStall ? _badgeText.copyWith(color: StreetColors.greenInk) : _badgeText);
     } else if (stats.stock == 0) {
       label = l10n.street53;
       content = Text(label, style: _badgeText);
@@ -754,21 +977,37 @@ class _StreetScreenState extends State<StreetScreen> with SingleTickerProviderSt
             borderRadius: BorderRadius.circular(8),
             border: Border.all(color: Wood.plaqueEdge, width: 1.2),
           ),
-          child: Text(text, style: desc),
+          child: CoinText(text, style: desc),
         );
     final store = _launcher.store;
     switch (_at) {
       case StreetStall.mine:
         final pending = store.stallPendingPreview;
+        const cost = StallStats.openCost;
+        if (!store.stallOpened) {
+          final can = store.canOpenStall;
+          return [
+            note(l10n.street30(cost)),
+            const SizedBox(height: 8),
+            _bigButton(
+              key: 'open_stall',
+              label: can ? l10n.street59(cost) : l10n.street60(cost, min(store.coins, cost)),
+              color: can ? StreetColors.green : Wood.mid,
+              edge: can ? StreetColors.greenInk : Wood.edge,
+              // 金幣不夠：走去翻牌攤賺
+              onTap: can ? _enterStall : () => _goTo(StreetStall.cards),
+            ),
+          ];
+        }
         return [
-          note(store.stallOpened ? l10n.street19 : l10n.street30),
+          note(l10n.street19),
           const SizedBox(height: 8),
           _bigButton(
             key: 'open_stall',
             label: pending > 0 ? l10n.street20(pending) : l10n.street31,
             color: StreetColors.green,
             edge: StreetColors.greenInk,
-            onTap: () => _open(StallScreen(launcher: _launcher)),
+            onTap: _enterStall,
           ),
         ];
       case StreetStall.cards:
@@ -808,14 +1047,21 @@ class _StreetScreenState extends State<StreetScreen> with SingleTickerProviderSt
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: _ModeCard(
-                    buttonKey: 'start',
-                    image: HomeArt.map,
-                    title: l10n.street15,
-                    subtitle: l10n.street18(_launcher.latestLevel + 1),
-                    color: StreetColors.green,
-                    edge: StreetColors.greenInk,
-                    onTap: () => _open(_launcher.levelSelect()),
+                  child: TutorialTarget(
+                    // 新手導覽第 2 步：從走透透開始
+                    active: !store.tutorialDone,
+                    text: l10n.tutorial02,
+                    onSkip: _skipTutorial,
+                    alignRight: true,
+                    child: _ModeCard(
+                      buttonKey: 'start',
+                      image: HomeArt.map,
+                      title: l10n.street15,
+                      subtitle: l10n.street18(_launcher.latestLevel + 1),
+                      color: StreetColors.green,
+                      edge: StreetColors.greenInk,
+                      onTap: () => _open(_launcher.levelSelect()),
+                    ),
                   ),
                 ),
               ],
@@ -1254,4 +1500,66 @@ class _PasserbyState extends State<_Passerby> with SingleTickerProviderStateMixi
       },
     );
   }
+}
+
+/// 開張時在攤位上方炸開的一發煙火。
+class _OpenBurst {
+  _OpenBurst(this.at, this.intensity, this.seed);
+  final Offset at;
+  final int intensity;
+  final int seed;
+}
+
+/// 開張彩帶：從上方飄落、邊轉邊左右擺，最後淡掉。
+class _ConfettiPainter extends CustomPainter {
+  _ConfettiPainter({required this.progress});
+
+  final double progress;
+
+  static const _colors = [
+    Color(0xFFFFD25A),
+    Color(0xFFD44A3C),
+    Color(0xFF4FB3E8),
+    Color(0xFF6CCB7A),
+    Color(0xFFF58BC2),
+    Color(0xFFFFFFFF),
+  ];
+
+  static final _pieces = () {
+    final r = Random(7);
+    return [
+      for (var i = 0; i < 46; i++)
+        (
+          x: r.nextDouble(),
+          delay: r.nextDouble() * 0.35,
+          speed: 0.7 + r.nextDouble() * 0.6,
+          sway: r.nextDouble() * 2 * pi,
+          spin: (r.nextDouble() - 0.5) * 14,
+          color: _colors[i % _colors.length],
+          w: 5.0 + r.nextDouble() * 4,
+        ),
+    ];
+  }();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (progress <= 0) return;
+    final fade = 1 - ((progress - 0.75) / 0.25).clamp(0.0, 1.0);
+    final paint = Paint();
+    for (final p in _pieces) {
+      final t = ((progress - p.delay) / (1 - p.delay)).clamp(0.0, 1.0);
+      if (t <= 0) continue;
+      final y = -20 + t * p.speed * (size.height + 40);
+      final x = p.x * size.width + sin(p.sway + t * 9) * 14;
+      paint.color = p.color.withValues(alpha: fade);
+      canvas.save();
+      canvas.translate(x, y);
+      canvas.rotate(p.spin * t);
+      canvas.drawRect(Rect.fromCenter(center: Offset.zero, width: p.w, height: p.w * 0.5), paint);
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ConfettiPainter old) => old.progress != progress;
 }
