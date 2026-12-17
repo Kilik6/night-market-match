@@ -3730,6 +3730,144 @@ abstract class AppLocalizations {
   /// **'有賣{name}嗎？'**
   String stall38(Object name);
 
+  /// stall_screen.dart：裝潢列的標題
+  ///
+  /// In zh, this message translates to:
+  /// **'裝潢攤位'**
+  String get stall39;
+
+  /// stall_screen.dart：裝潢列的說明
+  ///
+  /// In zh, this message translates to:
+  /// **'換招牌、燈串和擺飾'**
+  String get stall40;
+
+  /// stall_screen.dart：裝潢列的按鈕
+  ///
+  /// In zh, this message translates to:
+  /// **'去裝潢'**
+  String get stall41;
+
+  /// stall_screen.dart：裝潢分頁
+  ///
+  /// In zh, this message translates to:
+  /// **'招牌'**
+  String get stall42;
+
+  /// stall_screen.dart：裝潢分頁
+  ///
+  /// In zh, this message translates to:
+  /// **'燈串'**
+  String get stall43;
+
+  /// stall_screen.dart：裝潢分頁
+  ///
+  /// In zh, this message translates to:
+  /// **'擺飾'**
+  String get stall44;
+
+  /// stall_screen.dart：購買裝潢的按鈕
+  ///
+  /// In zh, this message translates to:
+  /// **'🪙 {cost} 購買'**
+  String stall45(int cost);
+
+  /// stall_screen.dart：換上已經買的裝潢
+  ///
+  /// In zh, this message translates to:
+  /// **'使用'**
+  String get stall46;
+
+  /// stall_screen.dart：正在用的裝潢
+  ///
+  /// In zh, this message translates to:
+  /// **'使用中'**
+  String get stall47;
+
+  /// stall_screen.dart：把裝潢收起來，恢復原樣
+  ///
+  /// In zh, this message translates to:
+  /// **'收起來'**
+  String get stall48;
+
+  /// stall_screen.dart：裝潢名稱：招牌
+  ///
+  /// In zh, this message translates to:
+  /// **'手刻木匾'**
+  String get stall49;
+
+  /// stall_screen.dart：裝潢名稱：招牌
+  ///
+  /// In zh, this message translates to:
+  /// **'復古燈箱'**
+  String get stall50;
+
+  /// stall_screen.dart：裝潢名稱：招牌
+  ///
+  /// In zh, this message translates to:
+  /// **'霓虹招牌'**
+  String get stall51;
+
+  /// stall_screen.dart：裝潢名稱：燈串
+  ///
+  /// In zh, this message translates to:
+  /// **'彩旗燈泡'**
+  String get stall52;
+
+  /// stall_screen.dart：裝潢名稱：燈串
+  ///
+  /// In zh, this message translates to:
+  /// **'燈籠串'**
+  String get stall53;
+
+  /// stall_screen.dart：裝潢名稱：燈串
+  ///
+  /// In zh, this message translates to:
+  /// **'星月燈串'**
+  String get stall54;
+
+  /// stall_screen.dart：裝潢名稱：擺飾
+  ///
+  /// In zh, this message translates to:
+  /// **'金桔盆栽'**
+  String get stall55;
+
+  /// stall_screen.dart：裝潢名稱：擺飾
+  ///
+  /// In zh, this message translates to:
+  /// **'招財貓'**
+  String get stall56;
+
+  /// stall_screen.dart：裝潢名稱：擺飾
+  ///
+  /// In zh, this message translates to:
+  /// **'扭蛋機'**
+  String get stall57;
+
+  /// stall_screen.dart：攤車換外觀的慶祝橫幅
+  ///
+  /// In zh, this message translates to:
+  /// **'升級成{name}！'**
+  String stall58(Object name);
+
+  /// 攤位外觀名稱（Lv.4）
+  ///
+  /// In zh, this message translates to:
+  /// **'大攤車'**
+  String get stall59;
+
+  /// 攤位外觀名稱（Lv.7）
+  ///
+  /// In zh, this message translates to:
+  /// **'小店面'**
+  String get stall60;
+
+  /// 攤位外觀名稱（Lv.10）
+  ///
+  /// In zh, this message translates to:
+  /// **'排隊名店'**
+  String get stall61;
+
   /// street_screen.dart：路人走過我的攤位（還沒開張）
   ///
   /// In zh, this message translates to:

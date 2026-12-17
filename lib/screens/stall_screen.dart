@@ -5,12 +5,16 @@ import 'package:flutter/material.dart';
 
 import '../game/night_market_data.dart';
 import '../game/stall.dart';
+import '../game/stall_decor.dart';
 import '../l10n/l10n.dart';
 import '../services/progress_store.dart';
 import '../services/sound_service.dart';
 import '../widgets/coin.dart';
 import '../widgets/home_buttons.dart';
+import '../widgets/match_effects.dart';
 import '../widgets/night_scaffold.dart';
+import '../widgets/stall_decor_sheet.dart';
+import '../widgets/stall_party.dart';
 import '../widgets/street_art.dart';
 import 'game_launcher.dart';
 
@@ -24,7 +28,7 @@ class StallScreen extends StatefulWidget {
   State<StallScreen> createState() => _StallScreenState();
 }
 
-class _StallScreenState extends State<StallScreen> {
+class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin {
   ProgressStore get _store => widget.launcher.store;
   Timer? _tick;
 
@@ -33,6 +37,28 @@ class _StallScreenState extends State<StallScreen> {
   int _order = 0;
   static const _orderEvery = Duration(seconds: 3);
   bool _busy = false;
+  final _scroll = ScrollController();
+
+  /// 裝潢視窗開著時試擺的東西（還沒買也能先看）。
+  ({DecorSlot slot, StallDecor? decor})? _trying;
+
+  /// 攤車換外觀的慶祝：舊攤車搖晃 → 冒煙閃光 → 新攤位長出來、煙火彩帶、橫幅。
+  late final _party = AnimationController(vsync: this, duration: const Duration(milliseconds: 3400));
+
+  /// 慶祝開始、煙冒出來之前還先畫原本的外觀。
+  StallLook? _oldLook;
+  StallLook? _newLook;
+
+  /// 剛換上裝潢的登場動畫。
+  late final _entrance = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500));
+  DecorSlot? _entering;
+  bool _entranceBought = false;
+
+  final List<({Offset at, int intensity, int seed})> _bursts = [];
+  final List<Timer> _partyTimers = [];
+  int _burstSeed = 0;
+
+  StallDecor? _decor(DecorSlot slot) => _trying?.slot == slot ? _trying!.decor : _store.decorOn(slot);
 
   @override
   void initState() {
@@ -57,6 +83,12 @@ class _StallScreenState extends State<StallScreen> {
   void dispose() {
     _tick?.cancel();
     _orderTimer?.cancel();
+    _scroll.dispose();
+    _party.dispose();
+    _entrance.dispose();
+    for (final t in _partyTimers) {
+      t.cancel();
+    }
     super.dispose();
   }
 
@@ -93,7 +125,60 @@ class _StallScreenState extends State<StallScreen> {
     if (await renameStall(context, _store) && mounted) setState(() {});
   }
 
+  void _after(Duration wait, VoidCallback action) => _partyTimers.add(Timer(wait, () {
+        if (mounted) action();
+      }));
+
+  /// 依序放幾發煙火；位置以攤位場景的左上角為原點。
+  void _fireworks(Duration start, List<(Offset, int)> shots) {
+    for (final (i, (at, intensity)) in shots.indexed) {
+      _after(start + const Duration(milliseconds: 170) * i,
+          () => setState(() => _bursts.add((at: at, intensity: intensity, seed: _burstSeed++))));
+    }
+  }
+
+  void _scrollToTop() {
+    if (!_scroll.hasClients) return;
+    _scroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+  }
+
+  Future<void> _celebrateLook(StallLook from, StallLook to) async {
+    _scrollToTop();
+    if (MediaQuery.of(context).disableAnimations) return;
+    setState(() {
+      _oldLook = from;
+      _newLook = to;
+    });
+    _after(_party.duration! * 0.19, () {
+      widget.launcher.sounds.play(Sfx.win);
+      setState(() => _oldLook = null);
+    });
+    _fireworks(_party.duration! * 0.26, const [
+      (Offset(90, 60), 9), (Offset(215, 66), 8), (Offset(300, 84), 9), //
+      (Offset(40, 100), 7), (Offset(170, 40), 9), (Offset(265, 50), 7),
+    ]);
+    await _party.forward(from: 0).orCancel.catchError((_) {});
+    if (mounted) setState(() => _newLook = null);
+  }
+
+  Future<void> _celebrateDecor(StallDecor decor, {required bool bought}) async {
+    widget.launcher.sounds.play(bought ? Sfx.win : Sfx.match);
+    if (MediaQuery.of(context).disableAnimations) return;
+    setState(() {
+      _entering = decor.slot;
+      _entranceBought = bought;
+    });
+    if (bought) {
+      _fireworks(_entrance.duration! * 0.3, const [(Offset(60, 70), 7), (Offset(230, 56), 8), (Offset(150, 44), 7)]);
+    }
+    // 連續換好幾件時，前一段會被取消，由最後一段收尾
+    await _entrance.forward(from: 0).orCancel.then((_) {
+      if (mounted) setState(() => _entering = null);
+    }, onError: (_) {});
+  }
+
   Future<void> _upgrade() async {
+    final before = StallLook.of(_store.stallLevel);
     if (!await _store.upgradeStall()) {
       _toast(l10n.stall24);
       return;
@@ -103,6 +188,26 @@ class _StallScreenState extends State<StallScreen> {
     setState(() {});
     final stats = _store.stallStats;
     _toast(l10n.stall28(stats.level, stats.price));
+    final look = StallLook.of(stats.level);
+    if (look != before) _celebrateLook(before, look);
+  }
+
+  /// 打開裝潢視窗：先捲回最上面，視窗背後看得到攤位試擺的樣子。
+  Future<void> _decorate() async {
+    _scrollToTop();
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: StreetColors.panel,
+      barrierColor: Colors.transparent,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (context) => StallDecorSheet(
+        store: _store,
+        onTry: (slot, decor) => setState(() => _trying = (slot: slot, decor: decor)),
+        onUsed: _celebrateDecor,
+      ),
+    );
+    if (mounted) setState(() => _trying = null);
   }
 
   Future<void> _addDish() async {
@@ -236,6 +341,7 @@ class _StallScreenState extends State<StallScreen> {
             ),
             Expanded(
               child: ListView(
+                controller: _scroll,
                 padding: const EdgeInsets.fromLTRB(14, 6, 14, 16),
                 children: [
                   _hero(stats),
@@ -247,6 +353,8 @@ class _StallScreenState extends State<StallScreen> {
                   _upgradeRow(stats),
                   const SizedBox(height: 8),
                   _dishRow(stats),
+                  const SizedBox(height: 8),
+                  _decorRow(),
                   const SizedBox(height: 8),
                   _stockRow(stats),
                 ],
@@ -264,7 +372,7 @@ class _StallScreenState extends State<StallScreen> {
     final quiet = stats.quiet;
     final soldOut = stats.stock <= 0;
     final customers = stats.busy ? 3 : (quiet ? 0 : 2);
-    final look = StallLook.of(stats.level);
+    final look = _oldLook ?? StallLook.of(stats.level);
     return ClipRRect(
       borderRadius: BorderRadius.circular(18),
       child: Container(
@@ -279,7 +387,11 @@ class _StallScreenState extends State<StallScreen> {
           clipBehavior: Clip.none,
           children: [
             const Positioned(left: 0, right: 0, bottom: 0, height: 58, child: ColoredBox(color: StreetColors.ground)),
-            Positioned(left: 0, right: 0, top: 0, child: BulbString(dim: quiet)),
+            if (_newLook != null)
+              Positioned.fill(
+                child: _partyPaint((t) => PartyRaysPainter(progress: t, center: const Offset(92, 120)), _party),
+              ),
+            Positioned(left: 0, right: 0, top: 0, child: _enter(DecorSlot.lights, _lights(quiet))),
             // 攤車
             Positioned(
               left: look == StallLook.cart ? 18 : 10,
@@ -302,7 +414,7 @@ class _StallScreenState extends State<StallScreen> {
                         alignment: Alignment.bottomCenter,
                         child: child),
                   ),
-                  child: _stallArt(look),
+                  child: _shaking(_stallArt(look), key: ValueKey(look)),
                 ),
               ),
             ),
@@ -325,43 +437,195 @@ class _StallScreenState extends State<StallScreen> {
                   ),
                 ),
               ),
+            if (_decor(DecorSlot.ornament) case final ornament?)
+              Positioned(
+                left: 6,
+                bottom: 10,
+                child: _enter(
+                  DecorSlot.ornament,
+                  Image.asset(ornament.image,
+                      key: const ValueKey('stall_ornament'), height: 64, excludeFromSemantics: true),
+                ),
+              ),
             Positioned.fill(child: LayoutBuilder(builder: (context, c) => _people(stats, c.maxWidth, customers))),
             // 上架的招牌菜
             if (menu.isNotEmpty)
               Positioned(
                 right: 10,
-                top: 38,
+                top: _decor(DecorSlot.lights) == null ? 38 : 48,
                 child: Row(
                   children: [for (final f in menu.take(StallStats.maxDishes)) _foodImage(f, 26)],
                 ),
               ),
+            ..._partyLayers(look),
           ],
         ),
       ),
     );
   }
 
-  /// 攤位的圖；升級後的外觀有空白木招牌，寫上攤位名稱。
-  Widget _stallArt(StallLook look) {
-    final sign = look.signOnArt;
-    if (sign == null) return Image.asset(look.art, key: ValueKey(look), height: 150, excludeFromSemantics: true);
-    return Stack(
-      key: ValueKey(look),
-      children: [
-        Image.asset(look.art, width: 161, excludeFromSemantics: true),
+  Widget _partyPaint(CustomPainter Function(double t) painter, Animation<double> animation, {Key? key}) =>
+      IgnorePointer(
+        child: AnimatedBuilder(
+          animation: animation,
+          builder: (context, _) => CustomPaint(key: key, painter: painter(animation.value)),
+        ),
+      );
+
+  /// 換外觀前，舊攤車左右搖晃、越搖越大。
+  Widget _shaking(Widget art, {required Key key}) => AnimatedBuilder(
+        key: key,
+        animation: _party,
+        builder: (context, child) {
+          final t = _oldLook == null ? 0.0 : partyPhase(_party.value, 0, 0.19);
+          return Transform.rotate(angle: sin(t * 10 * pi) * 0.045 * t, alignment: Alignment.bottomCenter, child: child);
+        },
+        child: art,
+      );
+
+  /// 剛換上的裝潢用登場動畫，其他照常。
+  Widget _enter(DecorSlot slot, Widget child) => AnimatedBuilder(
+        animation: _entrance,
+        builder: (context, child) => _entering != slot
+            ? child!
+            : switch (slot) {
+                DecorSlot.sign => DecorEntrance.swing,
+                DecorSlot.lights => DecorEntrance.drape,
+                DecorSlot.ornament => DecorEntrance.drop,
+              }
+                .apply(_entrance.value, child!),
+        child: child,
+      );
+
+  /// 慶祝的圖層：煙、彩帶、煙火、星星、橫幅。
+  List<Widget> _partyLayers(StallLook look) {
+    final newLook = _newLook;
+    final entering = _entering;
+    return [
+      if (newLook != null) ...[
+        Positioned.fill(
+            child: _partyPaint((t) => PartySmokePainter(progress: t, ground: const Offset(92, 206)), _party)),
+        Positioned.fill(
+          child: _partyPaint((t) => ConfettiPainter(progress: partyPhase(t, 0.24, 1)), _party,
+              key: const ValueKey('stall_party')),
+        ),
+      ],
+      if (entering != null) ...[
         Positioned.fill(
           child: LayoutBuilder(
-            builder: (context, c) => Padding(
-              padding: EdgeInsets.fromLTRB(
-                c.maxWidth * sign.left,
-                c.maxHeight * sign.top,
-                c.maxWidth * (1 - sign.right),
-                c.maxHeight * (1 - sign.bottom),
-              ),
-              child: StallSignText(_store.stallName ?? l10n.street03),
+            builder: (context, c) => _partyPaint(
+                (t) => SparklePainter(
+                      progress: t,
+                      area: switch (entering) {
+                        DecorSlot.sign => Rect.fromCenter(
+                            center: Offset(92, look == StallLook.cart ? 112 : 104), width: 120, height: 44),
+                        DecorSlot.lights => Rect.fromLTWH(10, 8, c.maxWidth - 20, 38),
+                        DecorSlot.ornament => Rect.fromLTWH(4, c.maxHeight - 78, 56, 68),
+                      },
+                    ),
+                _entrance,
+                key: const ValueKey('decor_sparkles')),
+          ),
+        ),
+        if (_entranceBought)
+          Positioned.fill(
+            child: _partyPaint((t) => ConfettiPainter(progress: partyPhase(t, 0.2, 1)), _entrance,
+                key: const ValueKey('decor_confetti')),
+          ),
+      ],
+      for (final b in _bursts)
+        Positioned(
+          left: b.at.dx - MatchBurst.size / 2,
+          top: b.at.dy - MatchBurst.size / 2,
+          child: IgnorePointer(
+            child: MatchBurst(
+              key: ValueKey(b.seed),
+              intensity: b.intensity,
+              seed: b.seed,
+              onDone: () {
+                if (mounted) setState(() => _bursts.remove(b));
+              },
             ),
           ),
         ),
+      // 橫幅放在攤位右邊、客人頭上，不擋到新攤位
+      if (newLook != null)
+        Positioned(
+          left: 178,
+          right: 6,
+          top: 72,
+          height: 46,
+          child: IgnorePointer(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: AnimatedBuilder(
+                animation: _party,
+                builder: (context, _) => PartyBanner(l10n.stall58(newLook.label),
+                    key: const ValueKey('stall_party_banner'), progress: _party.value),
+              ),
+            ),
+          ),
+        ),
+    ];
+  }
+
+  /// 場景上方的燈串：原本是彩色燈泡，換上的燈串左右各掛一段；冷清時變暗。
+  Widget _lights(bool quiet) {
+    final lights = _decor(DecorSlot.lights);
+    if (lights == null) return BulbString(dim: quiet);
+    return Opacity(
+      opacity: quiet ? 0.55 : 1,
+      child: Row(
+        key: const ValueKey('stall_lights'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var i = 0; i < 2; i++) Expanded(child: Image.asset(lights.image, excludeFromSemantics: true)),
+        ],
+      ),
+    );
+  }
+
+  /// 攤位的圖加招牌：有換招牌就掛上去，沒有就把名稱寫在升級後外觀的空白木牌上。
+  Widget _stallArt(StallLook look) {
+    final name = _store.stallName ?? l10n.street03;
+    final decor = _decor(DecorSlot.sign);
+    final board = look.signOnArt;
+    final art = look == StallLook.cart
+        ? Image.asset(look.art, height: 150, excludeFromSemantics: true)
+        : Image.asset(look.art, width: 161, excludeFromSemantics: true);
+    return Stack(
+      children: [
+        art,
+        if (decor != null || board != null)
+          Positioned.fill(
+            child: LayoutBuilder(builder: (context, c) {
+              if (decor != null) {
+                final width = look == StallLook.cart ? 88.0 : 104.0;
+                final at = look.decorSignOnArt;
+                return Stack(
+                  children: [
+                    Positioned(
+                      left: c.maxWidth * at.dx - width / 2,
+                      top: c.maxHeight * at.dy - width * 0.16,
+                      child: _enter(
+                        DecorSlot.sign,
+                        StallDecorSign(decor, name, key: const ValueKey('stall_sign'), width: width),
+                      ),
+                    ),
+                  ],
+                );
+              }
+              return Padding(
+                padding: EdgeInsets.fromLTRB(
+                  c.maxWidth * board!.left,
+                  c.maxHeight * board.top,
+                  c.maxWidth * (1 - board.right),
+                  c.maxHeight * (1 - board.bottom),
+                ),
+                child: StallSignText(name),
+              );
+            }),
+          ),
       ],
     );
   }
@@ -392,9 +656,20 @@ class _StallScreenState extends State<StallScreen> {
           left: x - 40,
           width: 80,
           bottom: bottom,
-          child: Transform.flip(
-            flipX: facingLeft,
-            child: Image.asset(image, height: personH, excludeFromSemantics: true),
+          // 攤車換外觀時客人跳起來歡呼，每個人錯開一點
+          child: AnimatedBuilder(
+            animation: _party,
+            builder: (context, child) {
+              final t = _newLook == null ? 0.0 : partyPhase(_party.value, 0.28, 0.9);
+              return Transform.translate(
+                offset: Offset(0, t <= 0 || t >= 1 ? 0 : -14 * sin(t * 6 * pi + x * 0.02).abs() * sin(pi * t)),
+                child: child,
+              );
+            },
+            child: Transform.flip(
+              flipX: facingLeft,
+              child: Image.asset(image, height: personH, excludeFromSemantics: true),
+            ),
           ),
         );
     // 泡泡對著說話的人，靠邊時往內縮，不超出場景
@@ -426,11 +701,12 @@ class _StallScreenState extends State<StallScreen> {
       for (var i = customers - 1; i >= 0; i--)
         person(_customers[i], x(i), facingLeft: true, key: ValueKey('stall_customer_$i')),
       // 生意好：旁邊的客人剛付完錢
-      if (stats.busy)
+      if (stats.busy && _newLook == null)
         above(x((speaker + 1) % customers),
             const CoinText('+🪙', style: TextStyle(color: StreetColors.gold, fontSize: 14)),
             lift: 22),
-      if (menu.isNotEmpty) above(x(speaker), SpeechBubble(_orderLine(menu))),
+      // 慶祝時先不點餐，讓位給橫幅
+      if (menu.isNotEmpty && _newLook == null) above(x(speaker), SpeechBubble(_orderLine(menu))),
     ]);
   }
 
@@ -597,6 +873,17 @@ class _StallScreenState extends State<StallScreen> {
     );
   }
 
+  Widget _decorRow() => _row(
+        key: 'stall_decor',
+        icon: Image.asset(StallDecor.luckyCat.image, width: 40, height: 40, excludeFromSemantics: true),
+        title: l10n.stall39,
+        subtitle: l10n.stall40,
+        action: l10n.stall41,
+        color: StreetColors.gold,
+        edge: StreetColors.goldEdge,
+        onTap: _decorate,
+      );
+
   Widget _stockRow(StallStats stats) => _row(
         key: 'stall_restock',
         icon: const Text('🧺', style: TextStyle(fontSize: 28)),
@@ -619,34 +906,15 @@ class _StallScreenState extends State<StallScreen> {
     double height = 44,
     double fontSize = 15,
   }) {
-    final enabled = onTap != null;
-    return PressScale(
+    return StreetButton(
       key: ValueKey(key),
-      onTap: onTap ?? () {},
-      child: Opacity(
-        opacity: enabled ? 1 : 0.45,
-        child: Container(
-          height: height,
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: edge, width: 2.2),
-            boxShadow: [BoxShadow(color: edge, offset: const Offset(0, 3))],
-          ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: CoinText(label,
-                style: TextStyle(
-                  color: textColor,
-                  fontSize: fontSize,
-                  fontWeight: FontWeight.w900,
-                  shadows: textColor == Colors.white ? outline(edge, width: 1.1) : null,
-                )),
-          ),
-        ),
-      ),
+      label: label,
+      color: color,
+      edge: edge,
+      onTap: onTap,
+      textColor: textColor,
+      height: height,
+      fontSize: fontSize,
     );
   }
 }
