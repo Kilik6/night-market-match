@@ -45,6 +45,7 @@ import 'package:night_market_match/widgets/game_widgets.dart';
 import 'package:night_market_match/widgets/match_effects.dart';
 import 'package:night_market_match/widgets/prize_wheel.dart';
 import 'package:night_market_match/widgets/rolling_number.dart';
+import 'package:night_market_match/widgets/street_art.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// 找含有金幣圖示的文字（畫面上 🪙 會換成金幣圖示，所以用原本的文字比對）。
@@ -1065,8 +1066,8 @@ void main() {
     tester.view.physicalSize = const Size(1179, 2556);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    // 新手導覽另外測；其他測試當作已經看過
-    SharedPreferences.setMockInitialValues({'tutorial_done': true, ...saved});
+    // 新手導覽和夜市街開場白另外測；其他測試當作已經看過
+    SharedPreferences.setMockInitialValues({'tutorial_done': true, 'street_intro_seen': true, ...saved});
     store = await ProgressStore.load();
     ads = FakeAdService();
     sounds = FakeSoundService()
@@ -4154,6 +4155,115 @@ void main() {
       expect((await ProgressStore.load()).tutorialDone, isTrue);
     });
 
+    Finder introLine(String text) =>
+        find.descendant(of: find.byKey(const ValueKey('street_intro_line')), matching: findCoinText(text));
+
+    /// 一格一格往前跑（開場白是一段接一段的計時器）。
+    Future<void> run(WidgetTester tester, int ms) async {
+      for (var t = 0; t < ms; t += 50) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    testWidgets('進場開場白：主角從牌樓走進來、到攤位前說話，再走去翻牌攤接新手導覽；只播一次', (tester) async {
+      await pumpHome(tester, saved: {'tutorial_done': false, 'street_intro_seen': false});
+      await tester.tap(find.byKey(const ValueKey('play')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      double playerX() => tester.getCenter(find.byKey(const ValueKey('street_player'))).dx;
+      expect(playerX(), lessThan(0), reason: '一開始在畫面外');
+      expect(find.byKey(const ValueKey('street_gate_pillar')), findsOneWidget);
+      await run(tester, 2000);
+      expect(introLine('哇，夜市好熱鬧！'), findsOneWidget);
+      final gateX = playerX();
+      expect(gateX, greaterThan(0));
+      expect(tester.getRect(find.byKey(const ValueKey('street_intro_line'))).left, greaterThanOrEqualTo(0));
+
+      await run(tester, 3700); // 不點也會自己往下
+      expect(introLine('這就是我的攤位，\n今天開始準備開店！'), findsOneWidget);
+      expect(playerX(), greaterThan(gateX));
+
+      // 點攤位不會走開、也不會進攤位，只換下一句
+      await tester.tap(find.byKey(const ValueKey('street_intro_tap')));
+      await run(tester, 100);
+      expect(introLine('開張要 🪙 200，\n先去翻牌賺金幣吧！'), findsOneWidget);
+      expect(tip('先從「夜市走透透」開始！'), findsNothing, reason: '開場白說完才接導覽');
+
+      await tester.tap(find.byKey(const ValueKey('open_stall')), warnIfMissed: false); // 點下面的面板也是換下一句
+      await run(tester, 800);
+      expect(find.byKey(const ValueKey('street_intro_line')), findsNothing);
+      expect(find.byKey(const ValueKey('street_panel_cards')), findsOneWidget);
+      expect(tip('先從「夜市走透透」開始！'), findsOneWidget);
+      expect(store.streetIntroSeen, isTrue);
+
+      await tapAndSettle(tester, find.byKey(const ValueKey('back')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      expect(find.byKey(const ValueKey('street_intro_skip')), findsNothing, reason: '第二次不再播');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('進場開場白可以跳過，直接到翻牌攤', (tester) async {
+      await pumpHome(tester, saved: {'street_intro_seen': false});
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await tester.tap(find.byKey(const ValueKey('street_intro_skip')));
+      await run(tester, 800);
+      expect(find.byKey(const ValueKey('street_panel_cards')), findsOneWidget);
+      expect(find.byKey(const ValueKey('street_intro_line')), findsNothing);
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_right')));
+      expect(find.byKey(const ValueKey('street_panel_fish')), findsOneWidget, reason: '跳過後可以正常走動');
+    });
+
+    testWidgets('進場開場白：金幣已經夠的人留在攤位前，可以直接開張', (tester) async {
+      await pumpHome(tester, saved: {'street_intro_seen': false, 'coins': 250});
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await run(tester, 5600);
+      await tester.tap(find.byKey(const ValueKey('street_intro_tap')));
+      await run(tester, 100);
+      expect(introLine('金幣存夠了，來開張吧！'), findsOneWidget);
+      await run(tester, 3000);
+      expect(find.byKey(const ValueKey('street_intro_skip')), findsNothing);
+      expect(find.byKey(const ValueKey('street_panel_mine')), findsOneWidget);
+      await tapOpenStall(tester);
+      expect(find.byType(StallScreen), findsOneWidget);
+    });
+
+    testWidgets('已經開張的人不播進場開場白', (tester) async {
+      await pumpHome(tester, saved: {'street_intro_seen': false, 'stall_last': DateTime.now().toIso8601String()});
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      expect(find.byKey(const ValueKey('street_intro_skip')), findsNothing);
+      expect(find.byKey(const ValueKey('street_panel_cards')), findsOneWidget);
+    });
+
+    testWidgets('進場開場白在小螢幕上不跑版；播到一半離開不會出錯', (tester) async {
+      await pumpHome(tester, saved: {'street_intro_seen': false});
+      tester.view.physicalSize = const Size(320 * 3, 568 * 3);
+      await tester.pump();
+      await tester.ensureVisible(find.byKey(const ValueKey('play')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await run(tester, 5600);
+      final line = tester.getRect(find.byKey(const ValueKey('street_intro_line')));
+      expect(line.left, greaterThanOrEqualTo(0));
+      expect(line.right, lessThanOrEqualTo(320));
+      expect(line.top, greaterThanOrEqualTo(0));
+      expect(tester.takeException(), isNull);
+      await tapAndSettle(tester, find.byKey(const ValueKey('back')));
+      await run(tester, 3000);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('減少動態效果時進場不走路，只說開場白', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await pumpHome(tester, saved: {'street_intro_seen': false});
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await run(tester, 200);
+      expect(introLine('哇，夜市好熱鬧！'), findsOneWidget);
+      await run(tester, 8000);
+      expect(find.byKey(const ValueKey('street_panel_cards')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('開張費：金幣不夠時按鈕帶去翻牌攤；存夠了牌子變「可以開張了！」，付 200 開張', (tester) async {
       await pumpHome(tester, saved: {'coins': 120});
       await tapAndSettle(tester, find.byKey(const ValueKey('play')));
@@ -4208,7 +4318,8 @@ void main() {
     });
 
     testWidgets('減少動態效果時開張不播動畫，直接進攤位', (tester) async {
-      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
       addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
       await pumpHome(tester, saved: {'coins': StallStats.openCost});
       await tapAndSettle(tester, find.byKey(const ValueKey('play')));
@@ -4299,6 +4410,64 @@ void main() {
       expect(ads.rewardedShown, 0, reason: '沒有收入時按鈕不能按');
       expect(store.coins, 0);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('我的攤位：客人用人物圖，輪流點菜單上的每一道', (tester) async {
+      await pumpHome(tester, saved: {
+        'stall_last': DateTime.now().toIso8601String(),
+        'stall_menu': ['chicken_cutlet', 'bubble_tea', 'grilled_squid'],
+        'foods': ['chicken_cutlet', 'bubble_tea', 'grilled_squid'],
+        'stall_stock': 30,
+      });
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_mine')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('open_stall')));
+      expect(find.byType(StallScreen), findsOneWidget);
+      final customer = find.byKey(const ValueKey('stall_customer_0'));
+      final image = tester.widget<Image>(find.descendant(of: customer, matching: find.byType(Image)));
+      expect((image.image as AssetImage).assetName, startsWith('assets/street/walker_'));
+      final at = tester.getRect(customer);
+      final orders = <String>{};
+      for (var i = 0; i < 3; i++) {
+        orders.addAll(tester.widgetList<Text>(find.textContaining('一份')).map((t) => t.data!));
+        await tester.pump(const Duration(seconds: 3));
+      }
+      expect(orders, {for (final id in store.stallMenu) '一份${foods.firstWhere((f) => f.id == id).name}！'});
+      expect(orders, hasLength(3));
+      expect(tester.getRect(customer), at, reason: '換人說話時客人不會跳動');
+    });
+
+    testWidgets('我的攤位：菜單未滿時，客人穿插問還沒上架的小吃；上架後就改成點那一道', (tester) async {
+      await pumpHome(tester, saved: {
+        'coins': 1000,
+        'stall_last': DateTime.now().toIso8601String(),
+        'stall_menu': ['chicken_cutlet'],
+        'foods': ['chicken_cutlet', 'bubble_tea', 'oyster_omelette'],
+        'stall_stock': 30,
+      });
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_mine')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('open_stall')));
+
+      // 從目前這句開始，把接下來幾句記下來
+      Future<List<String>> listen(int lines) async {
+        final heard = <String>[];
+        for (var i = 0; i < lines; i++) {
+          heard.add(tester.widget<SpeechBubble>(find.byType(SpeechBubble)).text);
+          await tester.pump(const Duration(seconds: 3));
+        }
+        return heard;
+      }
+
+      final heard = await listen(4);
+      expect(heard.where((t) => t == '一份雞排！'), hasLength(2));
+      expect(heard.toSet(), {'一份雞排！', '有賣珍珠奶茶嗎？', '有賣蚵仔煎嗎？'});
+      expect(heard[0] == '一份雞排！', heard[1] != '一份雞排！', reason: '點餐和詢問交替');
+
+      await store.addStallDish('bubble_tea');
+      await store.addStallDish('oyster_omelette');
+      await tester.pump(const Duration(seconds: 3));
+      expect((await listen(3)).toSet(), {'一份雞排！', '一份珍珠奶茶！', '一份蚵仔煎！'}, reason: '滿 3 道就不再問');
     });
 
     testWidgets('我的攤位：營業兩小時領 30；看廣告領 2 倍，廣告沒播成功不給', (tester) async {

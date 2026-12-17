@@ -3051,6 +3051,13 @@
   "@stall37": {
     "description": "stall_screen.dart：改名視窗：確定"
   },
+  "stall38": "有賣{name}嗎？",
+  "@stall38": {
+    "description": "stall_screen.dart：菜單未滿時，客人問吃過但還沒上架的小吃",
+    "placeholders": {
+      "name": {}
+    }
+  },
   "street32": "這攤還沒開耶。",
   "@street32": {
     "description": "street_screen.dart：路人走過我的攤位（還沒開張）"
@@ -3218,5 +3225,30 @@
       }
     }
   },
-  "street62": "開張大吉！"
+  "street62": "開張大吉！",
+  "street63": "哇，夜市好熱鬧！",
+  "@street63": {
+    "description": "street_screen.dart：進場開場白第 1 句，主角剛走進夜市"
+  },
+  "street64": "這就是我的攤位，\n今天開始準備開店！",
+  "@street64": {
+    "description": "street_screen.dart：進場開場白第 2 句，站在準備中的攤位前"
+  },
+  "street65": "開張要 🪙 {cost}，\n先去翻牌賺金幣吧！",
+  "@street65": {
+    "description": "street_screen.dart：進場開場白第 3 句，金幣還不夠",
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "street66": "金幣存夠了，來開張吧！",
+  "@street66": {
+    "description": "street_screen.dart：進場開場白第 3 句，金幣已經夠開張"
+  },
+  "street67": "跳過",
+  "@street67": {
+    "description": "street_screen.dart：跳過進場開場白"
+  }
 }

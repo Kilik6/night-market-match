@@ -191,7 +191,16 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollTo(_at, animate: false));
+    final store = _launcher.store;
+    if (!store.stallOpened && !store.streetIntroSeen) {
+      // 第一次來、攤位還沒開張：鏡頭留在街口，主角從牌樓走進來
+      _intro = true;
+      _introAt = _introStart;
+      _at = StreetStall.mine;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _playIntro());
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _scrollTo(_at, animate: false));
+    }
   }
 
   @override
@@ -199,10 +208,143 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
     for (final t in _openTimers) {
       t.cancel();
     }
+    _introTimer?.cancel();
     _openAnim.dispose();
     _follow.dispose();
     _scroll.dispose();
     super.dispose();
+  }
+
+  // ── 進場開場白 ────────────────────────────────────────────
+  // 主角從「夜市入口」牌樓走進來 → 走到準備中的攤位 → 說要先賺開張費 → 走去翻牌攤接新手導覽。
+  // 金幣已經夠的人留在自己的攤位前，直接可以開張。
+
+  /// 主角腳踩的位置（以圖寬 1728、圖高 576 計）：畫面外 → 穿過牌樓 → 我的攤位前。
+  static const _introStart = Offset(-60, 500);
+  static const _introGate = Offset(150, 506);
+
+  /// 牌樓前面那根柱子的輪廓：主角走進來時要被它擋住，才像從牌樓下穿過。
+  static const _gatePillar = [
+    Offset(24.5, 327), Offset(54.4, 327), Offset(54.4, 474), Offset(59.5, 475), //
+    Offset(61.6, 522), Offset(52, 528), Offset(26, 528), Offset(17.3, 522), Offset(21, 475), Offset(24.5, 474),
+  ];
+
+  /// 每句話沒有點的話停多久。
+  static const introLineTime = Duration(milliseconds: 2500);
+
+  /// 正在播進場開場白（期間不能點攤位）。
+  bool _intro = false;
+  Offset? _introAt;
+  String? _introLine;
+  bool _introSkipped = false;
+  Timer? _introTimer;
+  VoidCallback? _introResume;
+
+  /// 等 [time]；按跳過會提早結束。回傳 false 表示不用再演下去。
+  Future<bool> _introWait(Duration time) async {
+    if (!mounted || _introSkipped) return false;
+    final done = Completer<void>();
+    void finish() {
+      _introTimer?.cancel();
+      if (!done.isCompleted) done.complete();
+    }
+
+    _introResume = finish;
+    _introTimer = Timer(time, finish);
+    await done.future;
+    _introResume = null;
+    return mounted && !_introSkipped;
+  }
+
+  /// 走到 [to]；減少動態效果時直接站過去。
+  Future<bool> _introWalk(Offset to, Duration time) {
+    final still = MediaQuery.of(context).disableAnimations;
+    setState(() {
+      _introLine = null;
+      _introAt = to;
+      _walkTime = still ? const Duration(milliseconds: 1) : time;
+      _walking = !still;
+      _facingLeft = false;
+    });
+    return _introWait(_walkTime);
+  }
+
+  Future<bool> _introSay(String line) {
+    setState(() => _introLine = line);
+    return _introWait(introLineTime);
+  }
+
+  Future<void> _playIntro() async {
+    final store = _launcher.store;
+    await store.markStreetIntroSeen();
+    final atStall = Offset(_stallCenters[StreetStall.mine.index], _feetY);
+    // 等換頁動畫跑完再走進來
+    if (await _introWait(const Duration(milliseconds: 400)) &&
+        await _introWalk(_introGate, const Duration(milliseconds: 1500)) &&
+        await _introSay(l10n.street63)) {
+      _scrollTo(StreetStall.mine, duration: const Duration(milliseconds: 1000));
+      if (await _introWalk(atStall, const Duration(milliseconds: 1000)) && await _introSay(l10n.street64)) {
+        await _introSay(store.canOpenStall ? l10n.street66 : l10n.street65(StallStats.openCost));
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      _intro = false;
+      _introLine = null;
+      _introAt = null;
+      _walkTime = const Duration(milliseconds: 500);
+    });
+    if (store.canOpenStall) {
+      _scrollTo(StreetStall.mine);
+    } else {
+      _goTo(StreetStall.cards);
+    }
+  }
+
+  /// 點畫面：正在說話就換下一句；走路途中不理會。
+  void _introTap() {
+    if (_introLine != null) _introResume?.call();
+  }
+
+  void _skipIntro() {
+    _introSkipped = true;
+    _introResume?.call();
+  }
+
+  /// 主角頭上的開場白。
+  Widget _introBubble(double k, double playerTop, double height) {
+    const boxW = 250.0;
+    final cx = (_introAt ?? _introStart).dx * k;
+    final left = max(10.0, cx - boxW / 2);
+    return Positioned(
+      left: left,
+      width: boxW,
+      bottom: height - playerTop + 6,
+      child: IgnorePointer(
+        child: Align(
+          alignment: Alignment(((cx - left) / boxW * 2 - 1).clamp(-1.0, 1.0), 1),
+          heightFactor: 1,
+          child: Semantics(
+            liveRegion: true,
+            child: Container(
+              key: const ValueKey('street_intro_line'),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: Wood.outline, width: 2),
+                boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 6, offset: Offset(0, 3))],
+              ),
+              child: CoinText(
+                _introLine!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Wood.ink, fontSize: 16, fontWeight: FontWeight.w900, height: 1.3),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   // ── 開張動畫 ──────────────────────────────────────────────
@@ -402,7 +544,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
 
   /// 點街上的攤位：走過去；已經站在我的攤位前面再點一下（等於點兩下）就直接進攤位。
   void _tapStall(StreetStall s) {
-    if (_opening) return;
+    if (_opening || _intro) return;
     if (s == _at && s == StreetStall.mine) {
       _enterStall();
     } else {
@@ -411,7 +553,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
   }
 
   void _goTo(StreetStall s) {
-    if (s == _at || _opening) return;
+    if (s == _at || _opening || _intro) return;
     _launcher.sounds.play(Sfx.flip);
     setState(() {
       _walkTime = Duration(milliseconds: 150 + 350 * (s.index - _at.index).abs());
@@ -444,7 +586,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
 
   /// 進我的攤位：還沒開張時，金幣夠就付開張費開張再進去；不夠就不進去（面板上的按鈕會帶去翻牌攤）。
   Future<void> _enterStall() async {
-    if (_opening) return;
+    if (_opening || _intro) return;
     final store = _launcher.store;
     if (!store.stallOpened) {
       if (!await store.openStall()) return;
@@ -527,8 +669,23 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
               ),
             ),
             Expanded(child: _street()),
-            _miniMap(),
-            Padding(padding: const EdgeInsets.fromLTRB(12, 6, 12, 12), child: _panel()),
+            // 開場白播放時下面先變暗、不能按，點了等於換下一句
+            GestureDetector(
+              onTap: _intro ? _introTap : null,
+              child: AbsorbPointer(
+                absorbing: _intro,
+                child: AnimatedOpacity(
+                  opacity: _intro ? 0.45 : 1,
+                  duration: const Duration(milliseconds: 250),
+                  child: Column(
+                    children: [
+                      _miniMap(),
+                      Padding(padding: const EdgeInsets.fromLTRB(12, 6, 12, 12), child: _panel()),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -562,8 +719,32 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
               ),
             ),
           ),
-          if (_at.index > 0) _arrow(left: true),
-          if (_at.index < StreetStall.values.length - 1) _arrow(left: false),
+          if (!_intro && _at.index > 0) _arrow(left: true),
+          if (!_intro && _at.index < StreetStall.values.length - 1) _arrow(left: false),
+          if (_intro) ...[
+            Positioned.fill(
+              child: GestureDetector(
+                key: const ValueKey('street_intro_tap'),
+                behavior: HitTestBehavior.opaque,
+                onTap: _introTap,
+              ),
+            ),
+            Positioned(
+              top: 8,
+              right: 12,
+              child: TextButton(
+                key: const ValueKey('street_intro_skip'),
+                onPressed: _skipIntro,
+                style: TextButton.styleFrom(
+                  backgroundColor: const Color(0xCC3A2F6B),
+                  foregroundColor: Colors.white,
+                  shape: const StadiumBorder(side: BorderSide(color: StreetColors.panelBorder, width: 2)),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                ),
+                child: Text(l10n.street67, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900)),
+              ),
+            ),
+          ],
         ],
       );
     });
@@ -593,6 +774,8 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
     final store = _launcher.store;
     final pending = store.stallPendingPreview;
     final playerH = 92 * k * 1.15;
+    final playerX = _introAt == null ? _centerX(_at) : _introAt!.dx * k;
+    final playerTop = (_introAt?.dy ?? _feetY) * k - playerH - 22;
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -676,14 +859,14 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
         for (var i = 0; i < _queueSize; i++) _queueCustomer(i, k),
         // 站在玩家後面的路人先畫，前面的後畫（被擋住的感覺）
         for (final w in _walkers.where((w) => w.feetY < _feetY))
-          _Passerby(walker: w, scale: k, say: _say, busy: _mineBusy),
+          _Passerby(walker: w, scale: k, say: _say, busy: _mineBusy, quiet: _intro),
         // 玩家：走到所在攤位前面
         AnimatedPositioned(
           duration: _walkTime,
           curve: Curves.easeInOut,
           onEnd: () => setState(() => _walking = false),
-          left: _centerX(_at) - 40,
-          top: _feetY * k - playerH - 22,
+          left: playerX - 40,
+          top: playerTop,
           width: 80,
           child: IgnorePointer(
             child: Column(
@@ -712,7 +895,19 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
           ),
         ),
         for (final w in _walkers.where((w) => w.feetY >= _feetY))
-          _Passerby(walker: w, scale: k, say: _say, busy: _mineBusy),
+          _Passerby(walker: w, scale: k, say: _say, busy: _mineBusy, quiet: _intro),
+        // 牌樓前面的柱子蓋在主角上面：從牌樓下穿過來
+        if (_intro)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: ClipPath(
+                key: const ValueKey('street_gate_pillar'),
+                clipper: _PolygonClipper(_gatePillar, k),
+                child: Image.asset(_art, fit: BoxFit.fill, excludeFromSemantics: true),
+              ),
+            ),
+          ),
+        if (_introLine != null) _introBubble(k, playerTop, height),
         ..._openingLayers(k),
       ],
     );
@@ -1364,7 +1559,8 @@ class _Leg {
 
 /// 在街上照行程走的路人：一步一步地走，到攤位前停下來看看、說句話。開了減少動態效果時站著不動、不說話。
 class _Passerby extends StatefulWidget {
-  const _Passerby({required this.walker, required this.scale, required this.say, required this.busy});
+  const _Passerby(
+      {required this.walker, required this.scale, required this.say, required this.busy, this.quiet = false});
   final _Walker walker;
   final double scale;
 
@@ -1373,6 +1569,9 @@ class _Passerby extends StatefulWidget {
 
   /// 我的攤位生意好：有的路人會走到櫃台前面買東西。
   final bool busy;
+
+  /// 先不說話（主角在說開場白）。
+  final bool quiet;
 
   @override
   State<_Passerby> createState() => _PasserbyState();
@@ -1466,7 +1665,7 @@ class _PasserbyState extends State<_Passerby> with SingleTickerProviderStateMixi
         final x = pos.dx * k;
         // 往上走到攤位前面＝離得比較遠，人稍微變小
         final h = w.height * k * (1 - (w.feetY - pos.dy) / 576 * 0.8);
-        final line = _still ? null : leg.line;
+        final line = _still || widget.quiet ? null : leg.line;
         return Positioned(
           left: x - boxW / 2,
           top: pos.dy * k - h - bubbleH,
@@ -1500,6 +1699,19 @@ class _PasserbyState extends State<_Passerby> with SingleTickerProviderStateMixi
       },
     );
   }
+}
+
+/// 照插畫座標的多邊形裁切（[scale]＝插畫到畫面的比例）。
+class _PolygonClipper extends CustomClipper<Path> {
+  const _PolygonClipper(this.points, this.scale);
+  final List<Offset> points;
+  final double scale;
+
+  @override
+  Path getClip(Size size) => Path()..addPolygon([for (final p in points) p * scale], true);
+
+  @override
+  bool shouldReclip(_PolygonClipper old) => old.scale != scale;
 }
 
 /// 開張時在攤位上方炸開的一發煙火。
