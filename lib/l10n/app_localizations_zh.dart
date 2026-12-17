@@ -2212,6 +2212,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get stall37 => '好';
 
   @override
+  String stall38(Object name) {
+    return '有賣$name嗎？';
+  }
+
+  @override
   String get street32 => '這攤還沒開耶。';
 
   @override
@@ -2329,4 +2334,21 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get street62 => '開張大吉！';
+
+  @override
+  String get street63 => '哇，夜市好熱鬧！';
+
+  @override
+  String get street64 => '這就是我的攤位，\n今天開始準備開店！';
+
+  @override
+  String street65(int cost) {
+    return '開張要 🪙 $cost，\n先去翻牌賺金幣吧！';
+  }
+
+  @override
+  String get street66 => '金幣存夠了，來開張吧！';
+
+  @override
+  String get street67 => '跳過';
 }

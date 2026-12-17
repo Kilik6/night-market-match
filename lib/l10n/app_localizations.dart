@@ -3724,6 +3724,12 @@ abstract class AppLocalizations {
   /// **'好'**
   String get stall37;
 
+  /// stall_screen.dart：菜單未滿時，客人問吃過但還沒上架的小吃
+  ///
+  /// In zh, this message translates to:
+  /// **'有賣{name}嗎？'**
+  String stall38(Object name);
+
   /// street_screen.dart：路人走過我的攤位（還沒開張）
   ///
   /// In zh, this message translates to:
@@ -3945,6 +3951,36 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'開張大吉！'**
   String get street62;
+
+  /// street_screen.dart：進場開場白第 1 句，主角剛走進夜市
+  ///
+  /// In zh, this message translates to:
+  /// **'哇，夜市好熱鬧！'**
+  String get street63;
+
+  /// street_screen.dart：進場開場白第 2 句，站在準備中的攤位前
+  ///
+  /// In zh, this message translates to:
+  /// **'這就是我的攤位，\n今天開始準備開店！'**
+  String get street64;
+
+  /// street_screen.dart：進場開場白第 3 句，金幣還不夠
+  ///
+  /// In zh, this message translates to:
+  /// **'開張要 🪙 {cost}，\n先去翻牌賺金幣吧！'**
+  String street65(int cost);
+
+  /// street_screen.dart：進場開場白第 3 句，金幣已經夠開張
+  ///
+  /// In zh, this message translates to:
+  /// **'金幣存夠了，來開張吧！'**
+  String get street66;
+
+  /// street_screen.dart：跳過進場開場白
+  ///
+  /// In zh, this message translates to:
+  /// **'跳過'**
+  String get street67;
 }
 
 class _AppLocalizationsDelegate

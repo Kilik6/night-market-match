@@ -27,6 +27,11 @@ class StallScreen extends StatefulWidget {
 class _StallScreenState extends State<StallScreen> {
   ProgressStore get _store => widget.launcher.store;
   Timer? _tick;
+
+  /// 每隔幾秒換一位客人說話（台詞見 [_orderLine]）。
+  Timer? _orderTimer;
+  int _order = 0;
+  static const _orderEvery = Duration(seconds: 3);
   bool _busy = false;
 
   @override
@@ -36,6 +41,9 @@ class _StallScreenState extends State<StallScreen> {
     // 收入每 30 秒更新一次
     _tick = Timer.periodic(const Duration(seconds: 30), (_) {
       if (mounted) setState(() {});
+    });
+    _orderTimer = Timer.periodic(_orderEvery, (_) {
+      if (mounted) setState(() => _order++);
     });
   }
 
@@ -48,6 +56,7 @@ class _StallScreenState extends State<StallScreen> {
   @override
   void dispose() {
     _tick?.cancel();
+    _orderTimer?.cancel();
     super.dispose();
   }
 
@@ -255,8 +264,6 @@ class _StallScreenState extends State<StallScreen> {
     final quiet = stats.quiet;
     final soldOut = stats.stock <= 0;
     final customers = stats.busy ? 3 : (quiet ? 0 : 2);
-    const shirts = [Color(0xFF3F8FD6), Color(0xFF8B6BD6), Color(0xFF3FA57A)];
-    const hairs = [Color(0xFF1E1838), Color(0xFF6B3A08), Color(0xFF3A2414)];
     return ClipRRect(
       borderRadius: BorderRadius.circular(18),
       child: Container(
@@ -302,32 +309,7 @@ class _StallScreenState extends State<StallScreen> {
                   ),
                 ),
               ),
-            // 排隊的客人（面向攤車）
-            for (var i = 0; i < customers; i++)
-              Positioned(
-                left: 182.0 + i * 52,
-                bottom: 18,
-                child: Column(
-                  children: [
-                    if (i == 0 && menu.isNotEmpty) SpeechBubble(l10n.stall29(menu[i % menu.length].name)),
-                    if (i == 1 && stats.busy) const Text('+🪙', style: TextStyle(fontSize: 13)),
-                    if (i > 0 || menu.isEmpty) const SizedBox(height: 4),
-                    Chibi(shirt: shirts[i], hair: hairs[i], height: 62, facingLeft: true),
-                  ],
-                ),
-              ),
-            if (quiet)
-              Positioned(
-                right: 24,
-                bottom: 20,
-                child: Column(
-                  children: [
-                    SpeechBubble(soldOut ? l10n.stall30 : l10n.stall31),
-                    const SizedBox(height: 4),
-                    const Chibi(shirt: Color(0xFF8B6BD6), height: 58, smile: false),
-                  ],
-                ),
-              ),
+            Positioned.fill(child: LayoutBuilder(builder: (context, c) => _people(stats, c.maxWidth, customers))),
             // 上架的招牌菜
             if (menu.isNotEmpty)
               Positioned(
@@ -341,6 +323,74 @@ class _StallScreenState extends State<StallScreen> {
         ),
       ),
     );
+  }
+
+  /// 排隊的客人（和夜市街櫃台前排隊的是同一批人）、冷清時路過的人。
+  static const _customers = ['assets/street/walker_8.png', 'assets/street/walker_6.png', 'assets/street/walker_1.png'];
+  static const _passerby = 'assets/street/walker_2.png';
+
+  /// 客人依序點菜單上的每一道；菜單未滿時，中間穿插問一道吃過但還沒上架的小吃。
+  String _orderLine(List<Food> menu) {
+    final wanted = menu.length < StallStats.maxDishes ? _store.stallDishCandidates : const <Food>[];
+    if (wanted.isEmpty) return l10n.stall29(menu[_order % menu.length].name);
+    final turn = _order ~/ 2;
+    return _order.isEven
+        ? l10n.stall29(menu[turn % menu.length].name)
+        : l10n.stall38(wanted[turn % wanted.length].name);
+  }
+
+  Widget _people(StallStats stats, double width, int customers) {
+    const personH = 100.0;
+    const bottom = 14.0;
+    const bubbleW = 130.0;
+    final menu = _menu;
+
+    // 圖片預設面向右邊；客人面向左邊的攤車
+    Widget person(String image, double x, {required bool facingLeft, Key? key}) => Positioned(
+          key: key,
+          left: x - 40,
+          width: 80,
+          bottom: bottom,
+          child: Transform.flip(
+            flipX: facingLeft,
+            child: Image.asset(image, height: personH, excludeFromSemantics: true),
+          ),
+        );
+    // 泡泡對著說話的人，靠邊時往內縮，不超出場景
+    Widget above(double x, Widget child, {double lift = 0}) {
+      final left = (x - bubbleW / 2).clamp(0.0, max(0.0, width - bubbleW - 4)).toDouble();
+      return Positioned(
+        left: left,
+        width: bubbleW,
+        bottom: bottom + personH + 3 + lift,
+        child: Align(
+          alignment: Alignment(((x - left) / bubbleW * 2 - 1).clamp(-1.0, 1.0), 1),
+          heightFactor: 1,
+          child: FittedBox(fit: BoxFit.scaleDown, child: child),
+        ),
+      );
+    }
+
+    if (stats.quiet) {
+      final x = width - 62;
+      return Stack(children: [
+        person(_passerby, x, facingLeft: false, key: const ValueKey('stall_passerby')),
+        above(x, SpeechBubble(stats.stock <= 0 ? l10n.stall30 : l10n.stall31)),
+      ]);
+    }
+    final step = min(58.0, (width - 34 - 206) / 2);
+    double x(int i) => 206 + i * step;
+    final speaker = _order % customers;
+    return Stack(children: [
+      for (var i = customers - 1; i >= 0; i--)
+        person(_customers[i], x(i), facingLeft: true, key: ValueKey('stall_customer_$i')),
+      // 生意好：旁邊的客人剛付完錢
+      if (stats.busy)
+        above(x((speaker + 1) % customers),
+            const CoinText('+🪙', style: TextStyle(color: StreetColors.gold, fontSize: 14)),
+            lift: 22),
+      if (menu.isNotEmpty) above(x(speaker), SpeechBubble(_orderLine(menu))),
+    ]);
   }
 
   Widget _card({required Widget child, Key? key}) => Container(

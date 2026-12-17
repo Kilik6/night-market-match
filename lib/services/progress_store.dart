@@ -67,6 +67,7 @@ class ProgressStore {
   /// 重置進度時要清掉的 key 前綴。
   static const _tutorialDoneKey = 'tutorial_done';
   static const _tutorialBegunKey = 'tutorial_begun';
+  static const _streetIntroKey = 'street_intro_seen';
   static const _resetPrefixes = ['stars_', 'best_score_', 'item_', 'gear_', 'stat_', 'daily_', 'checkin_', 'stall_'];
 
   final SharedPreferences _prefs;
@@ -671,6 +672,10 @@ class ProgressStore {
     await _prefs.setBool(_tutorialDoneKey, true);
     Economy.tutorial(skipped ? 'skip' : 'complete');
   }
+
+  /// 看過夜市街的進場開場白了（只播一次）。
+  bool get streetIntroSeen => _prefs.getBool(_streetIntroKey) ?? false;
+  Future<void> markStreetIntroSeen() => _prefs.setBool(_streetIntroKey, true);
 
   /// 還沒開張、金幣也存夠開張費了（夜市街、選擇夜市提醒去開張）。
   bool get canOpenStall => !stallOpened && coins >= StallStats.openCost;
