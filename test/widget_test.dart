@@ -14,6 +14,7 @@ import 'package:night_market_match/game/endless_game.dart';
 import 'package:night_market_match/game/gear_advice.dart';
 import 'package:night_market_match/game/items.dart';
 import 'package:night_market_match/game/stall.dart';
+import 'package:night_market_match/game/stall_decor.dart';
 import 'package:night_market_match/screens/level_select_screen.dart';
 import 'package:night_market_match/services/economy.dart';
 import 'package:night_market_match/game/matching_game.dart';
@@ -4468,6 +4469,175 @@ void main() {
       await store.addStallDish('oyster_omelette');
       await tester.pump(const Duration(seconds: 3));
       expect((await listen(3)).toSet(), {'一份雞排！', '一份珍珠奶茶！', '一份蚵仔煎！'}, reason: '滿 3 道就不再問');
+    });
+
+    test('攤位外觀：Lv.4、Lv.7、Lv.10 各換一次', () {
+      expect([
+        for (var lv = 1; lv <= StallStats.maxLevel; lv++) StallLook.of(lv)
+      ], [
+        StallLook.cart, StallLook.cart, StallLook.cart, //
+        StallLook.bigCart, StallLook.bigCart, StallLook.bigCart, //
+        StallLook.shop, StallLook.shop, StallLook.shop, StallLook.famous,
+      ]);
+    });
+
+    testWidgets('我的攤位：升到 Lv.4 換成大攤車，招牌寫攤位名稱，回夜市街也換了', (tester) async {
+      await pumpHome(tester, saved: {
+        'coins': 5000,
+        'stall_last': DateTime.now().toIso8601String(),
+        'stall_menu': ['chicken_cutlet'],
+        'stall_stock': 30,
+        'stall_level': 3,
+        'stall_name': '阿嬤雞排',
+      });
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      expect(find.byKey(const ValueKey('street_look_bigCart')), findsNothing);
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_mine')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('open_stall')));
+      expect(find.byKey(const ValueKey(StallLook.cart)), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const ValueKey('stall_upgrade')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('stall_upgrade')));
+      // 先搖晃舊攤車，冒煙後才換成新的，放彩帶、跳橫幅
+      expect(store.stallLevel, 4);
+      for (var i = 0; i < 18; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.byKey(const ValueKey('stall_party')), findsOneWidget);
+      expect(find.text('升級成大攤車！'), findsOneWidget);
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.byKey(const ValueKey('stall_party')), findsNothing, reason: '慶祝完就收掉');
+      expect(find.text('升級成大攤車！'), findsNothing);
+      expect(find.byType(MatchBurst), findsNothing);
+      expect(find.byKey(const ValueKey(StallLook.bigCart)), findsOneWidget);
+      expect(find.byKey(const ValueKey(StallLook.cart)), findsNothing);
+      expect(find.widgetWithText(StallSignText, '阿嬤雞排'), findsOneWidget);
+
+      await tapAndSettle(tester, find.byKey(const ValueKey('back')));
+      expect(find.byKey(const ValueKey('street_look_bigCart')), findsOneWidget);
+      expect(find.widgetWithText(StallSignText, '阿嬤雞排'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('裝潢攤位：先試擺不扣錢，買了就換上，可以收起來；夜市街一起換', (tester) async {
+      await pumpHome(tester, saved: {
+        'coins': 3000,
+        'stall_last': DateTime.now().toIso8601String(),
+        'stall_menu': ['chicken_cutlet'],
+        'stall_stock': 30,
+        'stall_name': '阿嬤雞排',
+      });
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_mine')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('open_stall')));
+      await tester.ensureVisible(find.byKey(const ValueKey('stall_decor')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('stall_decor')));
+
+      Finder inMain(String text) =>
+          find.descendant(of: find.byKey(const ValueKey('decor_main')), matching: findCoinText(text));
+      StallDecor? shown() => tester.widgetList<StallDecorSign>(find.byType(StallDecorSign)).firstOrNull?.decor;
+
+      // 試擺：攤位換上，但不扣錢、沒買
+      await tapAndSettle(tester, find.byKey(const ValueKey('decor_signWood')));
+      expect(shown(), StallDecor.signWood);
+      expect(find.widgetWithText(StallDecorSign, '阿嬤雞排'), findsOneWidget);
+      expect(store.coins, 3000);
+      expect(store.ownedDecor, isEmpty);
+      expect(inMain('🪙 800 購買'), findsOneWidget);
+
+      // 金幣不夠：可以試擺，不能買
+      await tapAndSettle(tester, find.byKey(const ValueKey('decor_signNeon')));
+      expect(shown(), StallDecor.signNeon);
+      await tapAndSettle(tester, find.byKey(const ValueKey('decor_main')));
+      expect(store.coins, 3000);
+      expect(store.ownedDecor, isEmpty);
+
+      // 買了就換上
+      await tapAndSettle(tester, find.byKey(const ValueKey('decor_signWood')));
+      await tester.tap(find.byKey(const ValueKey('decor_main')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byKey(const ValueKey('decor_confetti')), findsOneWidget, reason: '剛買的放彩帶');
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.byKey(const ValueKey('decor_sparkles')), findsNothing);
+      expect(store.coins, 2200);
+      expect(store.decorOn(DecorSlot.sign), StallDecor.signWood);
+      expect(inMain('使用中'), findsOneWidget);
+      await tapAndSettle(tester, find.byKey(const ValueKey('decor_main')));
+      expect(store.coins, 2200, reason: '使用中再按不會重複扣錢');
+
+      // 收起來再換回來，不用再付錢
+      await tapAndSettle(tester, find.byKey(const ValueKey('decor_put_away')));
+      expect(store.decorOn(DecorSlot.sign), isNull);
+      expect(shown(), isNull);
+      await tapAndSettle(tester, find.byKey(const ValueKey('decor_signWood')));
+      expect(inMain('使用'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('decor_main')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byKey(const ValueKey('decor_sparkles')), findsOneWidget);
+      expect(find.byKey(const ValueKey('decor_confetti')), findsNothing, reason: '換回買過的只冒星星');
+      await settle(tester);
+      expect(store.coins, 2200);
+
+      // 另外兩個位置互不影響
+      await tapAndSettle(tester, find.byKey(const ValueKey('decor_tab_lights')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('decor_lightsFlags')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('decor_main')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('decor_tab_ornament')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('decor_kumquat')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('decor_main')));
+      expect(store.coins, 600);
+      expect(store.ownedDecor, {StallDecor.signWood, StallDecor.lightsFlags, StallDecor.kumquat});
+
+      // 試擺沒買的，關掉視窗就恢復
+      await tapAndSettle(tester, find.byKey(const ValueKey('decor_tab_sign')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('decor_signLightbox')));
+      expect(shown(), StallDecor.signLightbox);
+      await tester.tapAt(const Offset(200, 20));
+      await settle(tester);
+      expect(find.byKey(const ValueKey('decor_main')), findsNothing);
+      expect(shown(), StallDecor.signWood);
+
+      await tapAndSettle(tester, find.byKey(const ValueKey('back')));
+      for (final key in ['street_sign', 'street_lights', 'street_ornament']) {
+        expect(find.byKey(ValueKey(key)), findsOneWidget);
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('攤車升級但外觀沒變就不慶祝；減少動態效果時直接換外觀', (tester) async {
+      await pumpHome(tester, saved: {
+        'coins': 9000,
+        'stall_last': DateTime.now().toIso8601String(),
+        'stall_menu': ['chicken_cutlet'],
+        'stall_stock': 30,
+        'stall_level': 5,
+      });
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_mine')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('open_stall')));
+      await tester.ensureVisible(find.byKey(const ValueKey('stall_upgrade')));
+      await tester.tap(find.byKey(const ValueKey('stall_upgrade')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(store.stallLevel, 6);
+      expect(find.byKey(const ValueKey('stall_party')), findsNothing);
+
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('stall_upgrade')));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(store.stallLevel, 7);
+      expect(find.byKey(const ValueKey('stall_party')), findsNothing);
+      expect(find.byKey(const ValueKey(StallLook.shop)), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('我的攤位：營業兩小時領 30；看廣告領 2 倍，廣告沒播成功不給', (tester) async {

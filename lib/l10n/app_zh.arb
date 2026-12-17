@@ -3058,6 +3058,106 @@
       "name": {}
     }
   },
+  "stall39": "裝潢攤位",
+  "@stall39": {
+    "description": "stall_screen.dart：裝潢列的標題"
+  },
+  "stall40": "換招牌、燈串和擺飾",
+  "@stall40": {
+    "description": "stall_screen.dart：裝潢列的說明"
+  },
+  "stall41": "去裝潢",
+  "@stall41": {
+    "description": "stall_screen.dart：裝潢列的按鈕"
+  },
+  "stall42": "招牌",
+  "@stall42": {
+    "description": "stall_screen.dart：裝潢分頁"
+  },
+  "stall43": "燈串",
+  "@stall43": {
+    "description": "stall_screen.dart：裝潢分頁"
+  },
+  "stall44": "擺飾",
+  "@stall44": {
+    "description": "stall_screen.dart：裝潢分頁"
+  },
+  "stall45": "🪙 {cost} 購買",
+  "@stall45": {
+    "description": "stall_screen.dart：購買裝潢的按鈕",
+    "placeholders": {
+      "cost": {
+        "type": "int"
+      }
+    }
+  },
+  "stall46": "使用",
+  "@stall46": {
+    "description": "stall_screen.dart：換上已經買的裝潢"
+  },
+  "stall47": "使用中",
+  "@stall47": {
+    "description": "stall_screen.dart：正在用的裝潢"
+  },
+  "stall48": "收起來",
+  "@stall48": {
+    "description": "stall_screen.dart：把裝潢收起來，恢復原樣"
+  },
+  "stall49": "手刻木匾",
+  "@stall49": {
+    "description": "stall_screen.dart：裝潢名稱：招牌"
+  },
+  "stall50": "復古燈箱",
+  "@stall50": {
+    "description": "stall_screen.dart：裝潢名稱：招牌"
+  },
+  "stall51": "霓虹招牌",
+  "@stall51": {
+    "description": "stall_screen.dart：裝潢名稱：招牌"
+  },
+  "stall52": "彩旗燈泡",
+  "@stall52": {
+    "description": "stall_screen.dart：裝潢名稱：燈串"
+  },
+  "stall53": "燈籠串",
+  "@stall53": {
+    "description": "stall_screen.dart：裝潢名稱：燈串"
+  },
+  "stall54": "星月燈串",
+  "@stall54": {
+    "description": "stall_screen.dart：裝潢名稱：燈串"
+  },
+  "stall55": "金桔盆栽",
+  "@stall55": {
+    "description": "stall_screen.dart：裝潢名稱：擺飾"
+  },
+  "stall56": "招財貓",
+  "@stall56": {
+    "description": "stall_screen.dart：裝潢名稱：擺飾"
+  },
+  "stall57": "扭蛋機",
+  "@stall57": {
+    "description": "stall_screen.dart：裝潢名稱：擺飾"
+  },
+  "stall58": "升級成{name}！",
+  "@stall58": {
+    "description": "stall_screen.dart：攤車換外觀的慶祝橫幅",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "stall59": "大攤車",
+  "@stall59": {
+    "description": "攤位外觀名稱（Lv.4）"
+  },
+  "stall60": "小店面",
+  "@stall60": {
+    "description": "攤位外觀名稱（Lv.7）"
+  },
+  "stall61": "排隊名店",
+  "@stall61": {
+    "description": "攤位外觀名稱（Lv.10）"
+  },
   "street32": "這攤還沒開耶。",
   "@street32": {
     "description": "street_screen.dart：路人走過我的攤位（還沒開張）"

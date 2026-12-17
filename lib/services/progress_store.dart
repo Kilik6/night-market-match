@@ -11,6 +11,7 @@ import '../game/daily_challenge.dart';
 import '../game/items.dart';
 import '../game/night_market_data.dart';
 import '../game/stall.dart';
+import '../game/stall_decor.dart';
 import '../game/wheel.dart';
 import 'purchase_service.dart';
 
@@ -588,6 +589,8 @@ class ProgressStore {
   static const _stallPendingMinutesKey = 'stall_pending_minutes';
   static const _stallCarryKey = 'stall_carry';
   static const _stallNameKey = 'stall_name';
+  static const _stallDecorKey = 'stall_decor';
+  static String _stallDecorOnKey(DecorSlot slot) => 'stall_decor_on_${slot.name}';
 
   /// 攤位名稱最多幾個字（招牌放得下）。
   static const stallNameMaxLength = 8;
@@ -736,6 +739,38 @@ class ProgressStore {
     await _prefs.setStringList(_stallMenuKey, [...menu, foodId]);
     return true;
   }
+
+  /// 買過的攤位裝潢。
+  Set<StallDecor> get ownedDecor {
+    final names = _prefs.getStringList(_stallDecorKey) ?? const [];
+    return {
+      for (final d in StallDecor.values)
+        if (names.contains(d.name)) d
+    };
+  }
+
+  /// 這個位置正在擺的裝潢，沒擺回傳 null。
+  StallDecor? decorOn(DecorSlot slot) {
+    final name = _prefs.getString(_stallDecorOnKey(slot));
+    return ownedDecor.where((d) => d.slot == slot && d.name == name).firstOrNull;
+  }
+
+  /// 花金幣買裝潢；已經買過或金幣不夠回傳 false。
+  Future<bool> buyDecor(StallDecor decor) async {
+    final owned = ownedDecor;
+    if (owned.contains(decor) || coins < decor.price) return false;
+    await _spendCoins(decor.price, 'decor_${decor.name}');
+    await _prefs.setStringList(_stallDecorKey, [for (final d in owned) d.name, decor.name]);
+    return true;
+  }
+
+  /// 換上買過的裝潢（同一個位置原本的那件會收起來）。
+  Future<void> useDecor(StallDecor decor) async {
+    if (ownedDecor.contains(decor)) await _prefs.setString(_stallDecorOnKey(decor.slot), decor.name);
+  }
+
+  /// 把這個位置的裝潢收起來，恢復原樣。
+  Future<void> removeDecor(DecorSlot slot) => _prefs.remove(_stallDecorOnKey(slot));
 
   /// 玩完一局翻牌補食材（攤位還沒開張就不用補，開張時本來就是滿的）。
   Future<void> restockStall() async {

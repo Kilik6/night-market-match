@@ -2217,6 +2217,79 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get stall39 => '裝潢攤位';
+
+  @override
+  String get stall40 => '換招牌、燈串和擺飾';
+
+  @override
+  String get stall41 => '去裝潢';
+
+  @override
+  String get stall42 => '招牌';
+
+  @override
+  String get stall43 => '燈串';
+
+  @override
+  String get stall44 => '擺飾';
+
+  @override
+  String stall45(int cost) {
+    return '🪙 $cost 購買';
+  }
+
+  @override
+  String get stall46 => '使用';
+
+  @override
+  String get stall47 => '使用中';
+
+  @override
+  String get stall48 => '收起來';
+
+  @override
+  String get stall49 => '手刻木匾';
+
+  @override
+  String get stall50 => '復古燈箱';
+
+  @override
+  String get stall51 => '霓虹招牌';
+
+  @override
+  String get stall52 => '彩旗燈泡';
+
+  @override
+  String get stall53 => '燈籠串';
+
+  @override
+  String get stall54 => '星月燈串';
+
+  @override
+  String get stall55 => '金桔盆栽';
+
+  @override
+  String get stall56 => '招財貓';
+
+  @override
+  String get stall57 => '扭蛋機';
+
+  @override
+  String stall58(Object name) {
+    return '升級成$name！';
+  }
+
+  @override
+  String get stall59 => '大攤車';
+
+  @override
+  String get stall60 => '小店面';
+
+  @override
+  String get stall61 => '排隊名店';
+
+  @override
   String get street32 => '這攤還沒開耶。';
 
   @override

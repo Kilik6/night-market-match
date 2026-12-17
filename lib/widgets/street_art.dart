@@ -2,6 +2,9 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../game/stall_decor.dart';
+import '../l10n/l10n.dart';
+import 'coin.dart';
 import 'home_buttons.dart';
 
 /// 夜市街和我的攤位共用的顏色與圖：Q 版小人、對話泡泡、燈串。全部用程式畫，不另外放圖檔。
@@ -22,6 +25,59 @@ abstract final class StreetColors {
   static const red = Color(0xFFD44A3C);
   static const redInk = Color(0xFF8A2018);
   static const shutter = Color(0xFF6E6590);
+}
+
+/// 我的攤位的外觀：攤車升到 Lv.4、Lv.7、Lv.10 各換一次。圖片由 tools/make_stall_looks.swift 產生。
+enum StallLook {
+  cart(1, HomeArt.stall, null, null, null),
+  bigCart(4, 'assets/street/stall_lv4.png', 'assets/street/mine_lv4.jpg', Rect.fromLTRB(0.315, 0.262, 0.685, 0.345),
+      Rect.fromLTRB(251, 226, 330, 244)),
+  shop(7, 'assets/street/stall_lv7.png', 'assets/street/mine_lv7.jpg', Rect.fromLTRB(0.27, 0.318, 0.725, 0.385),
+      Rect.fromLTRB(242, 231, 339, 249)),
+  famous(10, 'assets/street/stall_lv10.png', 'assets/street/mine_lv10.jpg', Rect.fromLTRB(0.265, 0.385, 0.735, 0.452),
+      Rect.fromLTRB(240, 229, 341, 248));
+
+  const StallLook(this.fromLevel, this.art, this.streetArt, this.signOnArt, this.signOnStreet);
+
+  /// 從哪一級開始換成這個外觀。
+  final int fromLevel;
+
+  /// 攤位頁用的去背圖。
+  final String art;
+
+  /// 夜市街上蓋在我的攤位那一格的圖；最初的攤車本來就畫在插畫上，所以是 null。
+  final String? streetArt;
+
+  /// 木招牌寫字的範圍：在 [art] 上的比例、在夜市街插畫上的座標（以圖寬 1728 計）。
+  final Rect? signOnArt;
+  final Rect? signOnStreet;
+
+  /// 換上的招牌在夜市街上的中心點，和燈串掛在棚子上的上緣（以圖寬 1728 計）。
+  Offset get decorSignOnStreet => switch (this) {
+        StallLook.cart => const Offset(285.5, 197),
+        StallLook.bigCart => const Offset(290, 236),
+        StallLook.shop => const Offset(290, 241),
+        StallLook.famous => const Offset(290, 239),
+      };
+  double get lightsTopOnStreet => switch (this) {
+        StallLook.cart => 128,
+        StallLook.bigCart => 170,
+        StallLook.shop => 186,
+        StallLook.famous => 182,
+      };
+
+  /// 換上的招牌在 [art] 上的中心點（比例）。
+  Offset get decorSignOnArt => signOnArt?.center ?? const Offset(0.5, 0.37);
+
+  /// 外觀名稱（升級慶祝用）；最初的攤車沒有名稱。
+  String get label => switch (this) {
+        StallLook.cart => '',
+        StallLook.bigCart => l10n.stall59,
+        StallLook.shop => l10n.stall60,
+        StallLook.famous => l10n.stall61,
+      };
+
+  static StallLook of(int level) => values.lastWhere((l) => level >= l.fromLevel);
 }
 
 /// 頭上的白色對話泡泡。
@@ -88,4 +144,140 @@ class _BulbPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_BulbPainter old) => old.dim != dim;
+}
+
+/// 攤位木招牌上的名字：奶油色字加深褐描邊，太長自動縮小。
+class StallSignText extends StatelessWidget {
+  const StallSignText(this.name, {super.key, this.textKey});
+  final String name;
+  final Key? textKey;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          name,
+          key: textKey,
+          maxLines: 1,
+          style: TextStyle(
+            color: const Color(0xFFFCEDCC),
+            fontSize: 40,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 2,
+            shadows: outline(const Color(0xFF45210D), width: 2.4),
+          ),
+        ),
+      );
+}
+
+/// 換上的招牌：圖加上攤位名稱。[width] 是招牌寬度。
+class StallDecorSign extends StatelessWidget {
+  const StallDecorSign(this.decor, this.name, {super.key, required this.width, this.textKey});
+  final StallDecor decor;
+  final String name;
+  final double width;
+  final Key? textKey;
+
+  /// 圖的長寬比、寫字的範圍（比例）、字的顏色。
+  (double, Rect, Color, List<Shadow>?) get _style => switch (decor) {
+        StallDecor.signLightbox => (
+            480 / 158,
+            const Rect.fromLTRB(0.1, 0.18, 0.9, 0.82),
+            const Color(0xFFB5301F),
+            null,
+          ),
+        StallDecor.signNeon => (
+            480 / 140,
+            const Rect.fromLTRB(0.17, 0.2, 0.83, 0.82),
+            const Color(0xFFFFF6C8),
+            const [Shadow(color: Color(0xFFFF5FA8), blurRadius: 14), Shadow(color: Color(0xFFFF5FA8), blurRadius: 5)],
+          ),
+        _ => (
+            480 / 150,
+            const Rect.fromLTRB(0.12, 0.33, 0.88, 0.88),
+            const Color(0xFF5A2E12),
+            null,
+          ),
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final (ratio, area, color, shadows) = _style;
+    final height = width / ratio;
+    return SizedBox(
+      width: width,
+      height: height,
+      child: Stack(
+        children: [
+          Positioned.fill(child: Image.asset(decor.image, fit: BoxFit.fill, excludeFromSemantics: true)),
+          Positioned(
+            left: width * area.left,
+            top: height * area.top,
+            width: width * area.width,
+            height: height * area.height,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                name,
+                key: textKey,
+                maxLines: 1,
+                style: TextStyle(
+                    color: color, fontSize: 40, fontWeight: FontWeight.w900, letterSpacing: 2, shadows: shadows),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 攤位頁和裝潢視窗的按鈕；[onTap] 是 null 時變淡、不能按。
+class StreetButton extends StatelessWidget {
+  const StreetButton({
+    super.key,
+    required this.label,
+    required this.color,
+    required this.edge,
+    required this.onTap,
+    this.textColor = Colors.white,
+    this.height = 44,
+    this.fontSize = 15,
+  });
+  final String label;
+  final Color color;
+  final Color edge;
+  final VoidCallback? onTap;
+  final Color textColor;
+  final double height;
+  final double fontSize;
+
+  @override
+  Widget build(BuildContext context) => PressScale(
+        onTap: onTap ?? () {},
+        child: Opacity(
+          opacity: onTap != null ? 1 : 0.45,
+          child: Container(
+            height: height,
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: edge, width: 2.2),
+              boxShadow: [BoxShadow(color: edge, offset: const Offset(0, 3))],
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: CoinText(label,
+                  style: TextStyle(
+                    color: textColor,
+                    fontSize: fontSize,
+                    fontWeight: FontWeight.w900,
+                    shadows: textColor == Colors.white ? outline(edge, width: 1.1) : null,
+                  )),
+            ),
+          ),
+        ),
+      );
 }

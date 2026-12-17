@@ -11,6 +11,8 @@ import '../widgets/home_buttons.dart';
 import '../widgets/match_effects.dart';
 import '../widgets/night_scaffold.dart';
 import '../game/stall.dart';
+import '../game/stall_decor.dart';
+import '../widgets/stall_party.dart';
 import '../widgets/street_art.dart';
 import '../widgets/tutorial.dart';
 import 'game_launcher.dart';
@@ -58,6 +60,9 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
   /// 還沒開張時蓋在我的攤位上的圖，和它在插畫上的範圍（以圖寬 1728 計）。
   static const _closedArt = 'assets/street/mine_closed.png';
   static const _closedRect = Rect.fromLTWH(183.9, 126.6, 204.2, 268.4);
+
+  /// 攤車升級後的外觀蓋在插畫上的範圍（以圖寬 1728 計；和 tools/make_stall_looks.swift 輸出的範圍一致）。
+  static const _lookRect = Rect.fromLTWH(387 / 4096 * 1728, 290 / 4096 * 1728, 576 / 4096 * 1728, 670 / 4096 * 1728);
 
   double _centerX(StreetStall s) => _stallCenters[s.index] * _scale;
 
@@ -445,7 +450,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
         child: IgnorePointer(
           child: CustomPaint(
             key: const ValueKey('street_opening_confetti'),
-            painter: _ConfettiPainter(progress: _openPhase(0.33, 1)),
+            painter: ConfettiPainter(progress: _openPhase(0.33, 1)),
           ),
         ),
       ),
@@ -773,6 +778,8 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
     final k = _scale;
     final store = _launcher.store;
     final pending = store.stallPendingPreview;
+    final look = StallLook.of(store.stallLevel);
+    final signRect = look.signOnStreet ?? _signRect;
     final playerH = 92 * k * 1.15;
     final playerX = _introAt == null ? _centerX(_at) : _introAt!.dx * k;
     final playerTop = (_introAt?.dy ?? _feetY) * k - playerH - 22;
@@ -780,6 +787,16 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
       clipBehavior: Clip.none,
       children: [
         Positioned.fill(child: Image.asset(_art, fit: BoxFit.fill, excludeFromSemantics: true)),
+        // 攤車升級後換成新的外觀（整塊蓋掉插畫上原本的攤位）
+        if (look.streetArt != null)
+          Positioned(
+            left: _lookRect.left * k,
+            top: _lookRect.top * k,
+            width: _lookRect.width * k,
+            height: _lookRect.height * k,
+            child: Image.asset(look.streetArt!,
+                key: ValueKey('street_look_${look.name}'), fit: BoxFit.fill, excludeFromSemantics: true),
+          ),
         for (final s in StreetStall.values)
           Positioned(
             left: (_stallCenters[s.index] - _stallHalfW) * k,
@@ -807,31 +824,18 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
             ),
           ),
         ),
-        // 我的攤位招牌：寫玩家取的名字（還沒開張時招牌寫「準備中」，不蓋上名字）
-        if (store.stallOpened)
+        if (store.stallOpened) ..._decorLayers(k, look),
+        // 我的攤位招牌：寫玩家取的名字（還沒開張時招牌寫「準備中」，不蓋上名字）；有換招牌就寫在換上的招牌上
+        if (store.stallOpened && store.decorOn(DecorSlot.sign) == null)
           Positioned(
-            left: _signRect.left * k,
-            top: _signRect.top * k,
-            width: _signRect.width * k,
-            height: _signRect.height * k,
+            left: signRect.left * k,
+            top: signRect.top * k,
+            width: signRect.width * k,
+            height: signRect.height * k,
             child: Opacity(
               opacity: _openPhase(0.5, 0.6),
               child: IgnorePointer(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    name(StreetStall.mine),
-                    key: const ValueKey('street_stall_sign'),
-                    maxLines: 1,
-                    style: TextStyle(
-                      color: const Color(0xFFFCEDCC),
-                      fontSize: 40,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 2,
-                      shadows: outline(const Color(0xFF45210D), width: 2.4),
-                    ),
-                  ),
-                ),
+                child: StallSignText(name(StreetStall.mine), textKey: const ValueKey('street_stall_sign')),
               ),
             ),
           ),
@@ -911,6 +915,46 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
         ..._openingLayers(k),
       ],
     );
+  }
+
+  /// 我的攤位的裝潢：燈串掛在棚子上、招牌蓋住原本的木牌、擺飾放在櫃台左前方。
+  List<Widget> _decorLayers(double k, StallLook look) {
+    const lightsW = 206.0, signW = 118.0, ornamentH = 56.0;
+    final store = _launcher.store;
+    final lights = store.decorOn(DecorSlot.lights);
+    final sign = store.decorOn(DecorSlot.sign);
+    final ornament = store.decorOn(DecorSlot.ornament);
+    final at = look.decorSignOnStreet;
+    return [
+      if (lights != null)
+        Positioned(
+          left: (at.dx - lightsW / 2) * k,
+          top: look.lightsTopOnStreet * k,
+          width: lightsW * k,
+          child: IgnorePointer(
+            child: Image.asset(lights.image, key: const ValueKey('street_lights'), excludeFromSemantics: true),
+          ),
+        ),
+      if (sign != null)
+        Positioned(
+          left: (at.dx - signW / 2) * k,
+          top: (at.dy - signW * 0.16) * k,
+          child: IgnorePointer(
+            child: StallDecorSign(sign, name(StreetStall.mine),
+                key: const ValueKey('street_sign'), width: signW * k, textKey: const ValueKey('street_stall_sign')),
+          ),
+        ),
+      if (ornament != null)
+        Positioned(
+          left: 176 * k,
+          top: (408 - ornamentH) * k,
+          width: 60 * k,
+          height: ornamentH * k,
+          child: IgnorePointer(
+            child: Image.asset(ornament.image, key: const ValueKey('street_ornament'), excludeFromSemantics: true),
+          ),
+        ),
+    ];
   }
 
   /// 我的攤位櫃台前排幾位客人：熱門 2 位、普通 1 位、冷清或賣完沒人（熱門時藍衣男孩還會走來買，共 3 位）。
@@ -1720,58 +1764,4 @@ class _OpenBurst {
   final Offset at;
   final int intensity;
   final int seed;
-}
-
-/// 開張彩帶：從上方飄落、邊轉邊左右擺，最後淡掉。
-class _ConfettiPainter extends CustomPainter {
-  _ConfettiPainter({required this.progress});
-
-  final double progress;
-
-  static const _colors = [
-    Color(0xFFFFD25A),
-    Color(0xFFD44A3C),
-    Color(0xFF4FB3E8),
-    Color(0xFF6CCB7A),
-    Color(0xFFF58BC2),
-    Color(0xFFFFFFFF),
-  ];
-
-  static final _pieces = () {
-    final r = Random(7);
-    return [
-      for (var i = 0; i < 46; i++)
-        (
-          x: r.nextDouble(),
-          delay: r.nextDouble() * 0.35,
-          speed: 0.7 + r.nextDouble() * 0.6,
-          sway: r.nextDouble() * 2 * pi,
-          spin: (r.nextDouble() - 0.5) * 14,
-          color: _colors[i % _colors.length],
-          w: 5.0 + r.nextDouble() * 4,
-        ),
-    ];
-  }();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (progress <= 0) return;
-    final fade = 1 - ((progress - 0.75) / 0.25).clamp(0.0, 1.0);
-    final paint = Paint();
-    for (final p in _pieces) {
-      final t = ((progress - p.delay) / (1 - p.delay)).clamp(0.0, 1.0);
-      if (t <= 0) continue;
-      final y = -20 + t * p.speed * (size.height + 40);
-      final x = p.x * size.width + sin(p.sway + t * 9) * 14;
-      paint.color = p.color.withValues(alpha: fade);
-      canvas.save();
-      canvas.translate(x, y);
-      canvas.rotate(p.spin * t);
-      canvas.drawRect(Rect.fromCenter(center: Offset.zero, width: p.w, height: p.w * 0.5), paint);
-      canvas.restore();
-    }
-  }
-
-  @override
-  bool shouldRepaint(_ConfettiPainter old) => old.progress != progress;
 }
