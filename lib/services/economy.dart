@@ -16,6 +16,7 @@ enum CoinSource {
   wheel,
   shopAd,
   stall,
+  goldfish,
   starterPack,
   monthCard,
   adFreeBonus,

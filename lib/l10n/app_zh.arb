@@ -2720,10 +2720,6 @@
   "@street09": {
     "description": "street_screen.dart：還沒開放的攤位鐵門上的牌子"
   },
-  "street10": "老闆還在準備金魚和紙網，下一個開張的就是這攤！",
-  "@street10": {
-    "description": "street_screen.dart：撈金魚攤的說明"
-  },
   "street11": "你",
   "@street11": {
     "description": "street_screen.dart：玩家小人頭上的牌子"
@@ -3350,5 +3346,203 @@
   "street67": "跳過",
   "@street67": {
     "description": "street_screen.dart：跳過進場開場白"
+  },
+  "fish01": "按住水面，放下紙網",
+  "@fish01": {
+    "description": "goldfish：開始前的說明第 1 行"
+  },
+  "fish02": "慢慢靠近，等魚游進網子再放開",
+  "@fish02": {
+    "description": "goldfish：開始前的說明第 2 行"
+  },
+  "fish03": "紙泡久了會破，動太快魚會嚇跑",
+  "@fish03": {
+    "description": "goldfish：開始前的說明第 3 行"
+  },
+  "fish04": "紙網",
+  "@fish04": {
+    "description": "goldfish：紙網剩多少的標籤"
+  },
+  "fish05": "一次 {count} 隻！ +{coins}",
+  "@fish05": {
+    "description": "goldfish：一次撈到兩隻以上",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "fish06": "{name} +{coins}",
+  "@fish06": {
+    "description": "goldfish：撈到一隻",
+    "placeholders": {
+      "name": {},
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "fish07": "破了！還有 {left} 支",
+  "@fish07": {
+    "description": "goldfish：紙網破了",
+    "placeholders": {
+      "left": {
+        "type": "int"
+      }
+    }
+  },
+  "fish08": "紙網都破了",
+  "@fish08": {
+    "description": "goldfish：最後一支破了"
+  },
+  "fish09": "收網囉！",
+  "@fish09": {
+    "description": "goldfish：結算標題"
+  },
+  "fish10": "魚兒都溜走了",
+  "@fish10": {
+    "description": "goldfish：一隻都沒撈到的結算標題"
+  },
+  "fish11": "{name} ×{count}",
+  "@fish11": {
+    "description": "goldfish：結算：每種幾隻",
+    "placeholders": {
+      "name": {},
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fish12": "{count} 隻，🪙 {coins}",
+  "@fish12": {
+    "description": "goldfish：結算總數",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "fish13": "紙網輕輕放，等魚自己游過來",
+  "@fish13": {
+    "description": "goldfish：一隻都沒撈到的建議"
+  },
+  "fish14": "新紀錄！",
+  "@fish14": {
+    "description": "goldfish：破紀錄"
+  },
+  "fish15": "個人紀錄：{best} 隻",
+  "@fish15": {
+    "description": "goldfish：個人紀錄",
+    "placeholders": {
+      "best": {
+        "type": "int"
+      }
+    }
+  },
+  "fish16": "領 🪙 {coins}，再撈一次",
+  "@fish16": {
+    "description": "goldfish：結算：不看廣告",
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "fish17": "再撈一次",
+  "@fish17": {
+    "description": "goldfish：沒撈到時的按鈕"
+  },
+  "fish18": "回到夜市街",
+  "@fish18": {
+    "description": "goldfish：離開"
+  },
+  "fish19": "紅金魚",
+  "@fish19": {
+    "description": "goldfish：金魚名稱"
+  },
+  "fish20": "花金魚",
+  "@fish20": {
+    "description": "goldfish：金魚名稱"
+  },
+  "fish21": "黑金魚",
+  "@fish21": {
+    "description": "goldfish：金魚名稱"
+  },
+  "fish22": "黃金魚",
+  "@fish22": {
+    "description": "goldfish：金魚名稱（稀有）"
+  },
+  "fish23": "拿紙網撈金魚換金幣！一次三支，破了就收攤",
+  "@fish23": {
+    "description": "goldfish：夜市街撈金魚攤的說明"
+  },
+  "fish24": "開始撈金魚",
+  "@fish24": {
+    "description": "goldfish：夜市街的開始按鈕"
+  },
+  "fish25": "個人紀錄：一局 {best} 隻",
+  "@fish25": {
+    "description": "goldfish：夜市街的個人紀錄",
+    "placeholders": {
+      "best": {
+        "type": "int"
+      }
+    }
+  },
+  "howToFish1": "按住水面放下紙網，拖到金魚旁邊，放開就撈起來。",
+  "@howToFish1": {
+    "description": "goldfish：玩法說明"
+  },
+  "howToFish2": "一局 {nets} 支紙網、最多 {seconds} 秒，第一次放下紙網才開始計時。",
+  "@howToFish2": {
+    "description": "goldfish：玩法說明",
+    "placeholders": {
+      "nets": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "howToFish3": "紙泡在水裡會變薄，移動越多薄得越快；魚越重越容易破。",
+  "@howToFish3": {
+    "description": "goldfish：玩法說明"
+  },
+  "howToFish4": "紅金魚 {red}、花金魚 {calico}、黑金魚 {black}、稀有的黃金魚 {gold} 枚金幣；一次撈多隻有加碼。",
+  "@howToFish4": {
+    "description": "goldfish：玩法說明",
+    "placeholders": {
+      "red": {
+        "type": "int"
+      },
+      "calico": {
+        "type": "int"
+      },
+      "black": {
+        "type": "int"
+      },
+      "gold": {
+        "type": "int"
+      }
+    }
+  },
+  "modes01": "桌子塞滿前，吃越多越好",
+  "@modes01": {
+    "description": "card_modes_screen.dart：玩法說明"
+  },
+  "modes02": "一天一次，每天規則都不一樣",
+  "@modes02": {
+    "description": "card_modes_screen.dart：玩法說明"
+  },
+  "modes03": "一攤一攤闖關，收集星星",
+  "@modes03": {
+    "description": "card_modes_screen.dart：玩法說明"
   }
 }

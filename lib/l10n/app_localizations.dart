@@ -3376,12 +3376,6 @@ abstract class AppLocalizations {
   /// **'即將開張'**
   String get street09;
 
-  /// street_screen.dart：撈金魚攤的說明
-  ///
-  /// In zh, this message translates to:
-  /// **'老闆還在準備金魚和紙網，下一個開張的就是這攤！'**
-  String get street10;
-
   /// street_screen.dart：玩家小人頭上的牌子
   ///
   /// In zh, this message translates to:
@@ -4119,6 +4113,198 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'跳過'**
   String get street67;
+
+  /// goldfish：開始前的說明第 1 行
+  ///
+  /// In zh, this message translates to:
+  /// **'按住水面，放下紙網'**
+  String get fish01;
+
+  /// goldfish：開始前的說明第 2 行
+  ///
+  /// In zh, this message translates to:
+  /// **'慢慢靠近，等魚游進網子再放開'**
+  String get fish02;
+
+  /// goldfish：開始前的說明第 3 行
+  ///
+  /// In zh, this message translates to:
+  /// **'紙泡久了會破，動太快魚會嚇跑'**
+  String get fish03;
+
+  /// goldfish：紙網剩多少的標籤
+  ///
+  /// In zh, this message translates to:
+  /// **'紙網'**
+  String get fish04;
+
+  /// goldfish：一次撈到兩隻以上
+  ///
+  /// In zh, this message translates to:
+  /// **'一次 {count} 隻！ +{coins}'**
+  String fish05(int count, int coins);
+
+  /// goldfish：撈到一隻
+  ///
+  /// In zh, this message translates to:
+  /// **'{name} +{coins}'**
+  String fish06(Object name, int coins);
+
+  /// goldfish：紙網破了
+  ///
+  /// In zh, this message translates to:
+  /// **'破了！還有 {left} 支'**
+  String fish07(int left);
+
+  /// goldfish：最後一支破了
+  ///
+  /// In zh, this message translates to:
+  /// **'紙網都破了'**
+  String get fish08;
+
+  /// goldfish：結算標題
+  ///
+  /// In zh, this message translates to:
+  /// **'收網囉！'**
+  String get fish09;
+
+  /// goldfish：一隻都沒撈到的結算標題
+  ///
+  /// In zh, this message translates to:
+  /// **'魚兒都溜走了'**
+  String get fish10;
+
+  /// goldfish：結算：每種幾隻
+  ///
+  /// In zh, this message translates to:
+  /// **'{name} ×{count}'**
+  String fish11(Object name, int count);
+
+  /// goldfish：結算總數
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 隻，🪙 {coins}'**
+  String fish12(int count, int coins);
+
+  /// goldfish：一隻都沒撈到的建議
+  ///
+  /// In zh, this message translates to:
+  /// **'紙網輕輕放，等魚自己游過來'**
+  String get fish13;
+
+  /// goldfish：破紀錄
+  ///
+  /// In zh, this message translates to:
+  /// **'新紀錄！'**
+  String get fish14;
+
+  /// goldfish：個人紀錄
+  ///
+  /// In zh, this message translates to:
+  /// **'個人紀錄：{best} 隻'**
+  String fish15(int best);
+
+  /// goldfish：結算：不看廣告
+  ///
+  /// In zh, this message translates to:
+  /// **'領 🪙 {coins}，再撈一次'**
+  String fish16(int coins);
+
+  /// goldfish：沒撈到時的按鈕
+  ///
+  /// In zh, this message translates to:
+  /// **'再撈一次'**
+  String get fish17;
+
+  /// goldfish：離開
+  ///
+  /// In zh, this message translates to:
+  /// **'回到夜市街'**
+  String get fish18;
+
+  /// goldfish：金魚名稱
+  ///
+  /// In zh, this message translates to:
+  /// **'紅金魚'**
+  String get fish19;
+
+  /// goldfish：金魚名稱
+  ///
+  /// In zh, this message translates to:
+  /// **'花金魚'**
+  String get fish20;
+
+  /// goldfish：金魚名稱
+  ///
+  /// In zh, this message translates to:
+  /// **'黑金魚'**
+  String get fish21;
+
+  /// goldfish：金魚名稱（稀有）
+  ///
+  /// In zh, this message translates to:
+  /// **'黃金魚'**
+  String get fish22;
+
+  /// goldfish：夜市街撈金魚攤的說明
+  ///
+  /// In zh, this message translates to:
+  /// **'拿紙網撈金魚換金幣！一次三支，破了就收攤'**
+  String get fish23;
+
+  /// goldfish：夜市街的開始按鈕
+  ///
+  /// In zh, this message translates to:
+  /// **'開始撈金魚'**
+  String get fish24;
+
+  /// goldfish：夜市街的個人紀錄
+  ///
+  /// In zh, this message translates to:
+  /// **'個人紀錄：一局 {best} 隻'**
+  String fish25(int best);
+
+  /// goldfish：玩法說明
+  ///
+  /// In zh, this message translates to:
+  /// **'按住水面放下紙網，拖到金魚旁邊，放開就撈起來。'**
+  String get howToFish1;
+
+  /// goldfish：玩法說明
+  ///
+  /// In zh, this message translates to:
+  /// **'一局 {nets} 支紙網、最多 {seconds} 秒，第一次放下紙網才開始計時。'**
+  String howToFish2(int nets, int seconds);
+
+  /// goldfish：玩法說明
+  ///
+  /// In zh, this message translates to:
+  /// **'紙泡在水裡會變薄，移動越多薄得越快；魚越重越容易破。'**
+  String get howToFish3;
+
+  /// goldfish：玩法說明
+  ///
+  /// In zh, this message translates to:
+  /// **'紅金魚 {red}、花金魚 {calico}、黑金魚 {black}、稀有的黃金魚 {gold} 枚金幣；一次撈多隻有加碼。'**
+  String howToFish4(int red, int calico, int black, int gold);
+
+  /// card_modes_screen.dart：玩法說明
+  ///
+  /// In zh, this message translates to:
+  /// **'桌子塞滿前，吃越多越好'**
+  String get modes01;
+
+  /// card_modes_screen.dart：玩法說明
+  ///
+  /// In zh, this message translates to:
+  /// **'一天一次，每天規則都不一樣'**
+  String get modes02;
+
+  /// card_modes_screen.dart：玩法說明
+  ///
+  /// In zh, this message translates to:
+  /// **'一攤一攤闖關，收集星星'**
+  String get modes03;
 }
 
 class _AppLocalizationsDelegate

@@ -547,13 +547,22 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
   /// 正在走路（身體一跳一跳、左右搖），走到了就停。
   bool _walking = false;
 
-  /// 點街上的攤位：走過去；已經站在我的攤位前面再點一下（等於點兩下）就直接進攤位。
+  /// 點街上的攤位：走過去；已經站在攤位前面再點一下（等於點兩下）就直接進去。
+  /// 記憶翻牌有三種玩法，先進選玩法的頁面；還沒開張的攤位沒有反應。
   void _tapStall(StreetStall s) {
     if (_opening || _intro) return;
-    if (s == _at && s == StreetStall.mine) {
-      _enterStall();
-    } else {
-      _goTo(s);
+    if (s != _at) return _goTo(s);
+    switch (s) {
+      case StreetStall.mine:
+        _enterStall();
+      case StreetStall.cards:
+        _open(_launcher.cardModes());
+      case StreetStall.fish:
+        _open(_launcher.goldfish());
+      case StreetStall.balloons:
+      case StreetStall.rings:
+      case StreetStall.pinball:
+        break;
     }
   }
 
@@ -1308,7 +1317,17 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
           ),
         ];
       case StreetStall.fish:
-        return [note(l10n.street10)];
+        return [
+          note(store.fishBest > 0 ? '${l10n.fish23}\n${l10n.fish25(store.fishBest)}' : l10n.fish23),
+          const SizedBox(height: 8),
+          _bigButton(
+            key: 'start_fish',
+            label: l10n.fish24,
+            color: const Color(0xFF3F8FD6),
+            edge: const Color(0xFF1D4E80),
+            onTap: () => _open(_launcher.goldfish()),
+          ),
+        ];
       case StreetStall.balloons:
       case StreetStall.rings:
       case StreetStall.pinball:
