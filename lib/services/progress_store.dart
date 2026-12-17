@@ -69,7 +69,17 @@ class ProgressStore {
   static const _tutorialDoneKey = 'tutorial_done';
   static const _tutorialBegunKey = 'tutorial_begun';
   static const _streetIntroKey = 'street_intro_seen';
-  static const _resetPrefixes = ['stars_', 'best_score_', 'item_', 'gear_', 'stat_', 'daily_', 'checkin_', 'stall_'];
+  static const _resetPrefixes = [
+    'stars_',
+    'best_score_',
+    'item_',
+    'gear_',
+    'stat_',
+    'daily_',
+    'checkin_',
+    'stall_',
+    'fish_'
+  ];
 
   final SharedPreferences _prefs;
   final DateTime Function() _clock;
@@ -340,6 +350,20 @@ class ProgressStore {
 
   /// 進入大胃王時間（大胃王、每日挑戰）。
   void recordFever() => _bumpDaily('fever');
+
+  // ---------- 撈金魚 ----------
+
+  /// 一局最多撈到幾隻。
+  int get fishBest => _prefs.getInt('fish_best') ?? 0;
+  int get fishRounds => _prefs.getInt('fish_rounds') ?? 0;
+
+  /// 撈完一局，回傳是否破紀錄。
+  Future<bool> recordFishRound(int count) async {
+    await _prefs.setInt('fish_rounds', fishRounds + 1);
+    if (count <= fishBest) return false;
+    await _prefs.setInt('fish_best', count);
+    return true;
+  }
 
   // ---------- 成就 ----------
 

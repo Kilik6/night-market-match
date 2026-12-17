@@ -1,0 +1,179 @@
+import 'dart:math';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:night_market_match/game/goldfish_game.dart';
+
+/// 模擬玩家：[reaction] 秒才看一次畫面，[patient] 的人會等魚游進網子才撈，沒耐心的人追著魚跑。
+/// 回傳（金幣、幾隻、幾秒）。
+(int, int, double) play(int seed, {required double reaction, required bool patient, double height = 180}) {
+  final g = GoldfishGame(random: Random(seed), height: height);
+  final r = Random(seed + 999);
+  const dt = 1 / 60;
+  var wait = reaction;
+  var waited = 0.0;
+  while (!g.isEnded) {
+    g.tick(dt);
+    wait -= dt;
+    final n = g.net;
+    if (n == null) {
+      if (wait > 0 || g.fish.isEmpty) continue;
+      final f = g.fish[r.nextInt(g.fish.length)];
+      // 放在魚的前面
+      final ahead = patient ? 17.0 : 8.0;
+      double off() => (r.nextDouble() - 0.5) * 12; // 手會偏
+      g.dip(Point(f.at.x + cos(f.heading) * ahead + off(), f.at.y + sin(f.heading) * ahead + off()));
+      waited = 0;
+      wait = max(reaction, 0.4);
+    } else {
+      waited += dt;
+      final near = g.fish.reduce((a, b) => a.at.distanceTo(n) < b.at.distanceTo(n) ? a : b);
+      final d = near.at.distanceTo(n);
+      final speed = patient ? 14.0 : 60.0;
+      if (d > 5) {
+        g.moveTo(Point(n.x + (near.at.x - n.x) / d * speed * dt, n.y + (near.at.y - n.y) / d * speed * dt));
+      }
+      if (wait <= 0) {
+        wait = reaction;
+        if (d < GoldfishGame.netRadius * 0.8 || waited > 3) {
+          g.lift();
+          wait = reaction + 0.9; // 找下一隻
+        }
+      }
+    }
+  }
+  return (g.coins, g.caught.length, GoldfishGame.roundSeconds - g.timeLeft);
+}
+
+(double, double, double) average({required double reaction, required bool patient, double height = 180}) {
+  var c = 0.0, f = 0.0, t = 0.0;
+  const n = 300;
+  for (var i = 0; i < n; i++) {
+    final (a, b, s) = play(i, reaction: reaction, patient: patient, height: height);
+    c += a / n;
+    f += b / n;
+    t += s / n;
+  }
+  return (c, f, t);
+}
+
+/// 只留一隻指定的魚，停在 [at] 不動。
+GoldfishGame only(List<(FishKind, double)> fish) {
+  final g = GoldfishGame(random: Random(1));
+  g.fish.clear();
+  for (final (i, (kind, x)) in fish.indexed) {
+    g.fish.add(Goldfish(100 + i, kind, Point(x, 60), 0, 0)..untilTurn = 99);
+  }
+  return g;
+}
+
+void tickFor(GoldfishGame g, double seconds) {
+  for (var t = 0.0; t < seconds; t += 1 / 60) {
+    g.tick(1 / 60);
+  }
+}
+
+void main() {
+  test('紙網放在魚前面，等牠游進來再撈就撈得到', () {
+    final g = only([(FishKind.red, 30)]);
+    g.dip(const Point(50, 60));
+    expect(g.started, isTrue);
+    tickFor(g, 1.5); // 每秒游 10，從 30 游到 45
+    final r = g.lift();
+    expect(r.caught.single.kind, FishKind.red);
+    expect(r.coins, FishKind.red.coins);
+    expect(r.tore, isFalse);
+    expect(g.coins, FishKind.red.coins);
+    expect(g.fish, isEmpty);
+    tickFor(g, 2);
+    expect(g.fish, hasLength(1), reason: '撈走的會再游進來一隻');
+  });
+
+  test('直接蓋在魚身上會把牠嚇跑，馬上撈也撈不到', () {
+    final g = only([(FishKind.red, 50)]);
+    g.dip(const Point(48, 60));
+    g.tick(1 / 60);
+    expect(g.lift().caught, isEmpty, reason: '剛入水還撈不起來');
+
+    final h = only([(FishKind.red, 50)]);
+    h.dip(const Point(48, 60));
+    tickFor(h, 0.35);
+    expect(h.lift().caught, isEmpty, reason: '水花把魚嚇跑了');
+  });
+
+  test('移動太快嚇跑魚，慢慢靠近不會', () {
+    for (final (speed, scared) in [(90.0, true), (15.0, false)]) {
+      final g = only([(FishKind.black, 60)]);
+      g.dip(const Point(30, 60));
+      for (var i = 0; i < 30; i++) {
+        final n = g.net!;
+        g.moveTo(Point(min(42, n.x + speed / 60), n.y));
+        g.tick(1 / 60);
+        if (g.fish.single.scared > 0) break;
+      }
+      expect(g.fish.single.scared > 0, scared, reason: '速度 $speed');
+    }
+  });
+
+  test('一次撈多隻有加碼；紙撐不住時先撈到輕的，其他跑掉', () {
+    final g = only([(FishKind.black, 49), (FishKind.red, 47), (FishKind.red, 46)]);
+    g.net = const Point(50, 60);
+    tickFor(g, 0.35);
+    final r = g.lift();
+    expect(r.caught, hasLength(3));
+    expect(r.bonus, GoldfishGame.multiBonus * 2);
+    expect(r.coins, 4 + 4 + 12 + r.bonus);
+
+    final h = only([(FishKind.black, 49), (FishKind.red, 47)]);
+    h.net = const Point(50, 60);
+    tickFor(h, 0.35);
+    h.paper = 0.2;
+    final torn = h.lift();
+    expect(torn.caught.single.kind, FishKind.red);
+    expect(torn.tore, isTrue);
+    expect(h.netsLeft, 2);
+    expect(h.paper, 1, reason: '換一支新的');
+  });
+
+  test('紙泡在水裡會破；三支都破了就結束', () {
+    final g = only([]);
+    for (var i = 0; i < 3; i++) {
+      expect(g.isEnded, isFalse);
+      g.dip(const Point(50, 60));
+      var tore = false;
+      for (var k = 0; k < 60 * 20 && !tore; k++) {
+        tore = g.tick(1 / 60);
+      }
+      expect(tore, isTrue);
+      expect(g.netInWater, isFalse);
+    }
+    expect(g.netsLeft, 0);
+    expect(g.isEnded, isTrue);
+  });
+
+  test('第一次放下紙網才倒數，60 秒結束；魚不會游出水盆', () {
+    final g = GoldfishGame(random: Random(4), height: 90);
+    tickFor(g, 30);
+    expect(g.timeLeft, GoldfishGame.roundSeconds);
+    for (final f in g.fish) {
+      expect(f.at.x, inInclusiveRange(0, 100));
+      expect(f.at.y, inInclusiveRange(0, 90));
+    }
+    g.dip(const Point(50, 45));
+    g.lift();
+    tickFor(g, 61);
+    expect(g.isEnded, isTrue);
+  });
+
+  test('平衡：一局約 20～45 秒、45～100 枚金幣，耐心等魚的人賺比較多', () {
+    for (final (reaction, height) in [(0.25, 180.0), (0.5, 180.0), (0.9, 180.0), (0.5, 110.0)]) {
+      final calm = average(reaction: reaction, patient: true, height: height);
+      final rush = average(reaction: reaction, patient: false, height: height);
+      expect(calm.$1, greaterThan(rush.$1));
+      for (final (coins, _, seconds) in [calm, rush]) {
+        expect(coins, inInclusiveRange(40, 100));
+        expect(seconds, inInclusiveRange(18, 45));
+        expect(coins / seconds * 60, lessThan(200), reason: '不要比走透透好賺');
+      }
+    }
+  });
+}

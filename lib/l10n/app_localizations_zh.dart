@@ -2004,9 +2004,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get street09 => '即將開張';
 
   @override
-  String get street10 => '老闆還在準備金魚和紙網，下一個開張的就是這攤！';
-
-  @override
   String get street11 => '你';
 
   @override
@@ -2424,4 +2421,120 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get street67 => '跳過';
+
+  @override
+  String get fish01 => '按住水面，放下紙網';
+
+  @override
+  String get fish02 => '慢慢靠近，等魚游進網子再放開';
+
+  @override
+  String get fish03 => '紙泡久了會破，動太快魚會嚇跑';
+
+  @override
+  String get fish04 => '紙網';
+
+  @override
+  String fish05(int count, int coins) {
+    return '一次 $count 隻！ +$coins';
+  }
+
+  @override
+  String fish06(Object name, int coins) {
+    return '$name +$coins';
+  }
+
+  @override
+  String fish07(int left) {
+    return '破了！還有 $left 支';
+  }
+
+  @override
+  String get fish08 => '紙網都破了';
+
+  @override
+  String get fish09 => '收網囉！';
+
+  @override
+  String get fish10 => '魚兒都溜走了';
+
+  @override
+  String fish11(Object name, int count) {
+    return '$name ×$count';
+  }
+
+  @override
+  String fish12(int count, int coins) {
+    return '$count 隻，🪙 $coins';
+  }
+
+  @override
+  String get fish13 => '紙網輕輕放，等魚自己游過來';
+
+  @override
+  String get fish14 => '新紀錄！';
+
+  @override
+  String fish15(int best) {
+    return '個人紀錄：$best 隻';
+  }
+
+  @override
+  String fish16(int coins) {
+    return '領 🪙 $coins，再撈一次';
+  }
+
+  @override
+  String get fish17 => '再撈一次';
+
+  @override
+  String get fish18 => '回到夜市街';
+
+  @override
+  String get fish19 => '紅金魚';
+
+  @override
+  String get fish20 => '花金魚';
+
+  @override
+  String get fish21 => '黑金魚';
+
+  @override
+  String get fish22 => '黃金魚';
+
+  @override
+  String get fish23 => '拿紙網撈金魚換金幣！一次三支，破了就收攤';
+
+  @override
+  String get fish24 => '開始撈金魚';
+
+  @override
+  String fish25(int best) {
+    return '個人紀錄：一局 $best 隻';
+  }
+
+  @override
+  String get howToFish1 => '按住水面放下紙網，拖到金魚旁邊，放開就撈起來。';
+
+  @override
+  String howToFish2(int nets, int seconds) {
+    return '一局 $nets 支紙網、最多 $seconds 秒，第一次放下紙網才開始計時。';
+  }
+
+  @override
+  String get howToFish3 => '紙泡在水裡會變薄，移動越多薄得越快；魚越重越容易破。';
+
+  @override
+  String howToFish4(int red, int calico, int black, int gold) {
+    return '紅金魚 $red、花金魚 $calico、黑金魚 $black、稀有的黃金魚 $gold 枚金幣；一次撈多隻有加碼。';
+  }
+
+  @override
+  String get modes01 => '桌子塞滿前，吃越多越好';
+
+  @override
+  String get modes02 => '一天一次，每天規則都不一樣';
+
+  @override
+  String get modes03 => '一攤一攤闖關，收集星星';
 }

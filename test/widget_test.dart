@@ -12,6 +12,9 @@ import 'package:night_market_match/game/card_skins.dart';
 import 'package:night_market_match/game/daily_challenge.dart';
 import 'package:night_market_match/game/endless_game.dart';
 import 'package:night_market_match/game/gear_advice.dart';
+import 'package:night_market_match/game/goldfish_game.dart';
+import 'package:night_market_match/screens/card_modes_screen.dart';
+import 'package:night_market_match/screens/goldfish_screen.dart';
 import 'package:night_market_match/game/items.dart';
 import 'package:night_market_match/game/stall.dart';
 import 'package:night_market_match/game/stall_decor.dart';
@@ -4379,7 +4382,7 @@ void main() {
       await tapAndSettle(tester, find.byKey(const ValueKey('street_right')));
       expect(find.byKey(const ValueKey('street_panel_fish')), findsOneWidget);
       expect(find.byKey(const ValueKey('endless')), findsNothing);
-      expect(find.textContaining('下一個開張'), findsOneWidget);
+      expect(find.byKey(const ValueKey('start_fish')), findsOneWidget);
 
       await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_pinball')));
       expect(find.textContaining('這攤還沒開張'), findsOneWidget);
@@ -4606,6 +4609,99 @@ void main() {
       for (final key in ['street_sign', 'street_lights', 'street_ornament']) {
         expect(find.byKey(ValueKey(key)), findsOneWidget);
       }
+      expect(tester.takeException(), isNull);
+    });
+
+    /// 在水盆中間撈一次：把一隻紅金魚放到紙網裡再放開。
+    Future<void> scoop(WidgetTester tester) async {
+      final game = tester.state<GoldfishScreenState>(find.byType(GoldfishScreen)).game;
+      final pool = tester.getRect(find.byKey(const ValueKey('fish_pool')));
+      final g = await tester.startGesture(Offset(pool.center.dx, pool.top + pool.height * 0.5));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      game.fish
+        ..clear()
+        ..add(Goldfish(900, FishKind.red, game.net!, 0, 0)..untilTurn = 9);
+      await g.up();
+      await tester.pump();
+    }
+
+    Future<void> openFish(WidgetTester tester, Map<String, Object> saved) async {
+      await pumpHome(tester, saved: saved);
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await tester.tap(find.byKey(const ValueKey('street_dot_fish')));
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tapAndSettle(tester, find.byKey(const ValueKey('start_fish')));
+    }
+
+    testWidgets('撈金魚：撈到進碗、結算看廣告兩倍、再撈一次、記下個人紀錄', (tester) async {
+      await openFish(tester, {'coins': 100});
+      expect(find.byKey(const ValueKey('fish_hint')), findsOneWidget);
+      expect(find.text('60'), findsOneWidget);
+
+      await scoop(tester);
+      expect(find.byKey(const ValueKey('fish_hint')), findsNothing, reason: '開始後說明收起來');
+      expect(find.text('紅金魚 +4'), findsOneWidget);
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(tester.widget<Text>(find.byKey(const ValueKey('fish_count'))).data, '1', reason: '飛進碗裡');
+      expect(store.coins, 100, reason: '結算才給');
+
+      // 撈到東西後按返回：先結算
+      await tester.tap(find.byKey(const ValueKey('back')));
+      for (var i = 0; i < 16; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.byType(ResultDialog), findsOneWidget);
+      expect(find.text('紅金魚 ×1'), findsOneWidget);
+      expect(store.fishBest, 1);
+      await tester.tap(find.text('看廣告，金幣 ×2'));
+      await settle(tester);
+      await settle(tester);
+      expect(store.coins, 108);
+      expect(find.byKey(const ValueKey('fish_hint')), findsOneWidget, reason: '接著再撈一局');
+      expect(tester.widget<Text>(find.byKey(const ValueKey('fish_count'))).data, '0');
+
+      // 還沒撈到就按返回：直接回夜市街，看得到個人紀錄
+      await tapAndSettle(tester, find.byKey(const ValueKey('back')));
+      await settle(tester);
+      expect(find.byType(GoldfishScreen), findsNothing);
+      expect(find.textContaining('個人紀錄：一局 1 隻'), findsOneWidget);
+      expect(store.fishRounds, 1);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('撈金魚：紙網全破就結束，沒撈到不給金幣；小螢幕不破版', (tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await openFish(tester, {'coins': 100});
+      final pool = tester.getRect(find.byKey(const ValueKey('fish_pool')));
+      final game = tester.state<GoldfishScreenState>(find.byType(GoldfishScreen)).game;
+      for (var i = 0; i < 3; i++) {
+        game.fish.clear();
+        final g = await tester.startGesture(pool.center);
+        game.paper = 0.01;
+        for (var k = 0; k < 8; k++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        await g.up();
+        await tester.pump();
+      }
+      expect(game.isEnded, isTrue);
+      for (var i = 0; i < 16; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text('魚兒都溜走了'), findsOneWidget);
+      expect(find.text('看廣告，金幣 ×2'), findsNothing);
+      await tapAndSettle(tester, find.byKey(const ValueKey('dialog_primary')));
+      await settle(tester);
+      expect(store.coins, 100);
+      expect(find.byKey(const ValueKey('fish_hint')), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -4847,18 +4943,65 @@ void main() {
       expect(tester.widget<Text>(find.byKey(const ValueKey('street_stall_sign'))).data, '阿嬤的雞排', reason: '招牌也跟著換');
     });
 
-    testWidgets('夜市街：點兩下我的攤位就直接進攤位；別的攤位點兩下不會開新畫面', (tester) async {
+    testWidgets('夜市街：點兩下我的攤位、撈金魚直接進去；還沒開張的點兩下沒反應', (tester) async {
       await pumpHome(tester, saved: {'stall_last': twoHoursAgo()}); // 已開張（第一次開張會先演動畫）
       await tapAndSettle(tester, find.byKey(const ValueKey('play')));
       await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_fish')));
+      expect(find.byType(GoldfishScreen), findsNothing, reason: '走過去不會自己開始');
       await tapAndSettle(tester, find.byKey(const ValueKey('street_stall_fish')));
-      expect(find.byType(StallScreen), findsNothing, reason: '別的攤位沒有畫面可進');
+      expect(find.byType(GoldfishScreen), findsOneWidget);
+      await tapAndSettle(tester, find.byKey(const ValueKey('back')));
+      await settle(tester);
       expect(find.byKey(const ValueKey('street_panel_fish')), findsOneWidget);
 
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_balloons')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_stall_balloons')));
+      expect(find.byKey(const ValueKey('street_panel_balloons')), findsOneWidget, reason: '還沒開張，留在街上');
+
       await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_mine')));
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 100)); // 走比較遠
+      }
       expect(find.byType(StallScreen), findsNothing, reason: '走過去不會自己進攤位');
       await tapAndSettle(tester, find.byKey(const ValueKey('street_stall_mine')));
       expect(find.byType(StallScreen), findsOneWidget, reason: '站在攤位前再點一下就進去');
+    });
+
+    testWidgets('夜市街：點兩下記憶翻牌進選玩法頁，三種玩法都開得起來，玩完回到這頁', (tester) async {
+      await pumpHome(tester, saved: {'endless_best': 12345});
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_stall_cards')));
+      expect(find.byType(CardModesScreen), findsOneWidget);
+      for (final (key, screen) in [('mode_endless', EndlessScreen), ('mode_tour', LevelSelectScreen)]) {
+        await tapAndSettle(tester, find.byKey(ValueKey(key)));
+        expect(find.byType(screen), findsOneWidget);
+        Navigator.of(tester.element(find.byType(screen))).pop();
+        await settle(tester);
+        await settle(tester);
+        expect(find.byType(CardModesScreen), findsOneWidget, reason: '$key 回到選玩法');
+      }
+      // 選擇夜市的「回夜市街開攤位」：一路回到夜市街、走到我的攤位
+      await tapAndSettle(tester, find.byKey(const ValueKey('mode_tour')));
+      Navigator.of(tester.element(find.byType(LevelSelectScreen))).pop(openStallResult);
+      await settle(tester);
+      await settle(tester);
+      expect(find.byType(CardModesScreen), findsNothing);
+      expect(find.byKey(const ValueKey('street_panel_mine')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('選玩法頁：每日挑戰玩過了就不能再開；小螢幕不破版', (tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pumpHome(tester);
+      await store.startDailyChallenge();
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_stall_cards')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('mode_daily')));
+      expect(find.byType(EndlessScreen), findsNothing);
+      expect(find.byType(CardModesScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('夜市街：從隔壁攤快速點兩下我的攤位，第二下在走路途中也算數', (tester) async {

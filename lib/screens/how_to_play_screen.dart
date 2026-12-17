@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../game/achievements.dart';
 import '../game/daily_challenge.dart';
 import '../game/endless_game.dart';
+import '../game/goldfish_game.dart';
 import '../game/items.dart';
 import '../game/matching_game.dart';
 import '../game/night_market_data.dart';
@@ -62,6 +63,17 @@ class HowToPlayScreen extends StatelessWidget {
               l10n.howTo18(EndlessGame.bossHintAfterMisses, EndlessGame.bossHintCooldownMatches),
               l10n.howTo19(EndlessGame.reviveRemovePairs * 2),
               l10n.howTo20(EndlessGame.scorePerCoin),
+            ],
+          ),
+          _Section(
+            key: const ValueKey('howto_fish'),
+            emoji: '🐟',
+            title: l10n.street05,
+            lines: [
+              l10n.howToFish1,
+              l10n.howToFish2(GoldfishGame.netCount, GoldfishGame.roundSeconds.round()),
+              l10n.howToFish3,
+              l10n.howToFish4(FishKind.red.coins, FishKind.calico.coins, FishKind.black.coins, FishKind.gold.coins),
             ],
           ),
           _Section(
