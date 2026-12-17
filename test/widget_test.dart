@@ -4470,6 +4470,44 @@ void main() {
       expect((await listen(3)).toSet(), {'一份雞排！', '一份珍珠奶茶！', '一份蚵仔煎！'}, reason: '滿 3 道就不再問');
     });
 
+    test('攤位外觀：Lv.4、Lv.7、Lv.10 各換一次', () {
+      expect([
+        for (var lv = 1; lv <= StallStats.maxLevel; lv++) StallLook.of(lv)
+      ], [
+        StallLook.cart, StallLook.cart, StallLook.cart, //
+        StallLook.bigCart, StallLook.bigCart, StallLook.bigCart, //
+        StallLook.shop, StallLook.shop, StallLook.shop, StallLook.famous,
+      ]);
+    });
+
+    testWidgets('我的攤位：升到 Lv.4 換成大攤車，招牌寫攤位名稱，回夜市街也換了', (tester) async {
+      await pumpHome(tester, saved: {
+        'coins': 5000,
+        'stall_last': DateTime.now().toIso8601String(),
+        'stall_menu': ['chicken_cutlet'],
+        'stall_stock': 30,
+        'stall_level': 3,
+        'stall_name': '阿嬤雞排',
+      });
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      expect(find.byKey(const ValueKey('street_look_bigCart')), findsNothing);
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_mine')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('open_stall')));
+      expect(find.byKey(const ValueKey(StallLook.cart)), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const ValueKey('stall_upgrade')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('stall_upgrade')));
+      await tester.pump(const Duration(seconds: 1));
+      expect(store.stallLevel, 4);
+      expect(find.byKey(const ValueKey(StallLook.bigCart)), findsOneWidget);
+      expect(find.byKey(const ValueKey(StallLook.cart)), findsNothing);
+      expect(find.widgetWithText(StallSignText, '阿嬤雞排'), findsOneWidget);
+
+      await tapAndSettle(tester, find.byKey(const ValueKey('back')));
+      expect(find.byKey(const ValueKey('street_look_bigCart')), findsOneWidget);
+      expect(find.widgetWithText(StallSignText, '阿嬤雞排'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('我的攤位：營業兩小時領 30；看廣告領 2 倍，廣告沒播成功不給', (tester) async {
       await pumpHome(tester, saved: {
         'stall_last': twoHoursAgo(),

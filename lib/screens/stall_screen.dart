@@ -264,6 +264,7 @@ class _StallScreenState extends State<StallScreen> {
     final quiet = stats.quiet;
     final soldOut = stats.stock <= 0;
     final customers = stats.busy ? 3 : (quiet ? 0 : 2);
+    final look = StallLook.of(stats.level);
     return ClipRRect(
       borderRadius: BorderRadius.circular(18),
       child: Container(
@@ -281,13 +282,28 @@ class _StallScreenState extends State<StallScreen> {
             Positioned(left: 0, right: 0, top: 0, child: BulbString(dim: quiet)),
             // 攤車
             Positioned(
-              left: 18,
-              bottom: 26,
+              left: look == StallLook.cart ? 18 : 10,
+              bottom: look == StallLook.cart ? 26 : 22,
               child: ColorFiltered(
                 colorFilter: quiet
                     ? const ColorFilter.matrix([0.55, 0, 0, 0, 0, 0, 0.55, 0, 0, 0, 0, 0, 0.6, 0, 0, 0, 0, 0, 1, 0])
                     : const ColorFilter.mode(Colors.transparent, BlendMode.dst),
-                child: Image.asset(HomeArt.stall, height: 150, excludeFromSemantics: true),
+                // 升級換外觀時，新攤位從地面長出來
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 700),
+                  layoutBuilder: (current, previous) =>
+                      Stack(alignment: Alignment.bottomCenter, children: [...previous, if (current != null) current]),
+                  transitionBuilder: (child, animation) => FadeTransition(
+                    opacity:
+                        animation.drive(Tween(begin: 0.0, end: 1.0).chain(CurveTween(curve: const Interval(0, 0.6)))),
+                    child: ScaleTransition(
+                        scale:
+                            animation.drive(Tween(begin: 0.7, end: 1.0).chain(CurveTween(curve: Curves.easeOutBack))),
+                        alignment: Alignment.bottomCenter,
+                        child: child),
+                  ),
+                  child: _stallArt(look),
+                ),
               ),
             ),
             if (soldOut)
@@ -322,6 +338,31 @@ class _StallScreenState extends State<StallScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  /// 攤位的圖；升級後的外觀有空白木招牌，寫上攤位名稱。
+  Widget _stallArt(StallLook look) {
+    final sign = look.signOnArt;
+    if (sign == null) return Image.asset(look.art, key: ValueKey(look), height: 150, excludeFromSemantics: true);
+    return Stack(
+      key: ValueKey(look),
+      children: [
+        Image.asset(look.art, width: 161, excludeFromSemantics: true),
+        Positioned.fill(
+          child: LayoutBuilder(
+            builder: (context, c) => Padding(
+              padding: EdgeInsets.fromLTRB(
+                c.maxWidth * sign.left,
+                c.maxHeight * sign.top,
+                c.maxWidth * (1 - sign.right),
+                c.maxHeight * (1 - sign.bottom),
+              ),
+              child: StallSignText(_store.stallName ?? l10n.street03),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -533,7 +574,7 @@ class _StallScreenState extends State<StallScreen> {
     final cost = stats.upgradeCost;
     return _row(
       key: 'stall_upgrade',
-      icon: Image.asset(HomeArt.stall, width: 44, height: 44, excludeFromSemantics: true),
+      icon: Image.asset(StallLook.of(stats.level).art, width: 44, height: 44, excludeFromSemantics: true),
       title: l10n.stall13(stats.level),
       subtitle: l10n.stall14(stats.price, stats.maxStock),
       action: cost == null ? l10n.stall16 : l10n.stall15(cost),

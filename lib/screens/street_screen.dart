@@ -59,6 +59,9 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
   static const _closedArt = 'assets/street/mine_closed.png';
   static const _closedRect = Rect.fromLTWH(183.9, 126.6, 204.2, 268.4);
 
+  /// 攤車升級後的外觀蓋在插畫上的範圍（以圖寬 1728 計；和 tools/make_stall_looks.swift 輸出的範圍一致）。
+  static const _lookRect = Rect.fromLTWH(387 / 4096 * 1728, 290 / 4096 * 1728, 576 / 4096 * 1728, 670 / 4096 * 1728);
+
   double _centerX(StreetStall s) => _stallCenters[s.index] * _scale;
 
   /// 路人在攤位前停下來的位置：避開攤位正中間（玩家站的地方），泡泡才不會蓋住「你」。
@@ -773,6 +776,8 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
     final k = _scale;
     final store = _launcher.store;
     final pending = store.stallPendingPreview;
+    final look = StallLook.of(store.stallLevel);
+    final signRect = look.signOnStreet ?? _signRect;
     final playerH = 92 * k * 1.15;
     final playerX = _introAt == null ? _centerX(_at) : _introAt!.dx * k;
     final playerTop = (_introAt?.dy ?? _feetY) * k - playerH - 22;
@@ -780,6 +785,16 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
       clipBehavior: Clip.none,
       children: [
         Positioned.fill(child: Image.asset(_art, fit: BoxFit.fill, excludeFromSemantics: true)),
+        // 攤車升級後換成新的外觀（整塊蓋掉插畫上原本的攤位）
+        if (look.streetArt != null)
+          Positioned(
+            left: _lookRect.left * k,
+            top: _lookRect.top * k,
+            width: _lookRect.width * k,
+            height: _lookRect.height * k,
+            child: Image.asset(look.streetArt!,
+                key: ValueKey('street_look_${look.name}'), fit: BoxFit.fill, excludeFromSemantics: true),
+          ),
         for (final s in StreetStall.values)
           Positioned(
             left: (_stallCenters[s.index] - _stallHalfW) * k,
@@ -810,28 +825,14 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
         // 我的攤位招牌：寫玩家取的名字（還沒開張時招牌寫「準備中」，不蓋上名字）
         if (store.stallOpened)
           Positioned(
-            left: _signRect.left * k,
-            top: _signRect.top * k,
-            width: _signRect.width * k,
-            height: _signRect.height * k,
+            left: signRect.left * k,
+            top: signRect.top * k,
+            width: signRect.width * k,
+            height: signRect.height * k,
             child: Opacity(
               opacity: _openPhase(0.5, 0.6),
               child: IgnorePointer(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    name(StreetStall.mine),
-                    key: const ValueKey('street_stall_sign'),
-                    maxLines: 1,
-                    style: TextStyle(
-                      color: const Color(0xFFFCEDCC),
-                      fontSize: 40,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 2,
-                      shadows: outline(const Color(0xFF45210D), width: 2.4),
-                    ),
-                  ),
-                ),
+                child: StallSignText(name(StreetStall.mine), textKey: const ValueKey('street_stall_sign')),
               ),
             ),
           ),

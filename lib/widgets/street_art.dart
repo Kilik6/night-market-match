@@ -24,6 +24,34 @@ abstract final class StreetColors {
   static const shutter = Color(0xFF6E6590);
 }
 
+/// 我的攤位的外觀：攤車升到 Lv.4、Lv.7、Lv.10 各換一次。圖片由 tools/make_stall_looks.swift 產生。
+enum StallLook {
+  cart(1, HomeArt.stall, null, null, null),
+  bigCart(4, 'assets/street/stall_lv4.png', 'assets/street/mine_lv4.jpg', Rect.fromLTRB(0.315, 0.262, 0.685, 0.345),
+      Rect.fromLTRB(251, 226, 330, 244)),
+  shop(7, 'assets/street/stall_lv7.png', 'assets/street/mine_lv7.jpg', Rect.fromLTRB(0.27, 0.318, 0.725, 0.385),
+      Rect.fromLTRB(242, 231, 339, 249)),
+  famous(10, 'assets/street/stall_lv10.png', 'assets/street/mine_lv10.jpg', Rect.fromLTRB(0.265, 0.385, 0.735, 0.452),
+      Rect.fromLTRB(240, 229, 341, 248));
+
+  const StallLook(this.fromLevel, this.art, this.streetArt, this.signOnArt, this.signOnStreet);
+
+  /// 從哪一級開始換成這個外觀。
+  final int fromLevel;
+
+  /// 攤位頁用的去背圖。
+  final String art;
+
+  /// 夜市街上蓋在我的攤位那一格的圖；最初的攤車本來就畫在插畫上，所以是 null。
+  final String? streetArt;
+
+  /// 木招牌寫字的範圍：在 [art] 上的比例、在夜市街插畫上的座標（以圖寬 1728 計）。
+  final Rect? signOnArt;
+  final Rect? signOnStreet;
+
+  static StallLook of(int level) => values.lastWhere((l) => level >= l.fromLevel);
+}
+
 /// 頭上的白色對話泡泡。
 class SpeechBubble extends StatelessWidget {
   const SpeechBubble(this.text, {super.key});
@@ -88,4 +116,28 @@ class _BulbPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_BulbPainter old) => old.dim != dim;
+}
+
+/// 攤位木招牌上的名字：奶油色字加深褐描邊，太長自動縮小。
+class StallSignText extends StatelessWidget {
+  const StallSignText(this.name, {super.key, this.textKey});
+  final String name;
+  final Key? textKey;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          name,
+          key: textKey,
+          maxLines: 1,
+          style: TextStyle(
+            color: const Color(0xFFFCEDCC),
+            fontSize: 40,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 2,
+            shadows: outline(const Color(0xFF45210D), width: 2.4),
+          ),
+        ),
+      );
 }
