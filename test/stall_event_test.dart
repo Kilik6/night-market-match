@@ -116,6 +116,31 @@ void main() {
       expect((await store.rollDailyStallEvent(SeqRandom(always)))!.event, StallEvent.police);
     });
 
+    test('網紅加持或暫停營業還在時不抽、不算今天抽過，結束後再抽（不會兩個事件疊在一起）', () async {
+      // 晚上 23:00 遇到網紅，加持到隔天 01:00
+      now = DateTime(2026, 12, 18, 23);
+      final store = await veteran();
+      expect((await store.rollDailyStallEvent(SeqRandom([0.1, 0.5])))!.event, StallEvent.influencer);
+      now = DateTime(2026, 12, 19, 0, 30);
+      expect(store.stallBoostUntil, isNotNull);
+      expect(await store.rollDailyStallEvent(SeqRandom(always), force: StallEvent.tourGroup), isNull,
+          reason: '過了午夜但加持還在');
+      expect(prefs.getString('stall_event_day'), '2026-12-18', reason: '還沒算今天抽過');
+      now = DateTime(2026, 12, 19, 1, 1);
+      expect((await store.rollDailyStallEvent(SeqRandom(always), force: StallEvent.tourGroup))!.event,
+          StallEvent.tourGroup,
+          reason: '加持結束，今天的事件照抽');
+
+      // 暫停營業期間也一樣
+      now = DateTime(2026, 12, 20, 23, 30);
+      expect((await store.rollDailyStallEvent(SeqRandom(always)))!.event, StallEvent.police);
+      await store.policeCaught();
+      now = DateTime(2026, 12, 21, 0, 10);
+      expect(await store.rollDailyStallEvent(SeqRandom(always)), isNull, reason: '還在暫停營業');
+      now = DateTime(2026, 12, 21, 0, 31);
+      expect(await store.rollDailyStallEvent(SeqRandom(always)), isNotNull, reason: '暫停結束再抽');
+    });
+
     test('debug 指定事件：跳過機率，但每天一次照樣檢查', () async {
       final store = await veteran(pending: 0);
       final forced = await store.rollDailyStallEvent(SeqRandom([0.99]), force: StallEvent.police);

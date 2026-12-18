@@ -732,6 +732,7 @@ class ProgressStore {
   }
 
   /// 抽今天的突發事件（每天只抽一次；開張未滿 [StallEventRules.graceDays] 天不抽）。
+  /// 網紅加持或暫停營業還沒結束時不抽、也不算今天抽過，等結束後再抽，同一時間最多一個事件。
   /// 網紅、觀光團馬上生效；警察要等收攤小遊戲的結果（[policeCaught]／[policeEscaped]）。
   /// 回傳事件和觀光團多賺的金幣；沒發生回傳 null。
   ///
@@ -746,6 +747,8 @@ class ProgressStore {
       return null;
     }
     if (now.difference(openedAt) < const Duration(days: StallEventRules.graceDays)) return null;
+    // 上一個事件還在生效（例如晚上的網紅加持跨過午夜）：先不抽
+    if (stallBoostUntil != null || stallPausedUntil != null) return null;
     if (_prefs.getString(_stallEventDayKey) == _today) return null;
     await _prefs.setString(_stallEventDayKey, _today);
     await settleStall();
