@@ -18,6 +18,8 @@ import 'package:night_market_match/screens/goldfish_screen.dart';
 import 'package:night_market_match/game/items.dart';
 import 'package:night_market_match/game/stall.dart';
 import 'package:night_market_match/game/stall_decor.dart';
+import 'package:night_market_match/game/stall_event.dart';
+import 'package:night_market_match/widgets/stall_event_dialogs.dart';
 import 'package:night_market_match/screens/level_select_screen.dart';
 import 'package:night_market_match/services/economy.dart';
 import 'package:night_market_match/game/matching_game.dart';
@@ -4795,6 +4797,247 @@ void main() {
       final card = tester.getRect(find.byKey(const ValueKey('rival_card')));
       expect(card.right, lessThanOrEqualTo(320));
       expect(findCoinText('大勝！下週一來領 🪙 500'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    /// 開一個按鈕，按了跳出警察小遊戲；回傳小遊戲的結果和兩個 callback 有沒有被叫到。
+    Future<Future<({bool? result, int escaped, int caught})> Function()> pumpPoliceGame(WidgetTester tester) async {
+      bool? result;
+      var escaped = 0;
+      var caught = 0;
+      await tester.pumpWidget(MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            key: const ValueKey('go'),
+            onPressed: () async => result = await showPoliceGame(
+              context,
+              menu: [foods.first, foods[1]],
+              seconds: StallEventRules.policeSeconds,
+              onEscaped: () async => escaped++,
+              onCaught: () async {
+                caught++;
+                return 40;
+              },
+            ),
+            child: const Text('go'),
+          ),
+        ),
+      ));
+      return () async => (result: result, escaped: escaped, caught: caught);
+    }
+
+    testWidgets('突發事件：警察來了，限時內把 6 樣小吃都點掉就躲過，拿機靈獎', (tester) async {
+      await setUpStore(tester, const {});
+      final state = await pumpPoliceGame(tester);
+      await tester.pump();
+      await tapAndSettle(tester, find.byKey(const ValueKey('go')));
+      expect(find.byKey(const ValueKey('police_game')), findsOneWidget);
+      expect(find.text('快把 6 樣小吃收進推車！'), findsOneWidget);
+      double scaleOf(int i) => tester
+          .widget<AnimatedScale>(
+              find.ancestor(of: find.byKey(ValueKey('police_item_$i')), matching: find.byType(AnimatedScale)))
+          .scale;
+      await tester.tap(find.byKey(const ValueKey('police_item_2')));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(scaleOf(2), 0, reason: '點到的小吃縮小收走');
+      expect(scaleOf(0), 1);
+      for (var i = 0; i < StallEventRules.policeItems; i++) {
+        if (i == 2) continue; // 已經收走了
+        await tester.tap(find.byKey(ValueKey('police_item_$i')));
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      await settle(tester);
+      expect(find.byKey(const ValueKey('police_escaped')), findsOneWidget);
+      expect(findCoinText('反應真快，機靈獎 🪙 10'), findsOneWidget);
+      await tapAndSettle(tester, find.byKey(const ValueKey('event_ok')));
+      final r = await state();
+      expect(r.result, isTrue);
+      expect((r.escaped, r.caught), (1, 0));
+    });
+
+    testWidgets('突發事件：時間到沒收完就被抓，沒收收入、暫停營業', (tester) async {
+      await setUpStore(tester, const {});
+      final state = await pumpPoliceGame(tester);
+      await tester.pump();
+      await tapAndSettle(tester, find.byKey(const ValueKey('go')));
+      await tester.tap(find.byKey(const ValueKey('police_item_0')));
+      await tester.pump(const Duration(seconds: StallEventRules.policeSeconds));
+      await settle(tester);
+      expect(find.byKey(const ValueKey('police_caught')), findsOneWidget);
+      expect(findCoinText('沒收 🪙 40，暫停營業 1 小時'), findsOneWidget);
+      expect(find.byKey(const ValueKey('police_item_1')), findsNothing, reason: '結束後換成結果，不能再點');
+      await tapAndSettle(tester, find.byKey(const ValueKey('event_ok')));
+      final r = await state();
+      expect(r.result, isFalse);
+      expect((r.escaped, r.caught), (0, 1));
+    });
+
+    testWidgets('突發事件：觀光團、網紅的通知', (tester) async {
+      await setUpStore(tester, const {});
+      await tester.pumpWidget(MaterialApp(
+        home: Builder(
+          builder: (context) => Column(children: [
+            TextButton(
+                key: const ValueKey('tour'),
+                onPressed: () => showStallEventNotice(context, StallEvent.tourGroup, portions: 10, coins: 30),
+                child: const Text('tour')),
+            TextButton(
+                key: const ValueKey('soldout'),
+                onPressed: () => showStallEventNotice(context, StallEvent.tourGroup),
+                child: const Text('soldout')),
+            TextButton(
+                key: const ValueKey('star'),
+                onPressed: () => showStallEventNotice(context, StallEvent.influencer),
+                child: const Text('star')),
+          ]),
+        ),
+      ));
+      await tapAndSettle(tester, find.byKey(const ValueKey('tour')));
+      expect(findCoinText('一口氣買了 10 份，多賺 🪙 30！'), findsOneWidget);
+      await tapAndSettle(tester, find.byKey(const ValueKey('event_ok')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('soldout')));
+      expect(find.text('觀光團來了，可惜食材賣完了…快去翻牌補貨！'), findsOneWidget);
+      await tapAndSettle(tester, find.byKey(const ValueKey('event_ok')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('star')));
+      expect(find.text('網紅幫你拍照上傳，接下來 2 小時客人加倍！'), findsOneWidget);
+      await tapAndSettle(tester, find.byKey(const ValueKey('event_ok')));
+      expect(find.byKey(const ValueKey('event_influencer')), findsNothing);
+    });
+
+    /// 開張 4 天、還沒領 100 金幣的攤位，進夜市街會發生指定的事件。
+    Map<String, Object> raidSave() => {
+          'coins': 0,
+          'stall_last': DateTime.now().toIso8601String(),
+          'stall_opened_at': DateTime.now().subtract(const Duration(days: 4)).toIso8601String(),
+          'stall_menu': ['chicken_cutlet', 'bubble_tea'],
+          'stall_stock': 0,
+          'stall_pending': 100,
+        };
+
+    Future<void> runFor(WidgetTester tester, int ms) async {
+      for (var t = 0; t < ms; t += 100) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    testWidgets('突發事件：警察在夜市街閃警燈跑過來，躲過了就抓頭走掉', (tester) async {
+      StreetScreen.debugForceEvent = StallEvent.police;
+      addTearDown(() => StreetScreen.debugForceEvent = null);
+      await pumpHome(tester, saved: raidSave());
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await runFor(tester, 600);
+      expect(find.byKey(const ValueKey('street_siren')), findsOneWidget);
+      expect(find.byKey(const ValueKey('street_police_running')), findsOneWidget);
+      expect(sounds.played, contains(Sfx.siren));
+      expect(find.byKey(const ValueKey('street_player_panic')), findsOneWidget, reason: '主角嚇到');
+      expect(find.byKey(const ValueKey('street_right')), findsNothing, reason: '事件中不能走動');
+      await tester.tap(find.byKey(const ValueKey('open_stall')));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(StallScreen), findsNothing, reason: '事件中不能進攤位');
+      final start = tester.getCenter(find.byKey(const ValueKey('street_police'))).dx;
+      await runFor(tester, 1900);
+      expect(tester.getCenter(find.byKey(const ValueKey('street_police'))).dx, lessThan(start), reason: '從右邊跑過來');
+      expect(find.text('嗶嗶！這裡不能擺攤！'), findsOneWidget);
+      expect(sounds.played, contains(Sfx.whistle));
+      expect(find.byKey(const ValueKey('street_police_arrived')), findsOneWidget, reason: '停下來站好吹哨');
+      expect(find.byKey(const ValueKey('street_passerby_shout')), findsWidgets, reason: '靠近的路人喊一聲');
+      expect(find.byKey(const ValueKey('street_dot_mine')), findsOneWidget);
+      await runFor(tester, 1300);
+      expect(find.byKey(const ValueKey('police_game')), findsOneWidget);
+
+      for (var i = 0; i < StallEventRules.policeItems; i++) {
+        await tester.tap(find.byKey(ValueKey('police_item_$i')));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(sounds.played.where((s) => s == Sfx.flip).length, greaterThanOrEqualTo(StallEventRules.policeItems));
+      await settle(tester);
+      await tapAndSettle(tester, find.byKey(const ValueKey('event_ok')));
+      expect(find.text('咦？人呢？'), findsOneWidget);
+      expect(find.byKey(const ValueKey('street_police_leaving')), findsOneWidget);
+      expect(find.byKey(const ValueKey('street_player_smug')), findsOneWidget, reason: '躲過了很得意');
+      expect(find.byKey(const ValueKey('street_passerby_shout')), findsNothing, reason: '警察走了，路人回去逛');
+      expect(find.byKey(const ValueKey('street_siren')), findsNothing);
+      expect(store.coins, 10);
+      expect(store.stallPausedUntil, isNull);
+      await runFor(tester, 2600);
+      expect(find.byKey(const ValueKey('street_police')), findsNothing, reason: '走出畫面');
+      expect(find.byKey(const ValueKey('street_right')), findsOneWidget, reason: '事件結束可以走動');
+      expect(find.text('嘿嘿，跑得快！'), findsOneWidget);
+      await runFor(tester, 2000);
+      expect(find.byKey(const ValueKey('street_player_normal')), findsOneWidget, reason: '過一下子恢復笑臉');
+      expect(find.byKey(const ValueKey('street_player_line')), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('突發事件：在夜市街被警察抓到，收入被沒收，警察撂話後走掉', (tester) async {
+      StreetScreen.debugForceEvent = StallEvent.police;
+      addTearDown(() => StreetScreen.debugForceEvent = null);
+      await pumpHome(tester, saved: raidSave());
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await runFor(tester, 3800);
+      expect(find.byKey(const ValueKey('police_game')), findsOneWidget);
+      sounds.played.clear();
+      await runFor(tester, StallEventRules.policeSeconds * 1000 + 300);
+      expect(sounds.played.where((s) => s == Sfx.hurry || s == Sfx.hurryTock).length, StallEventRules.policeSeconds - 1,
+          reason: '每秒滴答一聲');
+      expect(findCoinText('沒收 🪙 20，暫停營業 1 小時'), findsOneWidget);
+      await tapAndSettle(tester, find.byKey(const ValueKey('event_ok')));
+      expect(store.stallPending, 80);
+      expect(store.stallPausedUntil, isNotNull);
+      expect(find.text('沒收！一小時後再來擺！'), findsOneWidget);
+      expect(find.byKey(const ValueKey('street_player_cry')), findsOneWidget, reason: '被沒收哭了');
+      expect(find.byKey(const ValueKey('street_siren')), findsNothing);
+      await runFor(tester, 2600);
+      expect(find.byKey(const ValueKey('street_police')), findsNothing, reason: '走出畫面');
+      expect(find.text('嗚嗚…我的錢…'), findsOneWidget);
+      expect(find.byKey(const ValueKey('street_mine_paused')), findsOneWidget);
+      await runFor(tester, 2000);
+      expect(find.byKey(const ValueKey('street_player_line')), findsNothing, reason: '話講一下就好');
+      expect(find.byKey(const ValueKey('street_player_cry')), findsOneWidget, reason: '暫停營業期間一直哭臉');
+
+      await tapAndSettle(tester, find.byKey(const ValueKey('open_stall')));
+      expect(find.byKey(const ValueKey('police_game')), findsNothing, reason: '進攤位不會再抽');
+      await tapAndSettle(tester, find.byKey(const ValueKey('back')));
+      expect(find.byKey(const ValueKey('street_police')), findsNothing, reason: '回來也不會再出現');
+      expect(find.byKey(const ValueKey('street_player_cry')), findsOneWidget, reason: '回來還在哭');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('突發事件：網紅在夜市街跳通知，加持 2 小時', (tester) async {
+      StreetScreen.debugForceEvent = StallEvent.influencer;
+      addTearDown(() => StreetScreen.debugForceEvent = null);
+      await pumpHome(tester, saved: raidSave());
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await runFor(tester, 600);
+      expect(find.byKey(const ValueKey('event_influencer')), findsOneWidget);
+      expect(find.byKey(const ValueKey('street_police')), findsNothing);
+      await tapAndSettle(tester, find.byKey(const ValueKey('event_ok')));
+      expect(store.stallBoostUntil, isNotNull);
+      expect(find.byKey(const ValueKey('street_right')), findsOneWidget);
+    });
+
+    testWidgets('突發事件：暫停營業時攤位掛牌子、沒有客人，夜市街也標「暫停營業」；網紅加持顯示剩幾分', (tester) async {
+      final now = DateTime.now();
+      await pumpHome(tester, saved: {
+        'stall_last': now.toIso8601String(),
+        'stall_menu': ['chicken_cutlet', 'bubble_tea', 'grilled_squid'],
+        'stall_stock': 30,
+        'stall_event_day': '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}',
+        'stall_pause_until': now.add(const Duration(minutes: 30)).toIso8601String(),
+        'stall_boost_until': now.add(const Duration(minutes: 90)).toIso8601String(),
+      });
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_mine')));
+      expect(find.byKey(const ValueKey('street_mine_paused')), findsOneWidget);
+      expect(find.byKey(const ValueKey('street_police')), findsNothing);
+      expect(find.byKey(const ValueKey('street_player_cry')), findsOneWidget, reason: '暫停營業時哭臉');
+      await tapAndSettle(tester, find.byKey(const ValueKey('open_stall')));
+      expect(find.byKey(const ValueKey('stall_paused')), findsOneWidget);
+      expect(find.text('暫停營業・還剩 30 分'), findsNWidgets(2), reason: '攤車上的牌子和收入卡片');
+      expect(find.byKey(const ValueKey('stall_customer_0')), findsNothing, reason: '暫停中沒有客人');
+      expect(find.text('老闆被警察趕走了，晚點再來'), findsOneWidget);
+      expect(find.text('📸 網紅加持中，客人加倍・還剩 90 分'), findsOneWidget);
+      expect(find.byKey(const ValueKey('police_game')), findsNothing, reason: '今天已經發生過事件');
       expect(tester.takeException(), isNull);
     });
 

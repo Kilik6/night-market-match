@@ -1,0 +1,170 @@
+import 'dart:math';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:night_market_match/game/stall.dart';
+import 'package:night_market_match/game/stall_event.dart';
+import 'package:night_market_match/services/progress_store.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// 照順序回傳指定的亂數。
+class SeqRandom implements Random {
+  SeqRandom(this.values);
+  final List<double> values;
+  var _i = 0;
+
+  @override
+  double nextDouble() => values[_i++];
+
+  @override
+  int nextInt(int max) => (nextDouble() * max).floor();
+
+  @override
+  bool nextBool() => nextDouble() < 0.5;
+}
+
+void main() {
+  group('突發事件：規則', () {
+    test('一半機率發生；警察 30%、網紅 40%、觀光團 30%', () {
+      expect(rollStallEvent(SeqRandom([0.5, 0]), pending: 100), isNull);
+      expect(rollStallEvent(SeqRandom([0.49, 0.29]), pending: 100), StallEvent.police);
+      expect(rollStallEvent(SeqRandom([0.1, 0.3]), pending: 100), StallEvent.influencer);
+      expect(rollStallEvent(SeqRandom([0.1, 0.69]), pending: 100), StallEvent.influencer);
+      expect(rollStallEvent(SeqRandom([0.1, 0.7]), pending: 100), StallEvent.tourGroup);
+    });
+
+    test('還沒領的收入太少不派警察，改成網紅', () {
+      expect(rollStallEvent(SeqRandom([0.1, 0.1]), pending: 9), StallEvent.influencer);
+      expect(rollStallEvent(SeqRandom([0.1, 0.1]), pending: 10), StallEvent.police);
+    });
+
+    test('沒收 20%（無條件捨去）', () {
+      expect(confiscation(200), 40);
+      expect(confiscation(24), 4);
+      expect(confiscation(4), 0);
+      expect(confiscation(-5), 0);
+    });
+
+    test('兩段時間重疊幾分鐘', () {
+      final t = DateTime(2026, 12, 18, 20);
+      expect(
+          overlapMinutes(
+              t, t.add(const Duration(hours: 2)), t.add(const Duration(minutes: 30)), t.add(const Duration(hours: 3))),
+          90);
+      expect(overlapMinutes(t, t.add(const Duration(hours: 1)), null, null), 0);
+      expect(
+          overlapMinutes(
+              t, t.add(const Duration(hours: 1)), t.add(const Duration(hours: 2)), t.add(const Duration(hours: 3))),
+          0);
+    });
+
+    test('結算：暫停的時間不賣也不算累積；加持的時間客人加倍', () {
+      const stats = StallStats(level: 1, dishes: 1, stock: 100); // 每小時 5 位、每份 3
+      final paused = settleSales(stats: stats, elapsedMinutes: 120, pendingMinutes: 0, carry: 0, pausedMinutes: 60);
+      expect(paused.minutes, 60);
+      expect(paused.coins, 15);
+      final boosted = settleSales(stats: stats, elapsedMinutes: 120, pendingMinutes: 0, carry: 0, boostedMinutes: 60);
+      expect(boosted.minutes, 120);
+      expect(boosted.coins, 45, reason: '一小時 5 位 + 一小時 10 位');
+    });
+  });
+
+  group('突發事件：存檔', () {
+    late DateTime now;
+    late SharedPreferences prefs;
+
+    Future<ProgressStore> load(Map<String, Object> saved) async {
+      SharedPreferences.setMockInitialValues(saved);
+      prefs = await SharedPreferences.getInstance();
+      return ProgressStore.load(clock: () => now);
+    }
+
+    /// 開張 4 天的攤位（Lv.1，每份 3），食材 [stock] 份、還沒領 [pending]。
+    Future<ProgressStore> veteran({int pending = 100, int stock = 40}) => load({
+          'stall_last': now.toIso8601String(),
+          'stall_opened_at': now.subtract(const Duration(days: 4)).toIso8601String(),
+          'stall_menu': ['chicken_cutlet'],
+          'stall_stock': stock,
+          'stall_pending': pending,
+        });
+
+    final always = [0.0, 0.0, 0.0, 0.0];
+
+    setUp(() => now = DateTime(2026, 12, 18, 20));
+
+    test('開張未滿 3 天不發生；更新前開張的攤位從現在起也先給 3 天', () async {
+      final fresh = await load({});
+      await fresh.addCoins(StallStats.openCost);
+      await fresh.openStall();
+      expect(await fresh.rollDailyStallEvent(SeqRandom(always)), isNull);
+      now = now.add(const Duration(days: 3));
+      expect(await fresh.rollDailyStallEvent(SeqRandom(always)), isNotNull);
+
+      now = DateTime(2026, 12, 18, 20);
+      final legacy = await load({
+        'stall_last': now.toIso8601String(),
+        'stall_menu': ['chicken_cutlet']
+      });
+      expect(await legacy.rollDailyStallEvent(SeqRandom(always)), isNull);
+      expect(prefs.getString('stall_opened_at'), now.toIso8601String());
+    });
+
+    test('每天只抽一次，沒抽中也算', () async {
+      final store = await veteran();
+      expect(await store.rollDailyStallEvent(SeqRandom([0.9])), isNull, reason: '沒抽中');
+      expect(await store.rollDailyStallEvent(SeqRandom(always)), isNull, reason: '今天抽過了');
+      now = now.add(const Duration(days: 1));
+      expect((await store.rollDailyStallEvent(SeqRandom(always)))!.event, StallEvent.police);
+    });
+
+    test('debug 指定事件：跳過機率，但每天一次照樣檢查', () async {
+      final store = await veteran(pending: 0);
+      final forced = await store.rollDailyStallEvent(SeqRandom([0.99]), force: StallEvent.police);
+      expect(forced!.event, StallEvent.police, reason: '還沒領的收入少也照派');
+      expect(await store.rollDailyStallEvent(SeqRandom([0.0]), force: StallEvent.police), isNull);
+    });
+
+    test('警察抓到：沒收 20%，暫停營業 1 小時不賣，之後恢復', () async {
+      final store = await veteran(pending: 200);
+      expect((await store.rollDailyStallEvent(SeqRandom([0.1, 0.1])))!.event, StallEvent.police);
+      expect(await store.policeCaught(), 40);
+      expect(store.stallPending, 160);
+      expect(store.stallPausedUntil, now.add(const Duration(hours: 1)));
+      now = now.add(const Duration(minutes: 59));
+      expect(store.stallPendingPreview, 160, reason: '暫停中沒有收入');
+      now = now.add(const Duration(minutes: 61)); // 抓到後 2 小時
+      expect(store.stallPausedUntil, isNull);
+      expect(store.stallPendingPreview, 160 + 15, reason: '恢復後一小時 5 位 × 3');
+    });
+
+    test('躲過警察：不扣錢，拿機靈獎 10 金幣', () async {
+      final store = await veteran(pending: 200);
+      await store.rollDailyStallEvent(SeqRandom([0.1, 0.1]));
+      await store.policeEscaped();
+      expect(store.coins, 10);
+      expect(store.stallPending, 200);
+      expect(store.stallPausedUntil, isNull);
+    });
+
+    test('網紅：接下來 2 小時客人加倍', () async {
+      final store = await veteran(pending: 0);
+      expect((await store.rollDailyStallEvent(SeqRandom([0.1, 0.5])))!.event, StallEvent.influencer);
+      expect(store.stallBoostUntil, now.add(const Duration(hours: 2)));
+      now = now.add(const Duration(hours: 3));
+      expect(store.stallPendingPreview, 60 + 15, reason: '前 2 小時一小時 10 位、第 3 小時 5 位，每份 3');
+      expect(store.stallBoostUntil, isNull);
+    });
+
+    test('觀光團：馬上賣 10 份；食材不夠就賣剩下的', () async {
+      final store = await veteran(pending: 0);
+      final tour = await store.rollDailyStallEvent(SeqRandom([0.1, 0.9]));
+      expect(tour!.event, StallEvent.tourGroup);
+      expect(tour.coins, 30);
+      expect(store.stallPending, 30);
+      expect(store.stallStock, 30);
+
+      final few = await veteran(pending: 0, stock: 4);
+      expect((await few.rollDailyStallEvent(SeqRandom([0.1, 0.9])))!.coins, 12);
+      expect(few.stallStock, 0);
+    });
+  });
+}

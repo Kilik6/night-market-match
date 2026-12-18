@@ -74,16 +74,23 @@ class StallSales {
 }
 
 /// 從上次結算到現在賣了多少：累積時間最多 [StallStats.maxHours]，賣的份數不超過食材。
+///
+/// [pausedMinutes] 是這段時間裡暫停營業（警察抓到）的分鐘數：不賣也不算進累積時間。
+/// [boostedMinutes] 是網紅加持的分鐘數：客人加倍。
 StallSales settleSales({
   required StallStats stats,
   required double elapsedMinutes,
   required double pendingMinutes,
   required double carry,
+  double pausedMinutes = 0,
+  double boostedMinutes = 0,
 }) {
   final room = max(0.0, StallStats.maxHours * 60 - pendingMinutes);
-  final minutes = min(max(0.0, elapsedMinutes), room);
+  final open = max(0.0, elapsedMinutes - max(0.0, pausedMinutes));
+  final minutes = min(open, room);
   if (stats.stock <= 0) return StallSales(minutes: minutes, portions: 0, coins: 0, carry: 0);
-  final sales = stats.customersPerHour * minutes / 60 + carry;
+  final boosted = min(max(0.0, boostedMinutes), minutes);
+  final sales = stats.customersPerHour * (minutes + boosted) / 60 + carry;
   final whole = sales.floor();
   final portions = min(whole, stats.stock);
   return StallSales(

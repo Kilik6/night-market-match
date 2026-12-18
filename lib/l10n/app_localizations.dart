@@ -4671,6 +4671,138 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'大勝，本週稱號「夜市新霸主」'**
   String get rival27;
+
+  /// No description provided for @event01.
+  ///
+  /// In zh, this message translates to:
+  /// **'🚓 警察來了！'**
+  String get event01;
+
+  /// No description provided for @event02.
+  ///
+  /// In zh, this message translates to:
+  /// **'快把 {count} 樣小吃收進推車！'**
+  String event02(int count);
+
+  /// No description provided for @event03.
+  ///
+  /// In zh, this message translates to:
+  /// **'躲過了！'**
+  String get event03;
+
+  /// No description provided for @event04.
+  ///
+  /// In zh, this message translates to:
+  /// **'反應真快，機靈獎 🪙 {coins}'**
+  String event04(int coins);
+
+  /// No description provided for @event05.
+  ///
+  /// In zh, this message translates to:
+  /// **'被抓到了…'**
+  String get event05;
+
+  /// No description provided for @event06.
+  ///
+  /// In zh, this message translates to:
+  /// **'沒收 🪙 {coins}，暫停營業 1 小時'**
+  String event06(int coins);
+
+  /// No description provided for @event07.
+  ///
+  /// In zh, this message translates to:
+  /// **'好'**
+  String get event07;
+
+  /// No description provided for @event08.
+  ///
+  /// In zh, this message translates to:
+  /// **'📸 網紅來打卡！'**
+  String get event08;
+
+  /// No description provided for @event09.
+  ///
+  /// In zh, this message translates to:
+  /// **'網紅幫你拍照上傳，接下來 2 小時客人加倍！'**
+  String get event09;
+
+  /// No description provided for @event10.
+  ///
+  /// In zh, this message translates to:
+  /// **'🚌 觀光團來了！'**
+  String get event10;
+
+  /// No description provided for @event11.
+  ///
+  /// In zh, this message translates to:
+  /// **'一口氣買了 {portions} 份，多賺 🪙 {coins}！'**
+  String event11(int portions, int coins);
+
+  /// No description provided for @event12.
+  ///
+  /// In zh, this message translates to:
+  /// **'觀光團來了，可惜食材賣完了…快去翻牌補貨！'**
+  String get event12;
+
+  /// No description provided for @event13.
+  ///
+  /// In zh, this message translates to:
+  /// **'暫停營業・還剩 {minutes} 分'**
+  String event13(int minutes);
+
+  /// No description provided for @event14.
+  ///
+  /// In zh, this message translates to:
+  /// **'📸 網紅加持中，客人加倍・還剩 {minutes} 分'**
+  String event14(int minutes);
+
+  /// No description provided for @event15.
+  ///
+  /// In zh, this message translates to:
+  /// **'暫停營業'**
+  String get event15;
+
+  /// No description provided for @event16.
+  ///
+  /// In zh, this message translates to:
+  /// **'老闆被警察趕走了，晚點再來'**
+  String get event16;
+
+  /// No description provided for @event17.
+  ///
+  /// In zh, this message translates to:
+  /// **'嗶嗶！這裡不能擺攤！'**
+  String get event17;
+
+  /// No description provided for @event18.
+  ///
+  /// In zh, this message translates to:
+  /// **'咦？人呢？'**
+  String get event18;
+
+  /// No description provided for @event19.
+  ///
+  /// In zh, this message translates to:
+  /// **'哇！警察來了！'**
+  String get event19;
+
+  /// No description provided for @event20.
+  ///
+  /// In zh, this message translates to:
+  /// **'沒收！一小時後再來擺！'**
+  String get event20;
+
+  /// No description provided for @event21.
+  ///
+  /// In zh, this message translates to:
+  /// **'嘿嘿，跑得快！'**
+  String get event21;
+
+  /// No description provided for @event22.
+  ///
+  /// In zh, this message translates to:
+  /// **'嗚嗚…我的錢…'**
+  String get event22;
 }
 
 class _AppLocalizationsDelegate
