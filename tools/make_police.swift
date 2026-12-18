@@ -1,5 +1,5 @@
 // 夜市街警察圖：去掉背景（原圖透明的部分、或灰色紋理）和角色外圍的淺色光暈，裁掉留白、縮成跟路人一樣高 400，輸出 PNG。
-// 用法：swift tools/make_police.swift <原圖> <輸出.png>
+// 用法：swift tools/make_police.swift <原圖> <輸出.png> [alpha]（alpha：原圖已去背，只看透明度）
 // 背景從四邊往內填：灰色或淺色（飽和度低）就算背景，碰到角色的深色外框就停，框內的臉和衣服不會被吃掉。
 import AppKit
 
@@ -22,8 +22,12 @@ func rgb(_ i: Int) -> (Double, Double, Double) {
   (Double(d[i * 4]), Double(d[i * 4 + 1]), Double(d[i * 4 + 2]))
 }
 /// 背景：灰色紋理（中等亮度、幾乎沒有顏色）或外圍的淺色光暈。
+/// 第三個參數 alpha：原圖已經去好背景，只看透明度（淺色衣服跟灰背景太像時用，免得衣服被當背景挖掉）。
+let alphaOnly = args.count > 3 && args[3] == "alpha"
+
 func backgroundLike(_ i: Int) -> Bool {
   if d[i * 4 + 3] < 40 { return true }  // 原圖已經透明的地方
+  if alphaOnly { return false }
   let (r, g, b) = rgb(i)
   let mx = max(r, g, b), mn = min(r, g, b)
   if mx < 70 { return false }  // 深色外框

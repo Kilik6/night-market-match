@@ -4803,6 +4803,78 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'嗚嗚…我的錢…'**
   String get event22;
+
+  /// No description provided for @event23.
+  ///
+  /// In zh, this message translates to:
+  /// **'哇～好像很好吃！'**
+  String get event23;
+
+  /// No description provided for @event24.
+  ///
+  /// In zh, this message translates to:
+  /// **'等等就上傳，拜拜～'**
+  String get event24;
+
+  /// No description provided for @event25.
+  ///
+  /// In zh, this message translates to:
+  /// **'是網紅耶！'**
+  String get event25;
+
+  /// No description provided for @street71.
+  ///
+  /// In zh, this message translates to:
+  /// **'買到了！'**
+  String get street71;
+
+  /// No description provided for @event26.
+  ///
+  /// In zh, this message translates to:
+  /// **'網紅推薦的就是這攤！'**
+  String get event26;
+
+  /// No description provided for @event27.
+  ///
+  /// In zh, this message translates to:
+  /// **'先拍照打卡📸'**
+  String get event27;
+
+  /// No description provided for @event28.
+  ///
+  /// In zh, this message translates to:
+  /// **'排隊也值得！'**
+  String get event28;
+
+  /// No description provided for @event29.
+  ///
+  /// In zh, this message translates to:
+  /// **'夜市現場直擊！'**
+  String get event29;
+
+  /// No description provided for @street72.
+  ///
+  /// In zh, this message translates to:
+  /// **'好香喔～'**
+  String get street72;
+
+  /// No description provided for @street73.
+  ///
+  /// In zh, this message translates to:
+  /// **'老闆再來一份！'**
+  String get street73;
+
+  /// No description provided for @street74.
+  ///
+  /// In zh, this message translates to:
+  /// **'趁熱吃～'**
+  String get street74;
+
+  /// No description provided for @street75.
+  ///
+  /// In zh, this message translates to:
+  /// **'下次還要來！'**
+  String get street75;
 }
 
 class _AppLocalizationsDelegate

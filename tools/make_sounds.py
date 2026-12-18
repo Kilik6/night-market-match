@@ -147,4 +147,13 @@ def whistle_blast(dur, f=2900.0):
 
 save("whistle", mix((0, whistle_blast(0.16)), (0.24, whistle_blast(0.55))), gain=0.4)
 
+# 網紅拍照：相機快門「喀擦」，兩下短促的雜訊加低音
+def shutter_click(vol, decay):
+    n = int(SR * 0.05)
+    return [vol * math.exp(-decay * i / SR) * ((random.random() * 2 - 1) + 0.5 * math.sin(2 * math.pi * 180 * i / SR))
+            for i in range(n)]
+
+
+save("shutter", mix((0, shutter_click(0.8, 90)), (0.075, shutter_click(0.6, 70))), gain=0.55)
+
 print("done")

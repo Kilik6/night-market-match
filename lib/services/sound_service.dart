@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 /// 背景音樂 bgm.wav 由 tools/make_music.py 合成。
 ///
 /// [countdown] 是開局記牌時每秒的倒數聲；剩最後 [hurrySeconds] 秒時，每秒交替播 [hurry]（滴）和 [hurryTock]（答）。
-enum Sfx { flip, match, combo, miss, win, lose, coin, countdown, hurry, hurryTock, siren, whistle }
+enum Sfx { flip, match, combo, miss, win, lose, coin, countdown, hurry, hurryTock, siren, whistle, shutter }
 
 /// 剩幾秒開始播 [Sfx.hurry]。
 const hurrySeconds = 5;
