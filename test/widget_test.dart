@@ -4993,13 +4993,13 @@ void main() {
       expect(find.byKey(const ValueKey('street_mine_paused')), findsOneWidget);
       await runFor(tester, 2000);
       expect(find.byKey(const ValueKey('street_player_line')), findsNothing, reason: '話講一下就好');
-      expect(find.byKey(const ValueKey('street_player_cry')), findsOneWidget, reason: '暫停營業期間一直哭臉');
+      expect(find.byKey(const ValueKey('street_player_sad')), findsOneWidget, reason: '哭完了，暫停營業期間一直難過');
 
       await tapAndSettle(tester, find.byKey(const ValueKey('open_stall')));
       expect(find.byKey(const ValueKey('police_game')), findsNothing, reason: '進攤位不會再抽');
       await tapAndSettle(tester, find.byKey(const ValueKey('back')));
       expect(find.byKey(const ValueKey('street_police')), findsNothing, reason: '回來也不會再出現');
-      expect(find.byKey(const ValueKey('street_player_cry')), findsOneWidget, reason: '回來還在哭');
+      expect(find.byKey(const ValueKey('street_player_sad')), findsOneWidget, reason: '回來還在難過');
       expect(tester.takeException(), isNull);
     });
 
@@ -5030,7 +5030,7 @@ void main() {
       await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_mine')));
       expect(find.byKey(const ValueKey('street_mine_paused')), findsOneWidget);
       expect(find.byKey(const ValueKey('street_police')), findsNothing);
-      expect(find.byKey(const ValueKey('street_player_cry')), findsOneWidget, reason: '暫停營業時哭臉');
+      expect(find.byKey(const ValueKey('street_player_sad')), findsOneWidget, reason: '暫停營業時難過');
       await tapAndSettle(tester, find.byKey(const ValueKey('open_stall')));
       expect(find.byKey(const ValueKey('stall_paused')), findsOneWidget);
       expect(find.text('暫停營業・還剩 30 分'), findsNWidgets(2), reason: '攤車上的牌子和收入卡片');
@@ -5161,6 +5161,11 @@ void main() {
       await tapAndSettle(tester, find.byKey(const ValueKey('open_stall')));
       await tester.scrollUntilVisible(find.byKey(const ValueKey('stall_decor')), 100);
       await tester.ensureVisible(find.byKey(const ValueKey('stall_decor')));
+      // 清單底部的高度是捲到才算準的（擂台卡片內容隨日期變長時會估短）：像手指一樣再往上拖一下
+      await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.ensureVisible(find.byKey(const ValueKey('stall_decor')));
+      await tester.pump(const Duration(milliseconds: 500));
       await tapAndSettle(tester, find.byKey(const ValueKey('stall_decor')));
 
       Finder inMain(String text) =>

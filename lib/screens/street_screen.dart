@@ -52,11 +52,12 @@ class StreetScreen extends StatefulWidget {
 /// 警察在街上的狀態。
 enum _Police { running, arrived, leaving }
 
-/// 主角的表情：平常是揮手笑臉；警察來了驚慌，被沒收哭，躲過得意。
+/// 主角的表情：平常是揮手笑臉；警察來了驚慌，被沒收大哭、之後暫停營業那一小時難過，躲過得意。
 enum _Mood {
   normal('assets/street/player.png'),
   panic('assets/street/player_panic.png'),
   cry('assets/street/player_cry.png'),
+  sad('assets/street/player_sad.png'),
   smug('assets/street/player_smug.png');
 
   const _Mood(this.image);
@@ -267,7 +268,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
   /// 暫停營業結束那一刻換回笑臉用。
   Timer? _pauseTimer;
 
-  /// 畫出來的表情：事件中照事件；被警察沒收、暫停營業的那一小時一直哭臉。
+  /// 畫出來的表情：事件中照事件；被警察沒收、暫停營業的那一小時一直難過。
   _Mood get _shownMood {
     if (_mood != _Mood.normal) return _mood;
     final until = _launcher.store.stallPausedUntil;
@@ -276,7 +277,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
       _pauseTimer = null;
       if (mounted) setState(() {});
     });
-    return _Mood.cry;
+    return _Mood.sad;
   }
 
   /// 警察跑過來、吹哨的時候，路人閃開（看 [_Passerby.alarmAt]）。
