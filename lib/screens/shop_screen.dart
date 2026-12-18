@@ -19,8 +19,11 @@ import '../widgets/q_home_art.dart';
 import '../widgets/restore_dialog.dart';
 import '../l10n/l10n.dart';
 
-/// 夜市商店：道具、裝備、卡背、儲值四個分頁。沒開放儲值的版本（[PurchaseService.open] 是 false）
-/// 最後一頁改成「領金幣」，只有看廣告領金幣；連廣告都沒有的話就沒有這一頁。
+/// 夜市商店分兩層：
+/// - 商店本身（[stall] 是 null）：「夜市攤位」和「儲值」兩個分頁，攤位分頁裡點一攤進下一層。
+///   沒開放儲值的版本（[PurchaseService.open] 是 false）儲值改成「領金幣」，只有看廣告領金幣；連廣告都沒有就沒有這一頁。
+/// - 記憶翻牌攤（[ShopStall.cards]）：道具、裝備、卡背三個分頁；撈金魚攤（[ShopStall.goldfish]）：撈金魚的道具。
+///   在攤位裡要儲值時，回到商店的儲值分頁。
 class ShopScreen extends StatefulWidget {
   const ShopScreen({
     super.key,
@@ -29,13 +32,22 @@ class ShopScreen extends StatefulWidget {
     required this.purchases,
     this.initialTab = 0,
     this.ads,
+    this.stall,
   });
 
-  /// 「裝備」分頁的位置（時間到的「強化裝備再挑戰」直接打開這一頁）。
-  static const gearTab = 1;
+  /// 商店：「夜市攤位」分頁的位置。
+  static const stallsTab = 0;
 
-  /// 「儲值」分頁的位置（首頁金幣旁的「＋」直接打開這一頁）。
-  static const topUpTab = 3;
+  /// 商店：「儲值」分頁的位置（首頁金幣旁的「＋」直接打開這一頁）。
+  static const topUpTab = 1;
+
+  /// 記憶翻牌攤裡各分頁的位置。
+  static const itemsTab = 0;
+  static const gearTab = 1;
+  static const skinsTab = 2;
+
+  /// 記憶翻牌攤關掉時回傳這個：回到商店後切到儲值分頁。
+  static const goTopUp = 'go_top_up';
 
   /// 道具依價格由便宜到貴排列。
   static final sortedItems = [...ItemType.values]..sort((a, b) => a.price.compareTo(b.price));
@@ -64,6 +76,9 @@ class ShopScreen extends StatefulWidget {
   /// 看廣告領金幣用。沒給就不顯示這個選項。
   final AdService? ads;
 
+  /// 哪一攤；null 是商店本身（夜市攤位、儲值）。
+  final ShopStall? stall;
+
   @override
   State<ShopScreen> createState() => _ShopScreenState();
 }
@@ -78,10 +93,44 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
   bool get _hasTopUpTab => _open || widget.ads != null;
 
   late final TabController _tabs = TabController(
-    length: _hasTopUpTab ? 4 : 3,
+    length: switch (widget.stall) {
+      ShopStall.cards => 3,
+      ShopStall.goldfish => 1,
+      null => _hasTopUpTab ? 2 : 1,
+    },
     vsync: this,
-    initialIndex: _hasTopUpTab || widget.initialTab != ShopScreen.topUpTab ? widget.initialTab : 0,
+    initialIndex: switch (widget.stall) {
+      ShopStall.cards => widget.initialTab,
+      ShopStall.goldfish => 0,
+      null => _hasTopUpTab ? widget.initialTab : ShopScreen.stallsTab,
+    },
   );
+
+  /// 去儲值：在商店就切到儲值分頁；在記憶翻牌攤就回到商店再切過去。
+  void _goTopUp() {
+    if (widget.stall != null) {
+      Navigator.of(context).pop(ShopScreen.goTopUp);
+    } else {
+      _tabs.animateTo(ShopScreen.topUpTab);
+    }
+  }
+
+  /// 打開一攤（記憶翻牌攤、撈金魚攤），回來時更新金幣；在裡面按了去儲值就切到儲值分頁。
+  Future<void> _openStall(ShopStall stall) async {
+    widget.sounds.play(Sfx.flip);
+    final result = await Navigator.of(context).push(MaterialPageRoute<Object?>(
+      builder: (_) => ShopScreen(
+        store: widget.store,
+        sounds: widget.sounds,
+        purchases: widget.purchases,
+        ads: widget.ads,
+        stall: stall,
+      ),
+    ));
+    if (!mounted) return;
+    setState(() {});
+    if (result == ShopScreen.goTopUp && _hasTopUpTab) _tabs.animateTo(ShopScreen.topUpTab);
+  }
 
   /// 卡背列表：沒開放儲值時不顯示新手禮包的限定卡背（已經有的還是看得到）。
   List<CardSkin> get _skins => _open
@@ -157,7 +206,7 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
               key: const ValueKey('go_top_up'),
               label: _open ? l10n.shop02 : l10n.shop03,
               textColor: NightColors.glow,
-              onPressed: () => _tabs.animateTo(ShopScreen.topUpTab),
+              onPressed: _goTopUp,
             )
           : null,
     );
@@ -433,6 +482,15 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
     if (mounted) setState(() {});
   }
 
+  Future<void> _buyFishItem(FishItem item) async {
+    if (!await _store.buyFishItem(item)) {
+      if (mounted) _notEnough(item.price);
+      return;
+    }
+    widget.sounds.play(Sfx.coin);
+    if (mounted) setState(() {});
+  }
+
   Future<void> _upgrade(GearType type) async {
     final cost = _store.upgradeCost(type);
     if (cost == null) return;
@@ -457,7 +515,7 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
     }
     if (skin.packOnly) {
       _toast(l10n.shop28);
-      _tabs.animateTo(ShopScreen.topUpTab);
+      _goTopUp();
       return;
     }
     if (_store.coins < skin.price) {
@@ -481,36 +539,55 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
         backgroundColor: QColors.skyTop,
         surfaceTintColor: Colors.transparent,
         foregroundColor: NightColors.paper,
-        title: Text(l10n.shop30, style: TextStyle(fontWeight: FontWeight.w700)),
+        title: Text(
+            switch (widget.stall) {
+              ShopStall.cards => l10n.street04,
+              ShopStall.goldfish => l10n.shop55,
+              null => l10n.shop30,
+            },
+            style: TextStyle(fontWeight: FontWeight.w700)),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 16),
             child: Center(child: CoinBadge(key: const ValueKey('shop_coins'), coins: _store.coins)),
           ),
         ],
-        bottom: TabBar(
-          controller: _tabs,
-          labelColor: NightColors.glow,
-          unselectedLabelColor: NightColors.mist,
-          indicatorColor: NightColors.glow,
-          tabs: [
-            Tab(text: l10n.shop31),
-            Tab(text: l10n.shop32),
-            Tab(text: l10n.shop33),
-            if (_hasTopUpTab) Tab(key: const ValueKey('tab_top_up'), text: _open ? l10n.shop34 : l10n.shop03),
-          ],
-        ),
+        // 撈金魚攤只有一種東西，不用分頁
+        bottom: widget.stall == ShopStall.goldfish
+            ? null
+            : TabBar(
+                controller: _tabs,
+                labelColor: NightColors.glow,
+                unselectedLabelColor: NightColors.mist,
+                indicatorColor: NightColors.glow,
+                tabs: [
+                  if (widget.stall == ShopStall.cards) ...[
+                    Tab(text: l10n.shop31),
+                    Tab(text: l10n.shop32),
+                    Tab(text: l10n.shop33),
+                  ] else ...[
+                    Tab(key: const ValueKey('tab_stalls'), text: l10n.shop53),
+                    if (_hasTopUpTab) Tab(key: const ValueKey('tab_top_up'), text: _open ? l10n.shop34 : l10n.shop03),
+                  ],
+                ],
+              ),
       ),
       body: Stack(
         children: [
           const Positioned.fill(child: QGameBackdrop(lights: false)),
           SafeArea(
             child: TabBarView(controller: _tabs, children: [
-              _itemsTab(),
-              _gearTab(),
-              _skinsTab(),
-              if (_hasTopUpTab)
-                _open ? _topUpTab() : ListView(padding: const EdgeInsets.all(16), children: [_adCoinsCard()]),
+              if (widget.stall == ShopStall.cards) ...[
+                _itemsTab(),
+                _gearTab(),
+                _skinsTab(),
+              ] else if (widget.stall == ShopStall.goldfish)
+                _fishItemsTab()
+              else ...[
+                _stallsTab(),
+                if (_hasTopUpTab)
+                  _open ? _topUpTab() : ListView(padding: const EdgeInsets.all(16), children: [_adCoinsCard()]),
+              ],
             ]),
           ),
           if (_waitingText != null) Positioned.fill(child: _waitingOverlay(_waitingText!)),
@@ -587,6 +664,72 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
       child: CoinText(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+    );
+  }
+
+  /// 夜市攤位：每一攤賣自己的東西。
+  Widget _stallsTab() {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        _stallCard(ShopStall.cards, l10n.street04, l10n.shop54),
+        const SizedBox(height: 12),
+        _stallCard(ShopStall.goldfish, l10n.shop55, l10n.shop56),
+      ],
+    );
+  }
+
+  Widget _stallCard(ShopStall stall, String title, String subtitle) {
+    return Material(
+      color: NightColors.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: NightColors.cardBorder, width: 2),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: ValueKey('shop_${stall.name}_stall'),
+        onTap: () => _openStall(stall),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
+          child: Row(
+            children: [
+              _StreetStallPicture(stall),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title,
+                        style: const TextStyle(color: NightColors.paper, fontSize: 20, fontWeight: FontWeight.w900)),
+                    const SizedBox(height: 6),
+                    Text(subtitle, style: const TextStyle(color: NightColors.mist, fontSize: 14)),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: NightColors.glow, size: 32),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 撈金魚攤：備用紙網、厚紙網。
+  Widget _fishItemsTab() {
+    return ListView.separated(
+      padding: const EdgeInsets.all(16),
+      itemCount: FishItem.values.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 10),
+      itemBuilder: (context, i) {
+        final item = FishItem.values[i];
+        return _row(
+          emoji: item.emoji,
+          title: l10n.shop36(item.label, _store.fishItemCount(item)),
+          subtitle: item.description,
+          action: _buyButton(ValueKey('buy_fish_${item.name}'), '🪙 ${item.price}', () => _buyFishItem(item)),
+        );
+      },
     );
   }
 
@@ -789,6 +932,51 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
           ),
         ),
       ],
+    );
+  }
+}
+
+/// 商店裡的各攤（記憶翻牌攤、撈金魚攤）。
+enum ShopStall { cards, goldfish }
+
+/// 夜市街插畫裡的那一攤（從整張街景裁出來）。
+class _StreetStallPicture extends StatelessWidget {
+  const _StreetStallPicture(this.stall);
+
+  final ShopStall stall;
+
+  // 街景插畫 1728×576 裡各攤的範圍
+  static const _cropWidth = 210.0;
+  static const _top = 95.0;
+  static const _height = 305.0;
+  static const _width = 96.0;
+
+  double get _left => switch (stall) {
+        ShopStall.cards => 400,
+        ShopStall.goldfish => 622,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    const k = _width / _cropWidth;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: SizedBox(
+        width: _width,
+        height: _height * k,
+        child: Stack(
+          clipBehavior: Clip.hardEdge,
+          children: [
+            Positioned(
+              left: -_left * k,
+              top: -_top * k,
+              width: 1728 * k,
+              height: 576 * k,
+              child: Image.asset('assets/street/street.jpg', fit: BoxFit.fill, excludeFromSemantics: true),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

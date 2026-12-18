@@ -480,13 +480,16 @@ class _SparklePainter extends CustomPainter {
 /// 成績紙卡：奶油色圓角卡，每一行之間有細分隔線；[emphasis] 那一行放大加粗（總分）。
 /// 紙卡左右和下方擺小吃圖當裝飾。
 class ResultScoreCard extends StatelessWidget {
-  const ResultScoreCard({super.key, required this.rows, this.header});
+  const ResultScoreCard({super.key, required this.rows, this.header, this.decor});
 
   /// 每一行的內容。
   final List<Widget> rows;
 
   /// 紙卡最上面額外的內容（例如星星）。
   final Widget? header;
+
+  /// 換掉左邊、左下、右下的小吃裝飾（例如撈金魚放金魚），依序三個。沒給就用小吃。
+  final List<Widget>? decor;
 
   static const _foods = (
     left: 'assets/foods/bubble_tea.png',
@@ -532,11 +535,17 @@ class ResultScoreCard extends StatelessWidget {
           ),
         ),
         // 小吃裝飾：左邊珍奶、左下雞排、右下蚵仔煎，只露出一部分，不擋到文字中間
-        Positioned(left: -44, top: 34, child: _food(_foods.left, 72, -0.12)),
-        Positioned(left: -40, bottom: -14, child: _food(_foods.bottomLeft, 76, -0.2)),
-        Positioned(right: -42, bottom: -16, child: _food(_foods.bottomRight, 84, 0.1)),
+        Positioned(left: -44, top: 34, child: _decor(0) ?? _food(_foods.left, 72, -0.12)),
+        Positioned(left: -40, bottom: -14, child: _decor(1) ?? _food(_foods.bottomLeft, 76, -0.2)),
+        Positioned(right: -42, bottom: -16, child: _decor(2) ?? _food(_foods.bottomRight, 84, 0.1)),
       ],
     );
+  }
+
+  Widget? _decor(int i) {
+    final d = decor;
+    if (d == null || i >= d.length) return null;
+    return IgnorePointer(child: ExcludeSemantics(child: d[i]));
   }
 
   static Widget _food(String asset, double size, double turns) => IgnorePointer(

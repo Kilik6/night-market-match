@@ -16,13 +16,17 @@ import '../widgets/night_scaffold.dart';
 import '../widgets/stall_decor_sheet.dart';
 import '../widgets/stall_party.dart';
 import '../widgets/street_art.dart';
+import '../services/leaderboard_service.dart';
 import 'game_launcher.dart';
 
 /// 我的攤位：客人排隊（生意好）或冷冷清清、領離線收入（看廣告 2 倍）、升級攤車、上架招牌菜、看食材剩多少。
 /// 按「去翻牌補貨」回到夜市街（pop 回傳 true，夜市街走到翻牌攤）。
 class StallScreen extends StatefulWidget {
-  const StallScreen({super.key, required this.launcher});
+  const StallScreen({super.key, required this.launcher, this.onTopUp});
   final GameLauncher launcher;
+
+  /// 金幣旁的綠色＋：打開商店的儲值分頁（跟首頁、夜市街一樣）。
+  final Future<void> Function()? onTopUp;
 
   @override
   State<StallScreen> createState() => _StallScreenState();
@@ -114,10 +118,17 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
       }
     }
     final got = await _store.collectStall(doubled: doubled);
+    final boards = widget.launcher.leaderboards;
+    if (got > 0 && boards.available) unawaited(boards.submit(Leaderboard.stallIncome, _store.stallIncomeTotal));
     if (!mounted) return;
     widget.launcher.sounds.play(Sfx.coin);
     setState(() {});
     _toast(l10n.stall11(got));
+  }
+
+  Future<void> _topUp() async {
+    await widget.onTopUp!();
+    if (mounted) setState(() {});
   }
 
   /// 幫攤位取名字（夜市街的木招牌也會換）。
@@ -313,29 +324,43 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
                     onPressed: () => Navigator.of(context).maybePop(),
                     icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
                   ),
-                  Flexible(
-                    child: Text(
-                      _store.stallName ?? l10n.street03,
-                      key: const ValueKey('stall_title'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 3,
-                        shadows: outline(StreetColors.ink, width: 1.4),
-                      ),
+                  // 名稱和改名按鈕一起佔滿剩下的寬度（名稱太長才截斷），右邊的排行榜和金幣靠右
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            _store.stallName ?? l10n.street03,
+                            key: const ValueKey('stall_title'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 3,
+                              shadows: outline(StreetColors.ink, width: 1.4),
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          key: const ValueKey('stall_rename'),
+                          tooltip: l10n.stall34,
+                          onPressed: _rename,
+                          icon: const Icon(Icons.edit_rounded, color: StreetColors.gold, size: 20),
+                        ),
+                      ],
                     ),
                   ),
-                  IconButton(
-                    key: const ValueKey('stall_rename'),
-                    tooltip: l10n.stall34,
-                    onPressed: _rename,
-                    icon: const Icon(Icons.edit_rounded, color: StreetColors.gold, size: 20),
-                  ),
-                  const Spacer(),
-                  CoinBadge(coins: _store.coins),
+                  if (widget.launcher.leaderboards.available)
+                    IconButton(
+                      key: const ValueKey('stall_leaderboard'),
+                      visualDensity: VisualDensity.compact,
+                      tooltip: l10n.stall62,
+                      onPressed: () => widget.launcher.leaderboards.show(Leaderboard.stallIncome),
+                      icon: const Icon(Icons.leaderboard_rounded, color: StreetColors.gold),
+                    ),
+                  CoinBadge(coins: _store.coins, onTopUp: widget.onTopUp == null ? null : _topUp),
                 ],
               ),
             ),

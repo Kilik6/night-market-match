@@ -27,6 +27,30 @@ enum ItemType {
   final int price;
 }
 
+/// 撈金魚的道具：開局前選一個，第一次放下紙網時用掉。用了道具的那一局不送排行榜。
+/// 價格比用了多賺的金幣（一局約 65）還高，是拿來衝紀錄的，不會變成刷金幣的方法。
+/// enum 的 name 會寫進存檔，上架後不要改。
+enum FishItem {
+  /// 這一局多 1 支紙網。
+  spareNet('🥅', 150),
+
+  /// 這一局紙網比較耐用（耗損 × [GoldfishGame.thickWear]）。
+  thickNet('🛡️', 120);
+
+  const FishItem(this.emoji, this.price);
+
+  final String emoji;
+  final int price;
+  String get label => switch (this) {
+        FishItem.spareNet => l10n.item26,
+        FishItem.thickNet => l10n.item28,
+      };
+  String get description => switch (this) {
+        FishItem.spareNet => l10n.item27,
+        FishItem.thickNet => l10n.item29,
+      };
+}
+
 /// 裝備：用金幣升級，效果永久有效。enum 的 name 會寫進存檔，上架後不要改。
 enum GearType {
   hat('🧢', [2000, 4000, 7000], tourOnly: true),

@@ -15,6 +15,9 @@ class TutorialTarget extends StatefulWidget {
     this.onSkip,
     this.above = true,
     this.alignRight = false,
+    this.alignLeft = false,
+    this.onNext,
+    this.nextLabel,
   });
 
   final bool active;
@@ -29,6 +32,15 @@ class TutorialTarget extends StatefulWidget {
 
   /// 目標靠螢幕右邊時，泡泡改成跟目標右緣對齊，才不會超出螢幕；手指指著目標中間。
   final bool alignRight;
+
+  /// 目標靠螢幕左邊時，泡泡跟目標左緣對齊。
+  final bool alignLeft;
+
+  /// 有給才顯示「下一步」按鈕（只是介紹、不用點目標的導覽用）。
+  final VoidCallback? onNext;
+
+  /// 「下一步」按鈕的字（最後一步可以改成「知道了」）。
+  final String? nextLabel;
 
   @override
   State<TutorialTarget> createState() => _TutorialTargetState();
@@ -64,7 +76,7 @@ class _TutorialTargetState extends State<TutorialTarget> {
 
   @override
   Widget build(BuildContext context) {
-    final x = widget.alignRight ? 1.0 : 0.0;
+    final x = widget.alignRight ? 1.0 : (widget.alignLeft ? -1.0 : 0.0);
     final edge = widget.above ? -1.0 : 1.0; // 目標的上緣或下緣
     // 泡泡和手指各自跟著目標：泡泡可以靠右（不超出螢幕），手指永遠對著目標中間
     Widget follow({required double ax, required Offset offset, required Widget child}) => CompositedTransformFollower(
@@ -82,7 +94,13 @@ class _TutorialTargetState extends State<TutorialTarget> {
           follow(
             ax: x,
             offset: Offset(0, widget.above ? -_handGap : _handGap),
-            child: TutorialTip(text: widget.text, onSkip: widget.onSkip, above: widget.above, showHand: false),
+            child: TutorialTip(
+                text: widget.text,
+                onSkip: widget.onSkip,
+                onNext: widget.onNext,
+                nextLabel: widget.nextLabel,
+                above: widget.above,
+                showHand: false),
           ),
           follow(
             ax: 0,
@@ -101,10 +119,19 @@ class _TutorialTargetState extends State<TutorialTarget> {
 
 /// 泡泡＋手指。[above] 時泡泡在上、手指朝下。
 class TutorialTip extends StatelessWidget {
-  const TutorialTip({super.key, required this.text, this.onSkip, this.above = true, this.showHand = true});
+  const TutorialTip(
+      {super.key,
+      required this.text,
+      this.onSkip,
+      this.above = true,
+      this.showHand = true,
+      this.onNext,
+      this.nextLabel});
 
   final String text;
   final VoidCallback? onSkip;
+  final VoidCallback? onNext;
+  final String? nextLabel;
   final bool above;
 
   /// false 時只有泡泡（手指另外放）。
@@ -128,6 +155,21 @@ class TutorialTip extends StatelessWidget {
           Text(text,
               textAlign: TextAlign.center,
               style: const TextStyle(color: Wood.ink, fontSize: 15, fontWeight: FontWeight.w900, height: 1.3)),
+          if (onNext != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: GestureDetector(
+                key: const ValueKey('tutorial_next'),
+                behavior: HitTestBehavior.opaque,
+                onTap: onNext,
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(16, 5, 16, 5),
+                  decoration: BoxDecoration(color: const Color(0xFFF2A33A), borderRadius: BorderRadius.circular(20)),
+                  child: Text(nextLabel ?? l10n.tutorial11,
+                      style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w900)),
+                ),
+              ),
+            ),
           if (onSkip != null)
             GestureDetector(
               key: const ValueKey('tutorial_skip'),

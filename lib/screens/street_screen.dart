@@ -13,6 +13,7 @@ import '../widgets/night_scaffold.dart';
 import '../game/stall.dart';
 import '../game/stall_decor.dart';
 import '../widgets/stall_party.dart';
+import '../theme.dart';
 import '../widgets/street_art.dart';
 import '../widgets/tutorial.dart';
 import 'game_launcher.dart';
@@ -20,7 +21,7 @@ import 'level_select_screen.dart' show openStallResult;
 import 'stall_screen.dart';
 
 /// 街上的一攤。
-enum StreetStall { mine, cards, fish, balloons, rings, pinball }
+enum StreetStall { mine, cards, fish, coins, balloons, rings, pinball }
 
 /// 夜市街：橫向的一條街，點攤位小人就走過去，下面跳出這攤的玩法。
 /// 記憶翻牌攤裡有夜市大胃王、每日挑戰、夜市走透透；我的攤位可以領收入、升級。
@@ -30,7 +31,8 @@ class StreetScreen extends StatefulWidget {
   final GameLauncher launcher;
 
   /// 金幣旁的「＋」（打開商店儲值）。
-  final VoidCallback? onTopUp;
+  /// 金幣旁的綠色＋：打開商店的儲值分頁，回來後金幣會更新。
+  final Future<void> Function()? onTopUp;
 
   /// 一進來站在哪一攤。
   final StreetStall initial;
@@ -46,7 +48,8 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
   static const _artAspect = 1728 / 576;
 
   /// 各攤在插畫上的中心 x（以圖寬 1728 計）。
-  static const _stallCenters = [285.0, 505.0, 727.0, 948.0, 1170.0, 1390.0];
+  /// 金幣攤是 tools/make_coin_stall.swift 放進插畫的，後面三間即將開張往右移了一格。
+  static const _stallCenters = [285.0, 505.0, 727.0, 948.0, 1169.0, 1391.0, 1611.0];
   static const _stallHalfW = 100.0;
 
   /// 攤位（遮雨棚到櫃台）的上下緣、地面（小孩腳底）的 y，以圖高 576 計。
@@ -71,8 +74,8 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
   static const _mineStopRight = 365.0;
   static const _cardsStop = 455.0;
   static const _cardsStop2 = 560.0;
-  static const _balloonsStop = 1035.0;
-  static const _pinballStop = 1470.0;
+  static const _balloonsStop = 1256.0;
+  static const _pinballStop = 1560.0;
   static const _fishStop = 790.0;
 
   /// 站到攤位櫃台前面時腳踩的位置（以圖高 576 計）。
@@ -95,7 +98,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
         height: 112),
     // 逛到還沒開的射氣球攤看看
     _Walker('assets/street/walker_2.png',
-        stops: [_Stop(700), _Stop(_balloonsStop, pause: 2.4, line: _Line.comingSoon), _Stop(1250)],
+        stops: [_Stop(700), _Stop(_balloonsStop, pause: 2.4, line: _Line.comingSoon), _Stop(1450)],
         feetY: 548,
         speed: 28,
         phase: 0.6,
@@ -122,7 +125,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
         height: 100),
     // 在還沒開的彈珠台前張望
     _Walker('assets/street/walker_5.png',
-        stops: [_Stop(1200), _Stop(1680), _Stop(_pinballStop, pause: 2.4, line: _Line.comingSoon)],
+        stops: [_Stop(1300), _Stop(1690), _Stop(_pinballStop, pause: 2.4, line: _Line.comingSoon)],
         feetY: 524,
         speed: 32,
         phase: 0.4,
@@ -559,6 +562,8 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
         _open(_launcher.cardModes());
       case StreetStall.fish:
         _open(_launcher.goldfish());
+      case StreetStall.coins:
+        if (widget.onTopUp != null) _topUp();
       case StreetStall.balloons:
       case StreetStall.rings:
       case StreetStall.pinball:
@@ -576,6 +581,11 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
       _at = s;
     });
     _scrollTo(s);
+  }
+
+  Future<void> _topUp() async {
+    await widget.onTopUp!();
+    if (mounted) setState(() {});
   }
 
   Future<void> _open(Widget page) async {
@@ -609,7 +619,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
       await _playOpening();
       if (!mounted) return;
     }
-    await _open(StallScreen(launcher: _launcher));
+    await _open(StallScreen(launcher: _launcher, onTopUp: widget.onTopUp));
   }
 
   void _toast(String text) {
@@ -623,6 +633,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
         StreetStall.mine => _launcher.store.stallName ?? l10n.street03,
         StreetStall.cards => l10n.street04,
         StreetStall.fish => l10n.street05,
+        StreetStall.coins => l10n.street68,
         StreetStall.balloons => l10n.street06,
         StreetStall.rings => l10n.street07,
         StreetStall.pinball => l10n.street08,
@@ -632,6 +643,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
         StreetStall.mine => l10n.street24,
         StreetStall.cards => l10n.street25,
         StreetStall.fish => l10n.street26,
+        StreetStall.coins => l10n.street69,
         StreetStall.balloons => l10n.street27,
         StreetStall.rings => l10n.street28,
         StreetStall.pinball => l10n.street29,
@@ -641,6 +653,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
         StreetStall.mine => const Color(0xFFE5473B),
         StreetStall.cards => StreetColors.red,
         StreetStall.fish => const Color(0xFF3F8FD6),
+        StreetStall.coins => const Color(0xFFF2C230),
         StreetStall.balloons => const Color(0xFF8B6BD6),
         StreetStall.rings => StreetColors.green,
         StreetStall.pinball => const Color(0xFFF2A53A),
@@ -678,7 +691,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
                       ),
                     ),
                   ),
-                  CoinBadge(coins: store.coins, onTopUp: widget.onTopUp),
+                  CoinBadge(coins: store.coins, onTopUp: widget.onTopUp == null ? null : _topUp),
                 ],
               ),
             ),
@@ -764,20 +777,39 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
     });
   }
 
+  /// 左右箭頭的中心高度（插畫座標）：在石板路上，跟小人同高，不擋到攤位。
+  static const _arrowY = 494.0;
+
   Widget _arrow({required bool left}) => Positioned(
-        left: left ? 4 : null,
-        right: left ? null : 4,
-        top: 0,
-        bottom: 0,
-        child: Center(
-          child: Material(
-            color: const Color(0xCC3A2F6B),
-            shape: const CircleBorder(side: BorderSide(color: StreetColors.panelBorder, width: 2)),
-            child: IconButton(
-              key: ValueKey(left ? 'street_left' : 'street_right'),
-              tooltip: left ? l10n.street21 : l10n.street22,
-              onPressed: () => _goTo(StreetStall.values[_at.index + (left ? -1 : 1)]),
-              icon: Icon(left ? Icons.chevron_left_rounded : Icons.chevron_right_rounded, color: Colors.white),
+        left: left ? 6 : null,
+        right: left ? null : 6,
+        top: _arrowY * _scale - 22,
+        // 金色立體按鈕（跟首頁「出發」同一套），按下去會往下陷
+        child: Semantics(
+          label: left ? l10n.street21 : l10n.street22,
+          child: Tooltip(
+            message: left ? l10n.street21 : l10n.street22,
+            excludeFromSemantics: true,
+            child: SizedBox(
+              width: 40,
+              child: ChunkyButton(
+                key: ValueKey(left ? 'street_left' : 'street_right'),
+                face: ChunkyColors.goldFace,
+                edge: ChunkyColors.goldEdge,
+                border: ChunkyColors.goldInk,
+                gradient: const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFFFFE27A), ChunkyColors.goldFace],
+                ),
+                radius: 20,
+                depth: 4,
+                onTap: () => _goTo(StreetStall.values[_at.index + (left ? -1 : 1)]),
+                child: SizedBox.square(
+                  dimension: 36,
+                  child: CustomPaint(painter: ChevronPainter(left: left, color: ChunkyColors.goldInk, width: 4)),
+                ),
+              ),
             ),
           ),
         ),
@@ -1227,6 +1259,21 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
           ),
           child: CoinText(text, style: desc),
         );
+    // 固定行數的說明：不自動換行，窄螢幕整段等比縮小，每支手機都是一樣的行數
+    Widget fixedNote(String text) => Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: Wood.plaque,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: Wood.plaqueEdge, width: 1.2),
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(text, softWrap: false, style: desc),
+          ),
+        );
     final store = _launcher.store;
     switch (_at) {
       case StreetStall.mine:
@@ -1327,6 +1374,20 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
             edge: const Color(0xFF1D4E80),
             onTap: () => _open(_launcher.goldfish()),
           ),
+        ];
+      case StreetStall.coins:
+        return [
+          fixedNote(l10n.street70),
+          if (widget.onTopUp != null) ...[
+            const SizedBox(height: 8),
+            _bigButton(
+              key: 'start_coins',
+              label: l10n.shop02,
+              color: const Color(0xFFE39410),
+              edge: const Color(0xFF8C5300),
+              onTap: _topUp,
+            ),
+          ],
         ];
       case StreetStall.balloons:
       case StreetStall.rings:

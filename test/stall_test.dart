@@ -83,6 +83,7 @@ void main() {
       expect(store.stallPendingPreview, 15);
       expect(await store.collectStall(), 15);
       expect(store.coins, 15);
+      expect(store.stallIncomeTotal, 15, reason: '收入王累計');
       expect(store.stallPendingPreview, 0);
 
       now = now.add(const Duration(hours: 20));
@@ -92,6 +93,9 @@ void main() {
       expect(store.stallPending, 105);
       expect(await store.collectStall(doubled: true), 210);
       expect(store.coins, 225);
+      expect(store.stallIncomeTotal, 120, reason: '看廣告加倍的那份不算進收入王');
+      expect(await store.collectStall(), 0);
+      expect(store.stallIncomeTotal, 120);
     });
 
     test('食材賣完就沒收入；玩一局補 15 份（不超過上限）', () async {

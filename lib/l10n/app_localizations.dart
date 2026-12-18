@@ -2085,7 +2085,7 @@ abstract class AppLocalizations {
   /// home_screen.dart
   ///
   /// In zh, this message translates to:
-  /// **'儲值金幣'**
+  /// **'買金幣'**
   String get home01;
 
   /// home_screen.dart
@@ -2651,7 +2651,7 @@ abstract class AppLocalizations {
   /// shop_screen.dart
   ///
   /// In zh, this message translates to:
-  /// **'去儲值'**
+  /// **'去金幣攤'**
   String get shop02;
 
   /// shop_screen.dart
@@ -2675,7 +2675,7 @@ abstract class AppLocalizations {
   /// shop_screen.dart
   ///
   /// In zh, this message translates to:
-  /// **'儲值功能即將開放，敬請期待'**
+  /// **'金幣攤即將開放，敬請期待'**
   String get shop06;
 
   /// shop_screen.dart
@@ -2809,7 +2809,7 @@ abstract class AppLocalizations {
   /// shop_screen.dart
   ///
   /// In zh, this message translates to:
-  /// **'新手禮包限定卡背，到「儲值」分頁看看'**
+  /// **'新手禮包限定卡背，到「金幣攤」分頁看看'**
   String get shop28;
 
   /// shop_screen.dart
@@ -2845,7 +2845,7 @@ abstract class AppLocalizations {
   /// shop_screen.dart
   ///
   /// In zh, this message translates to:
-  /// **'儲值'**
+  /// **'金幣攤'**
   String get shop34;
 
   /// shop_screen.dart
@@ -2917,7 +2917,7 @@ abstract class AppLocalizations {
   /// shop_screen.dart
   ///
   /// In zh, this message translates to:
-  /// **'儲值金幣'**
+  /// **'買金幣'**
   String get shop47;
 
   /// shop_screen.dart
@@ -3133,7 +3133,7 @@ abstract class AppLocalizations {
   /// night_scaffold.dart
   ///
   /// In zh, this message translates to:
-  /// **'儲值金幣'**
+  /// **'買金幣'**
   String get scaffold01;
 
   /// restore_dialog.dart
@@ -3163,7 +3163,7 @@ abstract class AppLocalizations {
   /// restore_dialog.dart
   ///
   /// In zh, this message translates to:
-  /// **'儲值功能即將開放，敬請期待'**
+  /// **'金幣攤即將開放，敬請期待'**
   String get restore05;
 
   /// restore_dialog.dart
@@ -4305,6 +4305,210 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'一攤一攤闖關，收集星星'**
   String get modes03;
+
+  /// No description provided for @stall62.
+  ///
+  /// In zh, this message translates to:
+  /// **'收入王排行榜'**
+  String get stall62;
+
+  /// No description provided for @shop53.
+  ///
+  /// In zh, this message translates to:
+  /// **'夜市攤位'**
+  String get shop53;
+
+  /// No description provided for @shop54.
+  ///
+  /// In zh, this message translates to:
+  /// **'道具・裝備・卡背'**
+  String get shop54;
+
+  /// No description provided for @item26.
+  ///
+  /// In zh, this message translates to:
+  /// **'備用紙網'**
+  String get item26;
+
+  /// No description provided for @item27.
+  ///
+  /// In zh, this message translates to:
+  /// **'這一局多 1 支紙網'**
+  String get item27;
+
+  /// No description provided for @item28.
+  ///
+  /// In zh, this message translates to:
+  /// **'厚紙網'**
+  String get item28;
+
+  /// No description provided for @item29.
+  ///
+  /// In zh, this message translates to:
+  /// **'這一局紙網比較耐泡、不容易破'**
+  String get item29;
+
+  /// No description provided for @fish26.
+  ///
+  /// In zh, this message translates to:
+  /// **'用道具（這局不列入排行榜）'**
+  String get fish26;
+
+  /// No description provided for @fish27.
+  ///
+  /// In zh, this message translates to:
+  /// **'看廣告領'**
+  String get fish27;
+
+  /// No description provided for @fish28.
+  ///
+  /// In zh, this message translates to:
+  /// **'多一支紙網！'**
+  String get fish28;
+
+  /// No description provided for @fish29.
+  ///
+  /// In zh, this message translates to:
+  /// **'換上厚紙網！'**
+  String get fish29;
+
+  /// No description provided for @fish30.
+  ///
+  /// In zh, this message translates to:
+  /// **'這局用了道具，不列入排行榜'**
+  String get fish30;
+
+  /// No description provided for @shop55.
+  ///
+  /// In zh, this message translates to:
+  /// **'撈金魚攤'**
+  String get shop55;
+
+  /// No description provided for @shop56.
+  ///
+  /// In zh, this message translates to:
+  /// **'備用紙網・厚紙網'**
+  String get shop56;
+
+  /// No description provided for @rank01.
+  ///
+  /// In zh, this message translates to:
+  /// **'成就 {done}/{total}'**
+  String rank01(int done, int total);
+
+  /// No description provided for @rank02.
+  ///
+  /// In zh, this message translates to:
+  /// **'夜市大胃王最高分'**
+  String get rank02;
+
+  /// No description provided for @rank03.
+  ///
+  /// In zh, this message translates to:
+  /// **'每日挑戰（今天）'**
+  String get rank03;
+
+  /// No description provided for @rank04.
+  ///
+  /// In zh, this message translates to:
+  /// **'撈金魚最高分'**
+  String get rank04;
+
+  /// No description provided for @rank05.
+  ///
+  /// In zh, this message translates to:
+  /// **'攤位收入王'**
+  String get rank05;
+
+  /// No description provided for @rank06.
+  ///
+  /// In zh, this message translates to:
+  /// **'我的最佳：{value}'**
+  String rank06(int value);
+
+  /// No description provided for @rank07.
+  ///
+  /// In zh, this message translates to:
+  /// **'我的累計：🪙 {value}'**
+  String rank07(int value);
+
+  /// No description provided for @rank08.
+  ///
+  /// In zh, this message translates to:
+  /// **'還沒有紀錄'**
+  String get rank08;
+
+  /// No description provided for @rank09.
+  ///
+  /// In zh, this message translates to:
+  /// **'點一下看全世界排名（Game Center）'**
+  String get rank09;
+
+  /// No description provided for @rank10.
+  ///
+  /// In zh, this message translates to:
+  /// **'看全部排行榜'**
+  String get rank10;
+
+  /// No description provided for @tutorial06.
+  ///
+  /// In zh, this message translates to:
+  /// **'過關拿星星，每攤最多 3 顆，看你能集滿幾顆！'**
+  String get tutorial06;
+
+  /// No description provided for @tutorial07.
+  ///
+  /// In zh, this message translates to:
+  /// **'金幣可以買道具、裝潢攤位，按＋可以買金幣'**
+  String get tutorial07;
+
+  /// No description provided for @tutorial08.
+  ///
+  /// In zh, this message translates to:
+  /// **'商店買道具和卡背，每日任務領金幣，排行榜跟全世界比高分'**
+  String get tutorial08;
+
+  /// No description provided for @tutorial09.
+  ///
+  /// In zh, this message translates to:
+  /// **'商店買道具和卡背，每日任務領金幣，達成成就拿獎勵'**
+  String get tutorial09;
+
+  /// No description provided for @tutorial10.
+  ///
+  /// In zh, this message translates to:
+  /// **'小吃圖鑑收集吃過的小吃，忘了怎麼玩就看玩法說明'**
+  String get tutorial10;
+
+  /// No description provided for @tutorial11.
+  ///
+  /// In zh, this message translates to:
+  /// **'下一步'**
+  String get tutorial11;
+
+  /// No description provided for @tutorial12.
+  ///
+  /// In zh, this message translates to:
+  /// **'知道了'**
+  String get tutorial12;
+
+  /// No description provided for @street68.
+  ///
+  /// In zh, this message translates to:
+  /// **'金幣攤'**
+  String get street68;
+
+  /// No description provided for @street69.
+  ///
+  /// In zh, this message translates to:
+  /// **'金幣'**
+  String get street69;
+
+  /// No description provided for @street70.
+  ///
+  /// In zh, this message translates to:
+  /// **'快來金幣攤補充，馬上回去逛夜市吧！\n買道具、強化裝備、裝潢攤位、換新卡背\n每日簽到、轉盤、看廣告也能領，即將推出更多新品！'**
+  String get street70;
 }
 
 class _AppLocalizationsDelegate

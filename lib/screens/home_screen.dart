@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../game/night_market_data.dart';
 import '../services/ad_service.dart';
 import '../services/leaderboard_service.dart';
+import '../widgets/reminder_prompt.dart';
 import '../services/reminder_service.dart';
 import '../services/progress_store.dart';
 import '../services/purchase_service.dart';
@@ -78,6 +79,36 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!_store.tutorialDone) _store.beginTutorial();
   }
 
+  /// 首頁導覽第 [step] 步要不要顯示。
+  bool _tour(int step) => _store.tutorialDone && _store.homeTourStep == step;
+
+  Future<void> _nextTourStep() async {
+    await _store.nextHomeTourStep();
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _skipTour() async {
+    await _store.skipHomeTour();
+    if (mounted) setState(() {});
+  }
+
+  /// 首頁導覽：第一局玩完回到首頁時，依序介紹星星、金幣、上排三格、下排三格。
+  Widget _tourTarget(int step, String text, Widget child,
+      {bool above = true, bool alignRight = false, bool alignLeft = false}) {
+    final last = step == ProgressStore.homeTourSteps - 1;
+    return TutorialTarget(
+      active: _tour(step),
+      text: text,
+      above: above,
+      alignRight: alignRight,
+      alignLeft: alignLeft,
+      onNext: _nextTourStep,
+      nextLabel: last ? l10n.tutorial12 : '${l10n.tutorial11}（${step + 1}/${ProgressStore.homeTourSteps}）',
+      onSkip: last ? null : _skipTour,
+      child: child,
+    );
+  }
+
   Future<void> _skipTutorial() async {
     await _store.finishTutorial(skipped: true);
     if (mounted) setState(() {});
@@ -99,7 +130,10 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _open(Widget page) async {
     widget.sounds.play(Sfx.flip);
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {});
+    // 玩過第一局回到首頁：還沒開提醒的（多半是 Android 13 以上要先問權限）問一次
+    if (_store.gamesPlayed > 0) await askReminder(context, _store, widget.reminders);
   }
 
   late final _launcher = GameLauncher(
@@ -113,7 +147,7 @@ class _HomeScreenState extends State<HomeScreen> {
     reviews: widget.reviews,
   );
 
-  void _openShopTopUp() => _open(ShopScreen(
+  Future<void> _openShopTopUp() => _open(ShopScreen(
         store: _store,
         sounds: widget.sounds,
         purchases: _purchases,
@@ -143,7 +177,7 @@ class _HomeScreenState extends State<HomeScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  _starsChip(),
+                  _tourTarget(0, l10n.tutorial06, _starsChip(), above: false, alignLeft: true),
                   const SizedBox(width: 8),
                   // 金幣很多、小螢幕放不下時整組等比縮小，不會跑版
                   Flexible(
@@ -153,15 +187,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          // 金幣旁的「＋」直接打開商店的儲值分頁
-                          CoinBadge(
-                            coins: _store.coins,
-                            topUpLabel: _purchases.open ? l10n.home01 : l10n.home02,
-                            onTopUp: _openShopTopUp,
-                          ),
-                          // 排行榜：iPhone 才有（Game Center），Android 還沒接所以不顯示
+                          // 排行榜在金幣左邊（跟我的攤位、撈金魚一樣）：iPhone 才有（Game Center），Android 還沒接所以不顯示
                           if (widget.leaderboards.available) ...[
-                            const SizedBox(width: 4),
                             IconButton(
                               key: const ValueKey('home_leaderboard'),
                               tooltip: l10n.home18,
@@ -170,7 +197,20 @@ class _HomeScreenState extends State<HomeScreen> {
                               visualDensity: VisualDensity.compact,
                               icon: const Icon(Icons.leaderboard_rounded),
                             ),
+                            const SizedBox(width: 4),
                           ],
+                          // 金幣旁的「＋」直接打開商店的儲值分頁
+                          _tourTarget(
+                            1,
+                            l10n.tutorial07,
+                            CoinBadge(
+                              coins: _store.coins,
+                              topUpLabel: _purchases.open ? l10n.home01 : l10n.home02,
+                              onTopUp: _openShopTopUp,
+                            ),
+                            above: false,
+                            alignRight: true,
+                          ),
                         ],
                       ),
                     ),
@@ -218,49 +258,68 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
         SizedBox(height: 18 * k),
-        Row(
-          children: [
-            _tile(k, 'shop', HomeArt.shopBag, l10n.home08,
-                () => _open(ShopScreen(store: _store, sounds: widget.sounds, purchases: _purchases, ads: widget.ads))),
-            const SizedBox(width: 10),
-            _tile(
-                k,
-                'daily',
-                HomeArt.mission,
-                l10n.home09,
-                () => _open(DailyScreen(
-                    store: _store,
-                    sounds: widget.sounds,
-                    ads: widget.ads,
-                    reminders: widget.reminders,
-                    reviews: widget.reviews)),
-                dot: _store.hasClaimableDaily),
-            const SizedBox(width: 10),
-            _tile(k, 'achievements', HomeArt.trophy, l10n.home10,
-                () => _open(AchievementsScreen(store: _store, sounds: widget.sounds)),
-                dot: _store.hasClaimableAchievement),
-          ],
-        ),
-        SizedBox(height: 12 * k),
-        Row(
-          children: [
-            _tile(k, 'guide', HomeArt.book, l10n.home11, () => _open(FoodGuideScreen(store: _store))),
-            const SizedBox(width: 10),
-            _tile(k, 'howto', HomeArt.bulb, l10n.home12, () => _open(const HowToPlayScreen())),
-            const SizedBox(width: 10),
-            _tile(
-                k,
-                'settings',
-                HomeArt.gear,
-                l10n.home13,
-                () => _open(SettingsScreen(
+        _tourTarget(
+          2,
+          widget.leaderboards.available ? l10n.tutorial08 : l10n.tutorial09,
+          Row(
+            children: [
+              _tile(
+                  k,
+                  'shop',
+                  HomeArt.shopBag,
+                  l10n.home08,
+                  () =>
+                      _open(ShopScreen(store: _store, sounds: widget.sounds, purchases: _purchases, ads: widget.ads))),
+              const SizedBox(width: 10),
+              _tile(
+                  k,
+                  'daily',
+                  HomeArt.mission,
+                  l10n.home09,
+                  () => _open(DailyScreen(
                       store: _store,
                       sounds: widget.sounds,
-                      purchases: _purchases,
+                      ads: widget.ads,
                       reminders: widget.reminders,
-                      adPrivacy: widget.ads is AdPrivacy ? widget.ads as AdPrivacy : null,
-                    ))),
-          ],
+                      reviews: widget.reviews)),
+                  dot: _store.hasClaimableDaily),
+              const SizedBox(width: 10),
+              // 有排行榜（iPhone）時這格叫「排行榜」，點進去先看排行榜、分頁裡才是成就；Android 維持「成就」
+              _tile(
+                  k,
+                  'achievements',
+                  HomeArt.trophy,
+                  widget.leaderboards.available ? l10n.home18 : l10n.home10,
+                  () => _open(
+                      AchievementsScreen(store: _store, sounds: widget.sounds, leaderboards: widget.leaderboards)),
+                  dot: _store.hasClaimableAchievement),
+            ],
+          ),
+        ),
+        SizedBox(height: 12 * k),
+        _tourTarget(
+          3,
+          l10n.tutorial10,
+          Row(
+            children: [
+              _tile(k, 'guide', HomeArt.book, l10n.home11, () => _open(FoodGuideScreen(store: _store))),
+              const SizedBox(width: 10),
+              _tile(k, 'howto', HomeArt.bulb, l10n.home12, () => _open(const HowToPlayScreen())),
+              const SizedBox(width: 10),
+              _tile(
+                  k,
+                  'settings',
+                  HomeArt.gear,
+                  l10n.home13,
+                  () => _open(SettingsScreen(
+                        store: _store,
+                        sounds: widget.sounds,
+                        purchases: _purchases,
+                        reminders: widget.reminders,
+                        adPrivacy: widget.ads is AdPrivacy ? widget.ads as AdPrivacy : null,
+                      ))),
+            ],
+          ),
         ),
       ],
     );

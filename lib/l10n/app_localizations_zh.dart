@@ -1240,7 +1240,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get home01 => '儲值金幣';
+  String get home01 => '買金幣';
 
   @override
   String get home02 => '看廣告領金幣';
@@ -1583,7 +1583,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get shop02 => '去儲值';
+  String get shop02 => '去金幣攤';
 
   @override
   String get shop03 => '領金幣';
@@ -1595,7 +1595,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get shop05 => '購買沒有完成，沒有扣款，請稍後再試';
 
   @override
-  String get shop06 => '儲值功能即將開放，敬請期待';
+  String get shop06 => '金幣攤即將開放，敬請期待';
 
   @override
   String get shop07 => '付款處理中…';
@@ -1683,7 +1683,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get shop28 => '新手禮包限定卡背，到「儲值」分頁看看';
+  String get shop28 => '新手禮包限定卡背，到「金幣攤」分頁看看';
 
   @override
   String shop29(Object skinName) {
@@ -1703,7 +1703,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get shop33 => '卡背';
 
   @override
-  String get shop34 => '儲值';
+  String get shop34 => '金幣攤';
 
   @override
   String get shop35 => '請稍候，不要關閉 App';
@@ -1743,7 +1743,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get shop46 => '已購買';
 
   @override
-  String get shop47 => '儲值金幣';
+  String get shop47 => '買金幣';
 
   @override
   String get shop48 =>
@@ -1864,7 +1864,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get widgets03 => '記住所有卡牌！';
 
   @override
-  String get scaffold01 => '儲值金幣';
+  String get scaffold01 => '買金幣';
 
   @override
   String get restore01 => '恢復購買？';
@@ -1880,7 +1880,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get restore04 => '恢復';
 
   @override
-  String get restore05 => '儲值功能即將開放，敬請期待';
+  String get restore05 => '金幣攤即將開放，敬請期待';
 
   @override
   String get restore06 => '已恢復永久移除廣告和限定卡背（金幣、道具和月卡無法恢復）';
@@ -2537,4 +2537,113 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get modes03 => '一攤一攤闖關，收集星星';
+
+  @override
+  String get stall62 => '收入王排行榜';
+
+  @override
+  String get shop53 => '夜市攤位';
+
+  @override
+  String get shop54 => '道具・裝備・卡背';
+
+  @override
+  String get item26 => '備用紙網';
+
+  @override
+  String get item27 => '這一局多 1 支紙網';
+
+  @override
+  String get item28 => '厚紙網';
+
+  @override
+  String get item29 => '這一局紙網比較耐泡、不容易破';
+
+  @override
+  String get fish26 => '用道具（這局不列入排行榜）';
+
+  @override
+  String get fish27 => '看廣告領';
+
+  @override
+  String get fish28 => '多一支紙網！';
+
+  @override
+  String get fish29 => '換上厚紙網！';
+
+  @override
+  String get fish30 => '這局用了道具，不列入排行榜';
+
+  @override
+  String get shop55 => '撈金魚攤';
+
+  @override
+  String get shop56 => '備用紙網・厚紙網';
+
+  @override
+  String rank01(int done, int total) {
+    return '成就 $done/$total';
+  }
+
+  @override
+  String get rank02 => '夜市大胃王最高分';
+
+  @override
+  String get rank03 => '每日挑戰（今天）';
+
+  @override
+  String get rank04 => '撈金魚最高分';
+
+  @override
+  String get rank05 => '攤位收入王';
+
+  @override
+  String rank06(int value) {
+    return '我的最佳：$value';
+  }
+
+  @override
+  String rank07(int value) {
+    return '我的累計：🪙 $value';
+  }
+
+  @override
+  String get rank08 => '還沒有紀錄';
+
+  @override
+  String get rank09 => '點一下看全世界排名（Game Center）';
+
+  @override
+  String get rank10 => '看全部排行榜';
+
+  @override
+  String get tutorial06 => '過關拿星星，每攤最多 3 顆，看你能集滿幾顆！';
+
+  @override
+  String get tutorial07 => '金幣可以買道具、裝潢攤位，按＋可以買金幣';
+
+  @override
+  String get tutorial08 => '商店買道具和卡背，每日任務領金幣，排行榜跟全世界比高分';
+
+  @override
+  String get tutorial09 => '商店買道具和卡背，每日任務領金幣，達成成就拿獎勵';
+
+  @override
+  String get tutorial10 => '小吃圖鑑收集吃過的小吃，忘了怎麼玩就看玩法說明';
+
+  @override
+  String get tutorial11 => '下一步';
+
+  @override
+  String get tutorial12 => '知道了';
+
+  @override
+  String get street68 => '金幣攤';
+
+  @override
+  String get street69 => '金幣';
+
+  @override
+  String get street70 =>
+      '快來金幣攤補充，馬上回去逛夜市吧！\n買道具、強化裝備、裝潢攤位、換新卡背\n每日簽到、轉盤、看廣告也能領，即將推出更多新品！';
 }
