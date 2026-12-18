@@ -209,6 +209,10 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
     } else {
       WidgetsBinding.instance.addPostFrameCallback((_) => _scrollTo(_at, animate: false));
     }
+    // 換週後攤位旁的擂台小旗子才會出現
+    store.syncRival().then((_) {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
@@ -900,6 +904,13 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
           top: _stallTop * k + 4,
           child: IgnorePointer(child: _popularityBadge()),
         ),
+        // 本週擂台的小旗子（人氣標記下面）
+        if (_rivalFlag() case final flag?)
+          Positioned(
+            left: (_stallCenters[StreetStall.mine.index] - 95) * k,
+            top: _stallTop * k + 32,
+            child: IgnorePointer(child: flag),
+          ),
         // 櫃台前排隊的客人（站得比路人後面，先畫）
         for (var i = 0; i < _queueSize; i++) _queueCustomer(i, k),
         // 站在玩家後面的路人先畫，前面的後畫（被擋住的感覺）
@@ -1027,6 +1038,24 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
       child: IgnorePointer(
         child: Transform.flip(flipX: true, child: Image.asset(c.image, height: h, excludeFromSemantics: true)),
       ),
+    );
+  }
+
+  /// 我的攤位旁的擂台小旗子：這週還在比是「擂台中」，收入超過對手是「領先」。沒在比回傳 null。
+  Widget? _rivalFlag() {
+    final store = _launcher.store;
+    final week = store.rivalWeek;
+    if (week == null) return null;
+    final ahead = week.earned > 0 && week.earned >= week.rivalEarned(store.now);
+    return Container(
+      key: ValueKey(ahead ? 'street_rival_ahead' : 'street_rival_on'),
+      padding: const EdgeInsets.fromLTRB(6, 2, 6, 2),
+      decoration: BoxDecoration(
+        color: ahead ? StreetColors.gold : const Color(0xFFFFF4DC),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: StreetColors.goldEdge, width: 2),
+      ),
+      child: Text(ahead ? l10n.rival25 : l10n.rival24, style: _badgeText),
     );
   }
 

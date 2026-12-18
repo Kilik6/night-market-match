@@ -2646,4 +2646,95 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get street70 =>
       '快來金幣攤補充，馬上回去逛夜市吧！\n買道具、強化裝備、裝潢攤位、換新卡背\n每日簽到、轉盤、看廣告也能領，即將推出更多新品！';
+
+  @override
+  String get rival01 => '本週擂台';
+
+  @override
+  String get rival02 => '雞排阿伯';
+
+  @override
+  String get rival03 => '冰店阿嬤';
+
+  @override
+  String get rival04 => '魷魚哥';
+
+  @override
+  String get rival05 => '珍奶妹';
+
+  @override
+  String get rival06 => '「少年仔，這禮拜看誰賣得多！」';
+
+  @override
+  String get rival07 => '「阿嬤做四十年了，你慢慢學。」';
+
+  @override
+  String get rival08 => '「我的炭火可是很旺的喔！」';
+
+  @override
+  String get rival09 => '「我的客人都在排隊，你呢？」';
+
+  @override
+  String rival10(int days, int hours) {
+    return '還剩 $days 天 $hours 小時';
+  }
+
+  @override
+  String get rival11 => '剩不到 1 小時';
+
+  @override
+  String get rival12 => '你';
+
+  @override
+  String rival13(int games, String medal, int coins) {
+    return '再翻 $games 局就能拿$medal（🪙 $coins）';
+  }
+
+  @override
+  String rival14(int coins) {
+    return '大勝！下週一來領 🪙 $coins';
+  }
+
+  @override
+  String get rival15 => '🥉 打平';
+
+  @override
+  String get rival16 => '🥈 小贏';
+
+  @override
+  String get rival17 => '🥇 大勝';
+
+  @override
+  String get rival18 => '上週擂台結果';
+
+  @override
+  String get rival19 => '這次沒達標，下週再拚！';
+
+  @override
+  String rival20(int coins) {
+    return '領取 🪙 $coins';
+  }
+
+  @override
+  String get rival21 => '好，下週再來';
+
+  @override
+  String get rival22 => '👑 夜市新霸主';
+
+  @override
+  String get rival23 => '領攤位收入就會算進擂台（看廣告多拿的不算）';
+
+  @override
+  String get rival24 => '⚔️ 擂台中';
+
+  @override
+  String get rival25 => '👑 領先';
+
+  @override
+  String rival26(int coins) {
+    return '領到擂台獎勵 🪙 $coins！';
+  }
+
+  @override
+  String get rival27 => '大勝，本週稱號「夜市新霸主」';
 }

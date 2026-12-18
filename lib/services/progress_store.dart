@@ -10,6 +10,7 @@ import '../game/card_skins.dart';
 import '../game/daily_challenge.dart';
 import '../game/items.dart';
 import '../game/night_market_data.dart';
+import '../game/rival.dart';
 import '../game/stall.dart';
 import '../game/stall_decor.dart';
 import '../game/wheel.dart';
@@ -772,6 +773,7 @@ class ProgressStore {
       final first = foods.firstWhere((f) => found.contains(f.id), orElse: () => foods.first);
       await _prefs.setStringList(_stallMenuKey, [first.id]);
     }
+    await syncRival();
     return true;
   }
 
@@ -791,6 +793,8 @@ class ProgressStore {
 
   /// 領走累積的收入（看廣告領雙倍），回傳領到的金幣。
   Future<int> collectStall({bool doubled = false}) async {
+    // 先換週：上週的成績結算完，這次領的才算進新的一週
+    await syncRival();
     await settleStall();
     if (stallPending > 0) await _prefs.setInt('stall_income_total', stallIncomeTotal + stallPending);
     final got = stallPending * (doubled ? 2 : 1);
@@ -798,6 +802,90 @@ class ProgressStore {
     await _prefs.setInt(_stallPendingKey, 0);
     await _prefs.setDouble(_stallPendingMinutesKey, 0);
     return got;
+  }
+
+  // ---------- 隔壁攤每週擂台 ----------
+
+  static const _rivalWeekKey = 'stall_rival_week';
+  static const _rivalStartKey = 'stall_rival_start';
+  static const _rivalBaseKey = 'stall_rival_base';
+  static const _rivalPriceKey = 'stall_rival_price';
+  static const _rivalDoneWeekKey = 'stall_rival_done_week';
+  static const _rivalDoneStartKey = 'stall_rival_done_start';
+  static const _rivalDonePriceKey = 'stall_rival_done_price';
+  static const _rivalDoneEarnedKey = 'stall_rival_done_earned';
+  static const _rivalChampionKey = 'stall_rival_champion';
+
+  /// 這週的擂台；還沒開張、或還沒開始算（先呼叫 [syncRival]）是 null。
+  RivalWeek? get rivalWeek {
+    if (!stallOpened) return null;
+    final week = DateTime.tryParse(_prefs.getString(_rivalWeekKey) ?? '');
+    final start = DateTime.tryParse(_prefs.getString(_rivalStartKey) ?? '');
+    if (week == null || start == null) return null;
+    final weekStart = DateTime(week.year, week.month, week.day);
+    if (weekStart != RivalWeek.mondayOf(_clock())) return null;
+    return RivalWeek(
+      weekStart: weekStart,
+      start: start,
+      price: _prefs.getInt(_rivalPriceKey) ?? stallStats.price,
+      earned: max(0, stallIncomeTotal - (_prefs.getInt(_rivalBaseKey) ?? stallIncomeTotal)),
+    );
+  }
+
+  /// 上週還沒領的擂台結果；沒有是 null。
+  RivalWeek? get rivalResult {
+    final week = DateTime.tryParse(_prefs.getString(_rivalDoneWeekKey) ?? '');
+    final start = DateTime.tryParse(_prefs.getString(_rivalDoneStartKey) ?? '');
+    if (week == null || start == null) return null;
+    return RivalWeek(
+      weekStart: DateTime(week.year, week.month, week.day),
+      start: start,
+      price: _prefs.getInt(_rivalDonePriceKey) ?? 1,
+      earned: _prefs.getInt(_rivalDoneEarnedKey) ?? 0,
+    );
+  }
+
+  /// 上週拿到大勝，這週掛「夜市新霸主」稱號。
+  bool get rivalChampion => _prefs.getString(_rivalChampionKey) == _dateKey(RivalWeek.mondayOf(_clock()));
+
+  /// 換週：把上一次比的那週結算成「待領的結果」，再從現在開始算新的一週。
+  /// 隔了好幾週才回來，只結算最後比的那一週；還有沒領的結果就先留著，不蓋掉。
+  Future<void> syncRival() async {
+    if (!stallOpened) return;
+    final monday = RivalWeek.mondayOf(_clock());
+    final key = _dateKey(monday);
+    final stored = _prefs.getString(_rivalWeekKey);
+    if (stored == key) return;
+    if (stored != null && !_prefs.containsKey(_rivalDoneWeekKey)) {
+      final earned = max(0, stallIncomeTotal - (_prefs.getInt(_rivalBaseKey) ?? stallIncomeTotal));
+      final start = _prefs.getString(_rivalStartKey);
+      // 整週都沒做生意就不跳結算
+      if (earned > 0 && start != null) {
+        await _prefs.setString(_rivalDoneWeekKey, stored);
+        await _prefs.setString(_rivalDoneStartKey, start);
+        await _prefs.setInt(_rivalDonePriceKey, _prefs.getInt(_rivalPriceKey) ?? stallStats.price);
+        await _prefs.setInt(_rivalDoneEarnedKey, earned);
+      }
+    }
+    await _prefs.setString(_rivalWeekKey, key);
+    await _prefs.setString(_rivalStartKey, _clock().toIso8601String());
+    await _prefs.setInt(_rivalBaseKey, stallIncomeTotal);
+    await _prefs.setInt(_rivalPriceKey, stallStats.price);
+  }
+
+  /// 領上週的擂台獎勵，回傳領到的金幣（沒有結果或沒達標是 0）。大勝的話這週掛稱號。
+  Future<int> claimRival() async {
+    final result = rivalResult;
+    if (result == null) return 0;
+    final reward = result.reward;
+    if (reward > 0) await addCoins(reward, source: CoinSource.rival);
+    if (result.tier == RivalTier.gold && result.weekEnd == RivalWeek.mondayOf(_clock())) {
+      await _prefs.setString(_rivalChampionKey, _dateKey(result.weekEnd));
+    }
+    for (final k in [_rivalDoneWeekKey, _rivalDoneStartKey, _rivalDonePriceKey, _rivalDoneEarnedKey]) {
+      await _prefs.remove(k);
+    }
+    return reward;
   }
 
   /// 花金幣升級攤車；金幣不夠或已經滿級回傳 false。

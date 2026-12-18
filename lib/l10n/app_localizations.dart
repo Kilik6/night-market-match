@@ -4509,6 +4509,168 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'快來金幣攤補充，馬上回去逛夜市吧！\n買道具、強化裝備、裝潢攤位、換新卡背\n每日簽到、轉盤、看廣告也能領，即將推出更多新品！'**
   String get street70;
+
+  /// No description provided for @rival01.
+  ///
+  /// In zh, this message translates to:
+  /// **'本週擂台'**
+  String get rival01;
+
+  /// No description provided for @rival02.
+  ///
+  /// In zh, this message translates to:
+  /// **'雞排阿伯'**
+  String get rival02;
+
+  /// No description provided for @rival03.
+  ///
+  /// In zh, this message translates to:
+  /// **'冰店阿嬤'**
+  String get rival03;
+
+  /// No description provided for @rival04.
+  ///
+  /// In zh, this message translates to:
+  /// **'魷魚哥'**
+  String get rival04;
+
+  /// No description provided for @rival05.
+  ///
+  /// In zh, this message translates to:
+  /// **'珍奶妹'**
+  String get rival05;
+
+  /// No description provided for @rival06.
+  ///
+  /// In zh, this message translates to:
+  /// **'「少年仔，這禮拜看誰賣得多！」'**
+  String get rival06;
+
+  /// No description provided for @rival07.
+  ///
+  /// In zh, this message translates to:
+  /// **'「阿嬤做四十年了，你慢慢學。」'**
+  String get rival07;
+
+  /// No description provided for @rival08.
+  ///
+  /// In zh, this message translates to:
+  /// **'「我的炭火可是很旺的喔！」'**
+  String get rival08;
+
+  /// No description provided for @rival09.
+  ///
+  /// In zh, this message translates to:
+  /// **'「我的客人都在排隊，你呢？」'**
+  String get rival09;
+
+  /// No description provided for @rival10.
+  ///
+  /// In zh, this message translates to:
+  /// **'還剩 {days} 天 {hours} 小時'**
+  String rival10(int days, int hours);
+
+  /// No description provided for @rival11.
+  ///
+  /// In zh, this message translates to:
+  /// **'剩不到 1 小時'**
+  String get rival11;
+
+  /// No description provided for @rival12.
+  ///
+  /// In zh, this message translates to:
+  /// **'你'**
+  String get rival12;
+
+  /// No description provided for @rival13.
+  ///
+  /// In zh, this message translates to:
+  /// **'再翻 {games} 局就能拿{medal}（🪙 {coins}）'**
+  String rival13(int games, String medal, int coins);
+
+  /// No description provided for @rival14.
+  ///
+  /// In zh, this message translates to:
+  /// **'大勝！下週一來領 🪙 {coins}'**
+  String rival14(int coins);
+
+  /// No description provided for @rival15.
+  ///
+  /// In zh, this message translates to:
+  /// **'🥉 打平'**
+  String get rival15;
+
+  /// No description provided for @rival16.
+  ///
+  /// In zh, this message translates to:
+  /// **'🥈 小贏'**
+  String get rival16;
+
+  /// No description provided for @rival17.
+  ///
+  /// In zh, this message translates to:
+  /// **'🥇 大勝'**
+  String get rival17;
+
+  /// No description provided for @rival18.
+  ///
+  /// In zh, this message translates to:
+  /// **'上週擂台結果'**
+  String get rival18;
+
+  /// No description provided for @rival19.
+  ///
+  /// In zh, this message translates to:
+  /// **'這次沒達標，下週再拚！'**
+  String get rival19;
+
+  /// No description provided for @rival20.
+  ///
+  /// In zh, this message translates to:
+  /// **'領取 🪙 {coins}'**
+  String rival20(int coins);
+
+  /// No description provided for @rival21.
+  ///
+  /// In zh, this message translates to:
+  /// **'好，下週再來'**
+  String get rival21;
+
+  /// No description provided for @rival22.
+  ///
+  /// In zh, this message translates to:
+  /// **'👑 夜市新霸主'**
+  String get rival22;
+
+  /// No description provided for @rival23.
+  ///
+  /// In zh, this message translates to:
+  /// **'領攤位收入就會算進擂台（看廣告多拿的不算）'**
+  String get rival23;
+
+  /// No description provided for @rival24.
+  ///
+  /// In zh, this message translates to:
+  /// **'⚔️ 擂台中'**
+  String get rival24;
+
+  /// No description provided for @rival25.
+  ///
+  /// In zh, this message translates to:
+  /// **'👑 領先'**
+  String get rival25;
+
+  /// No description provided for @rival26.
+  ///
+  /// In zh, this message translates to:
+  /// **'領到擂台獎勵 🪙 {coins}！'**
+  String rival26(int coins);
+
+  /// No description provided for @rival27.
+  ///
+  /// In zh, this message translates to:
+  /// **'大勝，本週稱號「夜市新霸主」'**
+  String get rival27;
 }
 
 class _AppLocalizationsDelegate
