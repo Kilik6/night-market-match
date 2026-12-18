@@ -2815,4 +2815,40 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get event22 => '嗚嗚…我的錢…';
+
+  @override
+  String get event23 => '哇～好像很好吃！';
+
+  @override
+  String get event24 => '等等就上傳，拜拜～';
+
+  @override
+  String get event25 => '是網紅耶！';
+
+  @override
+  String get street71 => '買到了！';
+
+  @override
+  String get event26 => '網紅推薦的就是這攤！';
+
+  @override
+  String get event27 => '先拍照打卡📸';
+
+  @override
+  String get event28 => '排隊也值得！';
+
+  @override
+  String get event29 => '夜市現場直擊！';
+
+  @override
+  String get street72 => '好香喔～';
+
+  @override
+  String get street73 => '老闆再來一份！';
+
+  @override
+  String get street74 => '趁熱吃～';
+
+  @override
+  String get street75 => '下次還要來！';
 }
