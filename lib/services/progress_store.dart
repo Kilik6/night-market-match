@@ -13,6 +13,7 @@ import '../game/night_market_data.dart';
 import '../game/rival.dart';
 import '../game/stall.dart';
 import '../game/stall_decor.dart';
+import '../game/stall_event.dart';
 import '../game/wheel.dart';
 import 'purchase_service.dart';
 
@@ -695,14 +696,88 @@ class ProgressStore {
   }
 
   StallSales _salesSinceLast() {
-    final last = DateTime.tryParse(_prefs.getString(_stallLastKey) ?? '') ?? _clock();
+    final now = _clock();
+    final last = DateTime.tryParse(_prefs.getString(_stallLastKey) ?? '') ?? now;
+    final pauseEnd = _time(_stallPauseUntilKey);
+    final boostEnd = _time(_stallBoostUntilKey);
     return settleSales(
       stats: stallStats,
-      elapsedMinutes: _clock().difference(last).inSeconds / 60,
+      elapsedMinutes: now.difference(last).inSeconds / 60,
       pendingMinutes: stallPendingMinutes,
       carry: _prefs.getDouble(_stallCarryKey) ?? 0,
+      pausedMinutes: overlapMinutes(last, now, pauseEnd?.subtract(StallEventRules.pause), pauseEnd),
+      boostedMinutes: overlapMinutes(last, now, boostEnd?.subtract(StallEventRules.boost), boostEnd),
     );
   }
+
+  DateTime? _time(String key) => DateTime.tryParse(_prefs.getString(key) ?? '');
+
+  // ---------- 突發事件 ----------
+
+  static const _stallOpenedAtKey = 'stall_opened_at';
+  static const _stallEventDayKey = 'stall_event_day';
+  static const _stallPauseUntilKey = 'stall_pause_until';
+  static const _stallBoostUntilKey = 'stall_boost_until';
+
+  /// 暫停營業（被警察抓到）到什麼時候；沒有暫停是 null。
+  DateTime? get stallPausedUntil {
+    final t = _time(_stallPauseUntilKey);
+    return t != null && t.isAfter(_clock()) ? t : null;
+  }
+
+  /// 網紅加持到什麼時候；沒有是 null。
+  DateTime? get stallBoostUntil {
+    final t = _time(_stallBoostUntilKey);
+    return t != null && t.isAfter(_clock()) ? t : null;
+  }
+
+  /// 抽今天的突發事件（每天只抽一次；開張未滿 [StallEventRules.graceDays] 天不抽）。
+  /// 網紅、觀光團馬上生效；警察要等收攤小遊戲的結果（[policeCaught]／[policeEscaped]）。
+  /// 回傳事件和觀光團多賺的金幣；沒發生回傳 null。
+  ///
+  /// [force] 只給 debug 測試用：跳過機率，直接發生指定的事件（開張天數、每天一次照樣檢查）。
+  Future<({StallEvent event, int coins})?> rollDailyStallEvent(Random random, {StallEvent? force}) async {
+    if (!stallOpened) return null;
+    final now = _clock();
+    final openedAt = _time(_stallOpenedAtKey);
+    if (openedAt == null) {
+      // 更新前就開張的攤位沒記開張時間：從現在算起，一樣先給幾天緩衝
+      await _prefs.setString(_stallOpenedAtKey, now.toIso8601String());
+      return null;
+    }
+    if (now.difference(openedAt) < const Duration(days: StallEventRules.graceDays)) return null;
+    if (_prefs.getString(_stallEventDayKey) == _today) return null;
+    await _prefs.setString(_stallEventDayKey, _today);
+    await settleStall();
+    final event = force ?? rollStallEvent(random, pending: stallPending);
+    switch (event) {
+      case null:
+        return null;
+      case StallEvent.police:
+        return (event: event, coins: 0);
+      case StallEvent.influencer:
+        await _prefs.setString(_stallBoostUntilKey, now.add(StallEventRules.boost).toIso8601String());
+        return (event: event, coins: 0);
+      case StallEvent.tourGroup:
+        final portions = min(StallEventRules.tourPortions, stallStock);
+        final coins = portions * stallStats.price;
+        await _prefs.setInt(_stallStockKey, stallStock - portions);
+        await _prefs.setInt(_stallPendingKey, stallPending + coins);
+        return (event: event, coins: coins);
+    }
+  }
+
+  /// 收攤失敗：沒收還沒領收入的 [StallEventRules.confiscateRate]、暫停營業 [StallEventRules.pause]。回傳沒收多少。
+  Future<int> policeCaught() async {
+    await settleStall();
+    final taken = confiscation(stallPending);
+    await _prefs.setInt(_stallPendingKey, stallPending - taken);
+    await _prefs.setString(_stallPauseUntilKey, _clock().add(StallEventRules.pause).toIso8601String());
+    return taken;
+  }
+
+  /// 躲過警察：拿機靈獎。
+  Future<void> policeEscaped() => addCoins(StallEventRules.escapeReward, source: CoinSource.stallEvent);
 
   /// 不寫入存檔，估算現在可以領多少（首頁、夜市街提醒用）。
   int get stallPendingPreview => stallOpened ? stallPending + _salesSinceLast().coins : 0;
@@ -768,6 +843,7 @@ class ProgressStore {
     if (coins < StallStats.openCost) return false;
     await _spendCoins(StallStats.openCost, 'stall_open');
     await _prefs.setString(_stallLastKey, _clock().toIso8601String());
+    await _prefs.setString(_stallOpenedAtKey, _clock().toIso8601String());
     if (stallMenu.isEmpty) {
       final found = discoveredFoods;
       final first = foods.firstWhere((f) => found.contains(f.id), orElse: () => foods.first);

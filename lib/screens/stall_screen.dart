@@ -422,7 +422,8 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
     final menu = _menu;
     final quiet = stats.quiet;
     final soldOut = stats.stock <= 0;
-    final customers = stats.busy ? 3 : (quiet ? 0 : 2);
+    final pausedUntil = _store.stallPausedUntil;
+    final customers = pausedUntil != null ? 0 : (stats.busy ? 3 : (quiet ? 0 : 2));
     final look = _oldLook ?? StallLook.of(stats.level);
     return ClipRRect(
       borderRadius: BorderRadius.circular(18),
@@ -484,6 +485,25 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
                       border: Border.all(color: StreetColors.redInk, width: 2),
                     ),
                     child: Text(l10n.stall32,
+                        style: const TextStyle(color: StreetColors.redInk, fontSize: 14, fontWeight: FontWeight.w900)),
+                  ),
+                ),
+              ),
+            if (pausedUntil != null)
+              Positioned(
+                left: 24,
+                top: soldOut ? 80 : 46,
+                child: Transform.rotate(
+                  angle: 0.08,
+                  child: Container(
+                    key: const ValueKey('stall_paused'),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: Wood.plaque,
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: StreetColors.redInk, width: 2),
+                    ),
+                    child: Text(l10n.event13(_minutesUntil(pausedUntil)),
                         style: const TextStyle(color: StreetColors.redInk, fontSize: 14, fontWeight: FontWeight.w900)),
                   ),
                 ),
@@ -738,11 +758,13 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
       );
     }
 
-    if (stats.quiet) {
+    // 冷清或暫停營業（沒有客人）：只有一個路人經過
+    if (stats.quiet || customers <= 0) {
       final x = width - 62;
+      final line = stats.quiet ? (stats.stock <= 0 ? l10n.stall30 : l10n.stall31) : l10n.event16;
       return Stack(children: [
         person(_passerby, x, facingLeft: false, key: const ValueKey('stall_passerby')),
-        above(x, SpeechBubble(stats.stock <= 0 ? l10n.stall30 : l10n.stall31)),
+        above(x, SpeechBubble(line)),
       ]);
     }
     final step = min(58.0, (width - 34 - 206) / 2);
@@ -803,6 +825,9 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
     );
   }
 
+  /// 到 [until] 還剩幾分鐘（無條件進位）。
+  int _minutesUntil(DateTime until) => (until.difference(_store.now).inSeconds / 60).ceil();
+
   Widget _income(StallStats stats) {
     final pending = _store.stallPendingPreview;
     final minutes = min(StallStats.maxHours * 60, _store.stallPendingMinutes.round());
@@ -826,6 +851,13 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
           const SizedBox(height: 2),
           Text(l10n.stall07(minutes ~/ 60, minutes % 60, StallStats.maxHours), style: sub),
           CoinText(l10n.stall08(stats.incomePerHour), style: sub),
+          if (_store.stallBoostUntil case final until?)
+            Text(l10n.event14(_minutesUntil(until)),
+                key: const ValueKey('stall_boost'),
+                style: const TextStyle(color: StreetColors.gold, fontSize: 12.5, fontWeight: FontWeight.w800)),
+          if (_store.stallPausedUntil case final until?)
+            Text(l10n.event13(_minutesUntil(until)),
+                style: const TextStyle(color: Color(0xFFFF9A8A), fontSize: 12.5, fontWeight: FontWeight.w800)),
           const SizedBox(height: 10),
           Row(
             children: [

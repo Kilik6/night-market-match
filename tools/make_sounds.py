@@ -110,4 +110,41 @@ def clock_tick(freq):
 save("hurry", clock_tick(1200), gain=0.35)
 save("hurry_tock", clock_tick(950), gain=0.35)
 
+# 警察來了：雙音警笛「嗚～咿～」，方波帶一點顫音，越來越遠似的淡出
+def siren(dur=2.4, lo=740.0, hi=980.0, period=0.6):
+    n = int(SR * dur)
+    out, phase = [], 0.0
+    for i in range(n):
+        t = i / SR
+        # 兩個音之間滑過去，不是硬切
+        u = (t % period) / period
+        mixv = 0.5 - 0.5 * math.cos(2 * math.pi * u)
+        f = lo + (hi - lo) * mixv + 6 * math.sin(2 * math.pi * 6 * t)
+        phase += 2 * math.pi * f / SR
+        s = math.sin(phase) + 0.3 * math.sin(3 * phase) + 0.15 * math.sin(5 * phase)
+        env = min(1.0, t / 0.05) * (1 - 0.6 * t / dur)
+        out.append(0.4 * env * s)
+    return out
+
+
+save("siren", siren(), gain=0.45)
+
+
+# 警哨：豆哨的「嗶、嗶——」，高音加快速顫動和吹氣聲
+def whistle_blast(dur, f=2900.0):
+    n = int(SR * dur)
+    out, phase = [], 0.0
+    for i in range(n):
+        t = i / SR
+        trill = 0.5 + 0.5 * math.sin(2 * math.pi * 32 * t)  # 哨子裡的豆子在滾
+        ff = f * (1 + 0.025 * trill)
+        phase += 2 * math.pi * ff / SR
+        env = min(1.0, t / 0.015) * min(1.0, (dur - t) / 0.03)
+        s = (0.75 + 0.25 * trill) * math.sin(phase) + 0.12 * (random.random() * 2 - 1)
+        out.append(0.5 * env * s)
+    return out
+
+
+save("whistle", mix((0, whistle_blast(0.16)), (0.24, whistle_blast(0.55))), gain=0.4)
+
 print("done")

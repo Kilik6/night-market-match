@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 
@@ -11,7 +12,10 @@ import '../widgets/home_buttons.dart';
 import '../widgets/match_effects.dart';
 import '../widgets/night_scaffold.dart';
 import '../game/stall.dart';
+import '../game/night_market_data.dart';
 import '../game/stall_decor.dart';
+import '../game/stall_event.dart';
+import '../widgets/stall_event_dialogs.dart';
 import '../widgets/stall_party.dart';
 import '../theme.dart';
 import '../widgets/street_art.dart';
@@ -37,14 +41,31 @@ class StreetScreen extends StatefulWidget {
   /// 一進來站在哪一攤。
   final StreetStall initial;
 
+  /// 測試用：指定進夜市街時發生的突發事件（跳過機率，開張天數和每天一次照樣檢查）。
+  @visibleForTesting
+  static StallEvent? debugForceEvent;
+
   @override
   State<StreetScreen> createState() => _StreetScreenState();
+}
+
+/// 警察在街上的狀態。
+enum _Police { running, arrived, leaving }
+
+/// 主角的表情：平常是揮手笑臉；警察來了驚慌，被沒收哭，躲過得意。
+enum _Mood {
+  normal('assets/street/player.png'),
+  panic('assets/street/player_panic.png'),
+  cry('assets/street/player_cry.png'),
+  smug('assets/street/player_smug.png');
+
+  const _Mood(this.image);
+  final String image;
 }
 
 class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMixin {
   /// 夜市街插畫（3:1），高度撐滿街景區，左右捲動。
   static const _art = 'assets/street/street.jpg';
-  static const _player = 'assets/street/player.png';
   static const _artAspect = 1728 / 576;
 
   /// 各攤在插畫上的中心 x（以圖寬 1728 計）。
@@ -211,9 +232,268 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
     }
     // 換週後攤位旁的擂台小旗子才會出現
     store.syncRival().then((_) {
-      if (mounted) setState(() {});
+      if (!mounted) return;
+      setState(() {});
+      _maybeEvent();
     });
   }
+
+  // ---------- 突發事件 ----------
+
+  /// 事件進行中（警察跑過來、小遊戲、通知）：不能點攤位和箭頭。
+  bool _eventRunning = false;
+
+  /// 警察在街上的狀態；null 是不在街上。
+  _Police? _police;
+
+  /// 警察的位置（以圖寬 1728 計，腳的中心）和這一段要跑多久。
+  double _policeX = 0;
+  Duration _policeTime = Duration.zero;
+  String? _policeLine;
+
+  /// 警燈閃。
+  bool _siren = false;
+  late final _sirenAnim = AnimationController(vsync: this, duration: const Duration(milliseconds: 350));
+
+  static const _policeRun = 'assets/street/police_run.png';
+  static const _policeWalk = 'assets/street/police_walk.png';
+  static const _policeStand = 'assets/street/police_stand.png';
+
+  /// 主角現在的表情和事件後說的話；過一下子 [_moodTimer] 會換回平常。
+  _Mood _mood = _Mood.normal;
+  String? _playerLine;
+  Timer? _moodTimer;
+
+  /// 暫停營業結束那一刻換回笑臉用。
+  Timer? _pauseTimer;
+
+  /// 畫出來的表情：事件中照事件；被警察沒收、暫停營業的那一小時一直哭臉。
+  _Mood get _shownMood {
+    if (_mood != _Mood.normal) return _mood;
+    final until = _launcher.store.stallPausedUntil;
+    if (until == null) return _Mood.normal;
+    _pauseTimer ??= Timer(until.difference(DateTime.now()) + const Duration(seconds: 1), () {
+      _pauseTimer = null;
+      if (mounted) setState(() {});
+    });
+    return _Mood.cry;
+  }
+
+  /// 警察跑過來、吹哨的時候，路人閃開（看 [_Passerby.alarmAt]）。
+  double? get _alarmAt => _police == _Police.running || _police == _Police.arrived ? _policeStop : null;
+
+  /// 警察停在我的攤位右邊。
+  static double get _policeStop => _stallCenters[StreetStall.mine.index] + 95;
+
+  /// debug 版建置時用 `--dart-define=FORCE_STALL_EVENT=police`（或 influencer、tourGroup）指定事件，方便試玩；
+  /// 正式版只理測試用的 [StreetScreen.debugForceEvent]。
+  static StallEvent? get _forcedEvent {
+    if (StreetScreen.debugForceEvent case final e?) return e;
+    const name = String.fromEnvironment('FORCE_STALL_EVENT');
+    if (!kDebugMode || name.isEmpty) return null;
+    return StallEvent.values.where((e) => e.name == name).firstOrNull;
+  }
+
+  /// 每天第一次進夜市街抽突發事件：警察從街尾跑過來抄攤，網紅和觀光團已經生效，跳通知。
+  Future<void> _maybeEvent() async {
+    if (_eventRunning || _intro) return;
+    final store = _launcher.store;
+    final rolled = await store.rollDailyStallEvent(_launcher.random ?? Random(), force: _forcedEvent);
+    if (rolled == null || !mounted) return;
+    setState(() => _eventRunning = true);
+    // 等換頁動畫跑完
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    if (!mounted) return;
+    if (rolled.event == StallEvent.police) {
+      await _policeRaid();
+    } else {
+      _launcher.sounds.play(Sfx.win);
+      await showStallEventNotice(context, rolled.event,
+          portions: rolled.coins ~/ max(1, store.stallStats.price), coins: rolled.coins);
+    }
+    if (mounted) setState(() => _eventRunning = false);
+  }
+
+  Future<void> _wait(Duration d) => Future<void>.delayed(d);
+
+  /// 警燈閃、鏡頭移到我的攤位，警察從畫面右邊外面跑過來吹哨，接著玩「快收攤！」。
+  /// 結束後警察往右走掉：躲過會抓頭說「咦？人呢？」，被抓會撂下一句話（攤位掛「暫停營業」）。
+  Future<void> _policeRaid() async {
+    final store = _launcher.store;
+    final sounds = _launcher.sounds;
+    final still = MediaQuery.of(context).disableAnimations;
+    if (_at != StreetStall.mine) {
+      setState(() => _eventRunning = false);
+      _goTo(StreetStall.mine);
+      setState(() => _eventRunning = true);
+    } else {
+      _scrollTo(StreetStall.mine, duration: const Duration(milliseconds: 600));
+    }
+    final offscreen = _viewport / max(0.001, _scale) + 80;
+    setState(() {
+      _siren = true;
+      _police = _Police.running;
+      _mood = _Mood.panic;
+      _policeX = _policeStop + offscreen;
+      _policeTime = Duration.zero;
+      _policeLine = null;
+    });
+    if (!still) _sirenAnim.repeat(reverse: true);
+    sounds.play(Sfx.siren);
+    await _wait(const Duration(milliseconds: 50));
+    if (!mounted) return;
+    final run = still ? const Duration(milliseconds: 1) : const Duration(milliseconds: 1700);
+    setState(() {
+      _policeX = _policeStop;
+      _policeTime = run;
+    });
+    await _wait(run + const Duration(milliseconds: 100));
+    if (!mounted) return;
+    sounds.play(Sfx.whistle);
+    setState(() {
+      _police = _Police.arrived;
+      _policeLine = l10n.event17;
+    });
+    await _wait(Duration(milliseconds: still ? 400 : 1100));
+    if (!mounted) return;
+    final menu = [
+      for (final id in store.stallMenu) ...foods.where((f) => f.id == id),
+    ];
+    final escaped = await showPoliceGame(
+      context,
+      menu: menu,
+      seconds: still ? StallEventRules.policeSecondsRelaxed : StallEventRules.policeSeconds,
+      onEscaped: () async {
+        sounds.play(Sfx.coin);
+        await store.policeEscaped();
+      },
+      onCaught: store.policeCaught,
+      sounds: sounds,
+    );
+    if (!mounted) return;
+    _sirenAnim.stop();
+    if (!escaped) sounds.play(Sfx.lose);
+    // 躲過：抓頭說「咦？人呢？」；被抓：撂下一句話。兩種都轉身往右走掉
+    final leave = still ? const Duration(milliseconds: 1) : const Duration(milliseconds: 2400);
+    setState(() {
+      _siren = false;
+      _police = _Police.leaving;
+      _policeLine = escaped ? l10n.event18 : l10n.event20;
+      _policeX = _policeStop + offscreen;
+      _policeTime = leave;
+      _mood = escaped ? _Mood.smug : _Mood.cry;
+    });
+    // 警察走開一點（泡泡不會疊在一起）主角才說話
+    final talkAt = still ? Duration.zero : const Duration(milliseconds: 1100);
+    await _wait(talkAt);
+    if (!mounted) return;
+    setState(() => _playerLine = escaped ? l10n.event21 : l10n.event22);
+    await _wait(leave - talkAt + const Duration(milliseconds: 100));
+    if (!mounted) return;
+    setState(() {
+      _police = null;
+      _policeLine = null;
+    });
+    // 再過一下子恢復笑臉（可以先走動）
+    _moodTimer?.cancel();
+    _moodTimer = Timer(const Duration(milliseconds: 1800), () {
+      if (mounted) {
+        setState(() {
+          _mood = _Mood.normal;
+          _playerLine = null;
+        });
+      }
+    });
+  }
+
+  /// 街上的警察：跑過來、吹哨、小遊戲結束後走掉。
+  Widget _policeLayer(double k) {
+    if (_police == null) return const SizedBox.shrink();
+    final running = _police == _Police.running;
+    final leaving = _police == _Police.leaving;
+    final h = 120 * k;
+    final w = h * 0.75;
+    final x = _policeX;
+    final line = _policeLine;
+    const bubbleH = 34.0;
+    return AnimatedPositioned(
+      key: const ValueKey('street_police'),
+      duration: _policeTime,
+      curve: running ? Curves.easeOut : Curves.easeIn,
+      left: x * k - w / 2,
+      top: (_feetY + 8) * k - h - bubbleH,
+      width: max(w, 150),
+      child: IgnorePointer(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              height: bubbleH,
+              child: line == null
+                  ? null
+                  : Align(
+                      alignment: Alignment.bottomLeft,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: SpeechBubble(line, key: const ValueKey('street_police_line')),
+                      ),
+                    ),
+            ),
+            SizedBox(
+              width: w,
+              height: h,
+              child: _WalkBob(
+                walking: running || leaving,
+                child: Transform.flip(
+                  flipX: leaving,
+                  child: Image.asset(
+                      switch (_police!) {
+                        _Police.running => _policeRun,
+                        _Police.arrived => _policeStand,
+                        _Police.leaving => _policeWalk,
+                      },
+                      key: ValueKey('street_police_${_police!.name}'),
+                      height: h,
+                      alignment: Alignment.bottomCenter,
+                      excludeFromSemantics: true),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// 畫面上方紅藍交替的警燈。
+  Widget _sirenLight() => Positioned(
+        top: 0,
+        left: 0,
+        right: 0,
+        height: 140,
+        child: IgnorePointer(
+          child: AnimatedBuilder(
+            key: const ValueKey('street_siren'),
+            animation: _sirenAnim,
+            builder: (context, _) {
+              final t = _sirenAnim.value;
+              return DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: Alignment(t < 0.5 ? -0.7 : 0.7, -1),
+                    radius: 1.6,
+                    colors: [
+                      (t < 0.5 ? const Color(0xFFFF2A2A) : const Color(0xFF2A6BFF))
+                          .withValues(alpha: 0.75 - 0.5 * (t - 0.5).abs()),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      );
 
   @override
   void dispose() {
@@ -222,6 +502,9 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
     }
     _introTimer?.cancel();
     _openAnim.dispose();
+    _sirenAnim.dispose();
+    _moodTimer?.cancel();
+    _pauseTimer?.cancel();
     _follow.dispose();
     _scroll.dispose();
     super.dispose();
@@ -324,9 +607,10 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
   }
 
   /// 主角頭上的開場白。
-  Widget _introBubble(double k, double playerTop, double height) {
+  /// 主角頭上的對話泡泡（開場白、事件後的反應）；[cx] 是主角在街景上的 x。
+  Widget _introBubble(double k, double playerTop, double height, String line, double cx,
+      {Key key = const ValueKey('street_intro_line')}) {
     const boxW = 250.0;
-    final cx = (_introAt ?? _introStart).dx * k;
     final left = max(10.0, cx - boxW / 2);
     return Positioned(
       left: left,
@@ -339,7 +623,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
           child: Semantics(
             liveRegion: true,
             child: Container(
-              key: const ValueKey('street_intro_line'),
+              key: key,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
                 color: Colors.white,
@@ -348,7 +632,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
                 boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 6, offset: Offset(0, 3))],
               ),
               child: CoinText(
-                _introLine!,
+                line,
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: Wood.ink, fontSize: 16, fontWeight: FontWeight.w900, height: 1.3),
               ),
@@ -557,7 +841,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
   /// 點街上的攤位：走過去；已經站在攤位前面再點一下（等於點兩下）就直接進去。
   /// 記憶翻牌有三種玩法，先進選玩法的頁面；還沒開張的攤位沒有反應。
   void _tapStall(StreetStall s) {
-    if (_opening || _intro) return;
+    if (_opening || _intro || _eventRunning) return;
     if (s != _at) return _goTo(s);
     switch (s) {
       case StreetStall.mine:
@@ -576,7 +860,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
   }
 
   void _goTo(StreetStall s) {
-    if (s == _at || _opening || _intro) return;
+    if (s == _at || _opening || _intro || _eventRunning) return;
     _launcher.sounds.play(Sfx.flip);
     setState(() {
       _walkTime = Duration(milliseconds: 150 + 350 * (s.index - _at.index).abs());
@@ -614,7 +898,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
 
   /// 進我的攤位：還沒開張時，金幣夠就付開張費開張再進去；不夠就不進去（面板上的按鈕會帶去翻牌攤）。
   Future<void> _enterStall() async {
-    if (_opening || _intro) return;
+    if (_opening || _intro || _eventRunning) return;
     final store = _launcher.store;
     if (!store.stallOpened) {
       if (!await store.openStall()) return;
@@ -750,8 +1034,9 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
               ),
             ),
           ),
-          if (!_intro && _at.index > 0) _arrow(left: true),
-          if (!_intro && _at.index < StreetStall.values.length - 1) _arrow(left: false),
+          if (_siren) _sirenLight(),
+          if (!_intro && !_eventRunning && _at.index > 0) _arrow(left: true),
+          if (!_intro && !_eventRunning && _at.index < StreetStall.values.length - 1) _arrow(left: false),
           if (_intro) ...[
             Positioned.fill(
               child: GestureDetector(
@@ -915,7 +1200,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
         for (var i = 0; i < _queueSize; i++) _queueCustomer(i, k),
         // 站在玩家後面的路人先畫，前面的後畫（被擋住的感覺）
         for (final w in _walkers.where((w) => w.feetY < _feetY))
-          _Passerby(walker: w, scale: k, say: _say, busy: _mineBusy, quiet: _intro),
+          _Passerby(walker: w, scale: k, say: _say, busy: _mineBusy, quiet: _intro, alarmAt: _alarmAt),
         // 玩家：走到所在攤位前面
         AnimatedPositioned(
           duration: _walkTime,
@@ -943,15 +1228,21 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
                   walking: _walking,
                   child: Transform.flip(
                     flipX: _facingLeft,
-                    child: Image.asset(_player, height: playerH, excludeFromSemantics: true),
+                    child: Image.asset(_shownMood.image,
+                        key: ValueKey('street_player_${_shownMood.name}'),
+                        height: playerH,
+                        gaplessPlayback: true,
+                        excludeFromSemantics: true),
                   ),
                 ),
               ],
             ),
           ),
         ),
+        // 警察在前排路人後面：路人的對話泡泡不會被擋住
+        _policeLayer(k),
         for (final w in _walkers.where((w) => w.feetY >= _feetY))
-          _Passerby(walker: w, scale: k, say: _say, busy: _mineBusy, quiet: _intro),
+          _Passerby(walker: w, scale: k, say: _say, busy: _mineBusy, quiet: _intro, alarmAt: _alarmAt),
         // 牌樓前面的柱子蓋在主角上面：從牌樓下穿過來
         if (_intro)
           Positioned.fill(
@@ -963,7 +1254,10 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
               ),
             ),
           ),
-        if (_introLine != null) _introBubble(k, playerTop, height),
+        if (_introLine != null)
+          _introBubble(k, playerTop, height, _introLine!, (_introAt ?? _introStart).dx * k)
+        else if (_playerLine != null)
+          _introBubble(k, playerTop, height, _playerLine!, playerX, key: const ValueKey('street_player_line')),
         ..._openingLayers(k),
       ],
     );
@@ -1069,6 +1363,9 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
       // 存夠開張費時換成綠色的「可以開張了！」
       label = store.canOpenStall ? l10n.street58 : l10n.street52;
       content = Text(label, style: store.canOpenStall ? _badgeText.copyWith(color: StreetColors.greenInk) : _badgeText);
+    } else if (store.stallPausedUntil != null) {
+      label = l10n.event15;
+      content = Text(label, key: const ValueKey('street_mine_paused'), style: _badgeText);
     } else if (stats.stock == 0) {
       label = l10n.street53;
       content = Text(label, style: _badgeText);
@@ -1712,10 +2009,19 @@ class _Leg {
 
 /// 在街上照行程走的路人：一步一步地走，到攤位前停下來看看、說句話。開了減少動態效果時站著不動、不說話。
 class _Passerby extends StatefulWidget {
-  const _Passerby(
-      {required this.walker, required this.scale, required this.say, required this.busy, this.quiet = false});
+  const _Passerby({
+    required this.walker,
+    required this.scale,
+    required this.say,
+    required this.busy,
+    this.quiet = false,
+    this.alarmAt,
+  });
   final _Walker walker;
   final double scale;
+
+  /// 警察跑過來了，停在這個 x（以圖寬 1728 計）：路人停下來轉頭，走在前排的往後退讓出路，靠近的會喊一聲。null 是沒有警察。
+  final double? alarmAt;
 
   /// 台詞：同一個地方有好幾句，每繞一圈（[round]）換一句；我的攤位那句要看攤位生意好不好。
   final String Function(_Line line, int round) say;
@@ -1730,7 +2036,7 @@ class _Passerby extends StatefulWidget {
   State<_Passerby> createState() => _PasserbyState();
 }
 
-class _PasserbyState extends State<_Passerby> with SingleTickerProviderStateMixin {
+class _PasserbyState extends State<_Passerby> with TickerProviderStateMixin {
   late List<_Leg> _legs = _plan(widget.walker, widget.busy);
   late double _total = _legs.fold(0.0, (t, l) => t + l.seconds);
   late final _c = AnimationController(
@@ -1739,6 +2045,25 @@ class _PasserbyState extends State<_Passerby> with SingleTickerProviderStateMixi
     value: widget.walker.phase,
   )..addListener(_countRounds);
   bool _still = false;
+
+  /// 看到警察往旁邊閃：0 是照常走，1 是閃好了。
+  late final _dodge = AnimationController(vsync: this, duration: const Duration(milliseconds: 600));
+
+  /// 這次要往後退、往旁邊讓多少（以插畫座標計；已經在攤位前面的不用退）、要不要喊一聲。
+  double _dodgeBack = 0;
+  double _dodgeSide = 0;
+  bool _shout = false;
+
+  /// 前排（腳的 y 超過這裡）才需要退。
+  static const _frontLane = 480.0;
+  static const _dodgeDistance = 60.0;
+
+  /// 警察停的地方左右這麼近的路人要讓位，讓到警察左邊這麼遠（主角左邊的空地，手機畫面看得到）。
+  static const _clearance = 150.0;
+  static const _stepAside = 180.0;
+
+  /// 離警察停的地方多近會喊。
+  static const _shoutRange = 260.0;
 
   /// 繞了幾圈（換台詞用）。
   int _round = 0;
@@ -1752,6 +2077,7 @@ class _PasserbyState extends State<_Passerby> with SingleTickerProviderStateMixi
   @override
   void didUpdateWidget(_Passerby old) {
     super.didUpdateWidget(old);
+    if ((old.alarmAt == null) != (widget.alarmAt == null)) _onAlarm();
     if (old.busy == widget.busy) return;
     // 攤位生意變了（例如剛從我的攤位回來）：重排行程，走到一半的位置照比例接上
     _legs = _plan(widget.walker, widget.busy);
@@ -1775,6 +2101,35 @@ class _PasserbyState extends State<_Passerby> with SingleTickerProviderStateMixi
       if (next.pause > 0) legs.add(_Leg(b, b, next.pause, line: next.line, facingLeft: left));
     }
     return legs;
+  }
+
+  /// 警察來了：停下來、往後退；警察走了（或小遊戲結束）：退回原位繼續走。
+  void _onAlarm() {
+    final at = widget.alarmAt;
+    if (at != null) {
+      final (leg, p) = _now();
+      final pos = Offset.lerp(leg.from, leg.to, Curves.easeInOut.transform(p))!;
+      final front = pos.dy > _frontLane;
+      final d = pos.dx - at;
+      // 擋在警察要停的地方：往左讓開；在警察跑過來的路上（右邊前排）：往後退
+      _dodgeSide = d.abs() < _clearance ? at - _stepAside - pos.dx : 0;
+      _dodgeBack = front && d >= _clearance ? _dodgeDistance : 0;
+      _shout = (pos.dx + _dodgeSide - at).abs() < _shoutRange;
+      _c.stop();
+      if (_still) {
+        _dodge.value = 1;
+      } else {
+        _dodge.forward();
+      }
+      return;
+    }
+    if (_still) {
+      _dodge.value = 0;
+      return;
+    }
+    _dodge.reverse().then((_) {
+      if (mounted && widget.alarmAt == null && !_still) _c.repeat();
+    }, onError: (_) {});
   }
 
   /// 現在走到哪一段、這段走了多少。
@@ -1801,6 +2156,7 @@ class _PasserbyState extends State<_Passerby> with SingleTickerProviderStateMixi
   @override
   void dispose() {
     _c.dispose();
+    _dodge.dispose();
     super.dispose();
   }
 
@@ -1811,14 +2167,19 @@ class _PasserbyState extends State<_Passerby> with SingleTickerProviderStateMixi
     const bubbleH = 26.0;
     const boxW = 190.0;
     return AnimatedBuilder(
-      animation: _c,
+      animation: Listenable.merge([_c, _dodge]),
       builder: (context, _) {
         final (leg, p) = _now();
-        final pos = Offset.lerp(leg.from, leg.to, Curves.easeInOut.transform(p))!;
+        final d = Curves.easeOut.transform(_dodge.value);
+        final dodging = _dodge.value > 0;
+        final pos =
+            Offset.lerp(leg.from, leg.to, Curves.easeInOut.transform(p))! + Offset(_dodgeSide * d, -_dodgeBack * d);
         final x = pos.dx * k;
         // 往上走到攤位前面＝離得比較遠，人稍微變小
         final h = w.height * k * (1 - (w.feetY - pos.dy) / 576 * 0.8);
-        final line = _still || widget.quiet ? null : leg.line;
+        final alarmed = widget.alarmAt != null && _dodge.value >= 1;
+        final line = _still || widget.quiet ? null : (dodging ? null : leg.line);
+        final shout = alarmed && _shout ? l10n.event19 : null;
         return Positioned(
           left: x - boxW / 2,
           top: pos.dy * k - h - bubbleH,
@@ -1830,18 +2191,24 @@ class _PasserbyState extends State<_Passerby> with SingleTickerProviderStateMixi
                 SizedBox(
                   height: bubbleH,
                   child: AnimatedOpacity(
-                    opacity: line == null ? 0 : 1,
+                    opacity: line == null && shout == null ? 0 : 1,
                     duration: const Duration(milliseconds: 200),
-                    child: line == null
-                        ? const SizedBox.shrink()
-                        : FittedBox(fit: BoxFit.scaleDown, child: SpeechBubble(widget.say(line, _round))),
+                    child: shout != null
+                        ? FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: SpeechBubble(shout, key: const ValueKey('street_passerby_shout')))
+                        : line == null
+                            ? const SizedBox.shrink()
+                            : FittedBox(fit: BoxFit.scaleDown, child: SpeechBubble(widget.say(line, _round))),
                   ),
                 ),
                 _WalkBob(
-                  walking: !_still && leg.walking,
+                  // 閃開的途中也是在走
+                  walking: !_still && (dodging ? _dodge.isAnimating : leg.walking),
                   stride: const Duration(milliseconds: 1100),
                   child: Transform.flip(
-                    flipX: leg.facingLeft,
+                    // 閃開時轉頭看右邊跑來的警察（圖預設面向右邊）
+                    flipX: dodging ? false : leg.facingLeft,
                     child: Image.asset(w.image, height: h, excludeFromSemantics: true),
                   ),
                 ),

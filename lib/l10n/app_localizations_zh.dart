@@ -2737,4 +2737,82 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get rival27 => '大勝，本週稱號「夜市新霸主」';
+
+  @override
+  String get event01 => '🚓 警察來了！';
+
+  @override
+  String event02(int count) {
+    return '快把 $count 樣小吃收進推車！';
+  }
+
+  @override
+  String get event03 => '躲過了！';
+
+  @override
+  String event04(int coins) {
+    return '反應真快，機靈獎 🪙 $coins';
+  }
+
+  @override
+  String get event05 => '被抓到了…';
+
+  @override
+  String event06(int coins) {
+    return '沒收 🪙 $coins，暫停營業 1 小時';
+  }
+
+  @override
+  String get event07 => '好';
+
+  @override
+  String get event08 => '📸 網紅來打卡！';
+
+  @override
+  String get event09 => '網紅幫你拍照上傳，接下來 2 小時客人加倍！';
+
+  @override
+  String get event10 => '🚌 觀光團來了！';
+
+  @override
+  String event11(int portions, int coins) {
+    return '一口氣買了 $portions 份，多賺 🪙 $coins！';
+  }
+
+  @override
+  String get event12 => '觀光團來了，可惜食材賣完了…快去翻牌補貨！';
+
+  @override
+  String event13(int minutes) {
+    return '暫停營業・還剩 $minutes 分';
+  }
+
+  @override
+  String event14(int minutes) {
+    return '📸 網紅加持中，客人加倍・還剩 $minutes 分';
+  }
+
+  @override
+  String get event15 => '暫停營業';
+
+  @override
+  String get event16 => '老闆被警察趕走了，晚點再來';
+
+  @override
+  String get event17 => '嗶嗶！這裡不能擺攤！';
+
+  @override
+  String get event18 => '咦？人呢？';
+
+  @override
+  String get event19 => '哇！警察來了！';
+
+  @override
+  String get event20 => '沒收！一小時後再來擺！';
+
+  @override
+  String get event21 => '嘿嘿，跑得快！';
+
+  @override
+  String get event22 => '嗚嗚…我的錢…';
 }
