@@ -3731,5 +3731,19 @@
   "street72": "好香喔～",
   "street73": "老闆再來一份！",
   "street74": "趁熱吃～",
-  "street75": "下次還要來！"
+  "street75": "下次還要來！",
+  "event30": "各位團員，這攤超有名喔！",
+  "event31": "哇，好多人！",
+  "event32": "我要一份！",
+  "event33": "好香喔～",
+  "event34": "拍照拍照📸",
+  "event35": "老闆，十份！",
+  "event36": "賣完了？下次再來吧！",
+  "event37": "下一站，出發！",
+  "event38": "觀光團想買 {want} 份，庫存只剩 {portions} 份…多賺 🪙 {coins}，快去翻牌補貨！",
+  "@event38": {"placeholders": {"want": {"type": "int"}, "portions": {"type": "int"}, "coins": {"type": "int"}}},
+  "event39": "只剩 {portions} 份了…",
+  "@event39": {"placeholders": {"portions": {"type": "int"}}},
+  "event40": "那就全部包了！",
+  "event41": "不好意思，賣完了…"
 }
