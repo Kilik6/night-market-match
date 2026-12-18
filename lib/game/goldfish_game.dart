@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'items.dart';
 
 /// 金魚的種類：[coins] 是撈到換的金幣，[weight] 是撈起來時紙網會耗掉多少（1 是全新的紙），
 /// [dart] 是受驚時衝多快，[size] 是身體半長（水盆寬 100）。
@@ -90,6 +91,9 @@ class GoldfishGame {
   static const _scareRadius = 26.0;
   static const _splashRadius = 15.0;
 
+  /// 厚紙網：紙的耗損乘上這個數字。
+  static const thickWear = 0.6;
+
   static const multiBonus = 3;
   static const _goldChance = 0.07;
 
@@ -105,8 +109,30 @@ class GoldfishGame {
   bool started = false;
   double timeLeft = roundSeconds;
 
+  /// 這一局總共有幾支紙網（用了備用紙網會多 1 支）。
+  int netTotal = netCount;
+
   /// 還沒破的紙網（含手上這支）。
   int netsLeft = netCount;
+
+  /// 紙的耗損倍率，厚紙網比較小。
+  double wear = 1;
+
+  /// 這一局用的道具。
+  FishItem? item;
+
+  /// 用道具（開局時）：備用紙網多 1 支，厚紙網比較耐用。一局只能用一個。
+  void useItem(FishItem it) {
+    if (item != null || isEnded) return;
+    item = it;
+    switch (it) {
+      case FishItem.spareNet:
+        netTotal++;
+        netsLeft++;
+      case FishItem.thickNet:
+        wear = thickWear;
+    }
+  }
 
   /// 手上這支紙還剩多少，1 是全新、0 是破了。
   double paper = 1;
@@ -211,7 +237,7 @@ class GoldfishGame {
       _inWater += dt;
       // 平滑一點，手指抖一下不算快
       netSpeed += (_moved / dt - netSpeed) * min(1, dt * 12);
-      paper -= soakPerSecond * dt + dragPerUnit * _moved;
+      paper -= (soakPerSecond * dt + dragPerUnit * _moved) * wear;
       _moved = 0;
       if (netSpeed > calmSpeed) _scare(_scareRadius);
       if (paper <= 0) {
@@ -259,7 +285,7 @@ class GoldfishGame {
     final ready = netReady;
     net = null;
     if (!ready) {
-      paper -= emptyLift;
+      paper -= emptyLift * wear;
       final tore = paper <= 0;
       if (tore) _tear();
       return ScoopResult(tore: tore);
@@ -268,10 +294,10 @@ class GoldfishGame {
       for (final f in fish)
         if (f.at.distanceTo(n) <= netRadius) f
     ]..sort((a, b) => a.kind.weight.compareTo(b.kind.weight));
-    if (inside.isEmpty) paper -= emptyLift;
+    if (inside.isEmpty) paper -= emptyLift * wear;
     final got = <Goldfish>[];
     for (final f in inside) {
-      paper -= f.kind.weight;
+      paper -= f.kind.weight * wear;
       if (paper <= 0) break;
       got.add(f);
     }

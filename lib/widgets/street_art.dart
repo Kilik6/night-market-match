@@ -281,3 +281,34 @@ class StreetButton extends StatelessWidget {
         ),
       );
 }
+
+/// 粗圓角的 V 字箭頭（夜市街左右換攤的按鈕用）。
+class ChevronPainter extends CustomPainter {
+  const ChevronPainter({required this.left, required this.color, this.width = 5});
+
+  final bool left;
+  final Color color;
+  final double width;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final d = left ? 1.0 : -1.0;
+    final w = size.width;
+    final h = size.height;
+    canvas.drawPath(
+      Path()
+        ..moveTo(w / 2 + d * w * 0.12, h * 0.28)
+        ..lineTo(w / 2 - d * w * 0.14, h / 2)
+        ..lineTo(w / 2 + d * w * 0.12, h * 0.72),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = width
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = color,
+    );
+  }
+
+  @override
+  bool shouldRepaint(ChevronPainter old) => old.left != left || old.color != color || old.width != width;
+}

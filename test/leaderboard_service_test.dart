@@ -32,8 +32,7 @@ class FakeBackend implements GameCenterBackend {
 void main() {
   late FakeBackend backend;
   var bests = <Leaderboard, int>{};
-  GameCenterLeaderboardService service() =>
-      GameCenterLeaderboardService(backend: backend, bestScores: () => bests);
+  GameCenterLeaderboardService service() => GameCenterLeaderboardService(backend: backend, bestScores: () => bests);
 
   setUp(() {
     backend = FakeBackend();
@@ -55,6 +54,17 @@ void main() {
     await s.submit(Leaderboard.daily, 800);
     await pumpEventQueue();
     expect(backend.submitted.last, ('nightmarket.daily_challenge', 800));
+  });
+
+  test('撈金魚和收入王：登入後補送，打開的是歷史排行（不是今天）', () async {
+    bests = {Leaderboard.goldfish: 76, Leaderboard.stallIncome: 3200};
+    final s = service();
+    await s.signIn();
+    await pumpEventQueue();
+    expect(backend.submitted, [('nightmarket.goldfish_best', 76), ('nightmarket.stall_income', 3200)]);
+    await s.show(Leaderboard.goldfish);
+    await s.show(Leaderboard.stallIncome);
+    expect(backend.shown, [('nightmarket.goldfish_best', false), ('nightmarket.stall_income', false)]);
   });
 
   test('同時登入兩次只會叫系統一次', () async {

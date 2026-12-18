@@ -156,11 +156,15 @@ class ResultDialog extends StatelessWidget {
     this.emphasisLine,
     this.closeConfirm,
     this.primaryAsLink = false,
+    this.scoreDecor,
   });
 
   /// 有廣告按鈕時，繼續的選項改成廣告下面一行小字連結（不搶看廣告的鋒頭）；
   /// 沒有廣告時照舊是黃色實心大按鈕。
   final bool primaryAsLink;
+
+  /// 成績紙卡旁的裝飾（左邊、左下、右下），沒給就用小吃圖。撈金魚放金魚。
+  final List<Widget>? scoreDecor;
 
   /// 右上角 X 直接關閉、不確認（離開不會損失任何東西時用）。
   static const closeWithoutAsking = (ask: false, title: '', lines: <String>[], cancel: '', leave: '');
@@ -322,6 +326,7 @@ class ResultDialog extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       ResultScoreCard(
+                        decor: scoreDecor,
                         header: stars == null
                             ? null
                             : Text(

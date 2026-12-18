@@ -31,6 +31,7 @@ import 'package:night_market_match/screens/stall_screen.dart';
 import 'package:night_market_match/screens/street_screen.dart';
 import 'package:night_market_match/screens/settings_screen.dart';
 import 'package:night_market_match/screens/shop_screen.dart';
+import 'package:night_market_match/widgets/goldfish_art.dart';
 import 'package:night_market_match/screens/splash_screen.dart';
 import 'package:night_market_match/services/ad_service.dart';
 import 'package:night_market_match/services/leaderboard_service.dart';
@@ -286,8 +287,26 @@ class FakeReminderService implements ReminderService {
   @override
   Future<bool> requestPermission() async {
     asked++;
+    if (allow) quiet = false;
     return allow;
   }
+
+  /// 不跳詢問就能開（iOS 安靜通知、Android 12 以下）。
+  bool quietAllowed = true;
+  int quietTried = 0;
+
+  /// 目前是不是 iOS 的安靜通知；requestPermission 允許後會變 false（升級成一般通知）。
+  bool quiet = false;
+
+  @override
+  Future<bool> enableQuietly() async {
+    quietTried++;
+    if (quietAllowed) quiet = true;
+    return quietAllowed;
+  }
+
+  @override
+  Future<bool> isQuiet() async => quiet;
 
   @override
   Future<void> reschedule(ProgressStore store) async => scheduled++;
@@ -1814,7 +1833,7 @@ void main() {
       expect(board.shownAll, 1);
       final coins = tester.getRect(find.byKey(const ValueKey('top_up')));
       final button = tester.getRect(find.byKey(const ValueKey('home_leaderboard')));
-      expect(button.left, greaterThanOrEqualTo(coins.right), reason: '放在金幣右邊');
+      expect(button.right, lessThanOrEqualTo(coins.left), reason: '放在金幣左邊');
       expect(button.center.dy, closeTo(coins.center.dy, 2), reason: '和金幣同一列');
     });
 
@@ -1921,6 +1940,8 @@ void main() {
       await pumpHome(tester, saved: {'coins': start, 'starter_offer_shown': true});
       await tapAndSettle(tester, find.byKey(const ValueKey('shop')));
       expect(find.text('夜市商店'), findsOneWidget);
+      expect(find.text('卡背'), findsNothing, reason: '卡背在記憶翻牌攤裡');
+      await tapAndSettle(tester, find.byKey(const ValueKey('shop_cards_stall')));
       await tapAndSettle(tester, find.text('卡背'));
 
       await tester.tap(find.byKey(const ValueKey('skin_starry'))); // 不夠
@@ -1936,6 +1957,10 @@ void main() {
 
       await tester.pageBack();
       await settle(tester);
+      expect(find.text('夜市商店'), findsOneWidget);
+      expect(findCoinText('🪙 100'), findsOneWidget, reason: '回到商店金幣有更新');
+      await tester.pageBack();
+      await settle(tester);
       expect(findCoinText('🪙 100'), findsOneWidget);
     });
 
@@ -1945,6 +1970,7 @@ void main() {
       // 新手禮包推薦另外測，這裡先當作跳過了
       await pumpHome(tester, saved: {'coins': start, 'starter_offer_shown': true});
       await tapAndSettle(tester, find.byKey(const ValueKey('shop')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('shop_cards_stall')));
 
       await tester.tap(find.byKey(const ValueKey('buy_hourglass')));
       await tester.pump();
@@ -1961,6 +1987,44 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('upgrade_hat'))); // 第二級不夠
       await tester.pump();
       expect(findCoinText('金幣不夠，還差 🪙 ${hat[1] - 100}'), findsOneWidget);
+    });
+
+    testWidgets('有排行榜（iPhone）：成就木板叫排行榜，點進去先看排行榜，成就在分頁裡', (tester) async {
+      final board = FakeLeaderboardService();
+      await pumpHome(tester,
+          saved: {'clears': 1, 'endless_best_score': 24000, 'fish_best_score': 76, 'stall_income_total': 3200},
+          leaderboards: board);
+      expect(find.text('成就'), findsNothing);
+      expect(find.byKey(const ValueKey('achievements_dot')), findsOneWidget, reason: '紅點照樣在木板上');
+      await tapAndSettle(tester, find.byKey(const ValueKey('achievements')));
+      expect(find.text('排行榜'), findsWidgets);
+      expect(findCoinText('我的最佳：24000'), findsOneWidget);
+      expect(findCoinText('我的最佳：76'), findsOneWidget);
+      expect(findCoinText('我的累計：🪙 3200'), findsOneWidget);
+      expect(findCoinText('還沒有紀錄'), findsOneWidget, reason: '今天的每日挑戰還沒玩');
+      expect(find.byKey(const ValueKey('claim_first_clear')), findsNothing, reason: '預設不是成就分頁');
+
+      await tapAndSettle(tester, find.byKey(const ValueKey('board_goldfish')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('board_stallIncome')));
+      expect(board.shown, [Leaderboard.goldfish, Leaderboard.stallIncome]);
+      await tapAndSettle(tester, find.byKey(const ValueKey('board_all')));
+      expect(board.shownAll, 1);
+
+      expect(find.byKey(const ValueKey('tab_achievements_dot')), findsOneWidget);
+      await tapAndSettle(tester, find.byKey(const ValueKey('tab_achievements')));
+      await settle(tester);
+      await tapAndSettle(tester, find.byKey(const ValueKey('claim_first_clear')));
+      expect(store.coins, 50);
+      expect(find.byKey(const ValueKey('tab_achievements_dot')), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('沒有排行榜（Android）：木板維持「成就」，點進去直接是成就', (tester) async {
+      await pumpHome(tester, saved: {'clears': 1});
+      expect(find.text('成就'), findsOneWidget);
+      await tapAndSettle(tester, find.byKey(const ValueKey('achievements')));
+      expect(find.byKey(const ValueKey('tab_leaderboards')), findsNothing);
+      expect(find.byKey(const ValueKey('claim_first_clear')), findsOneWidget);
     });
 
     testWidgets('成就：達成會顯示紅點，領取後拿到金幣', (tester) async {
@@ -2880,7 +2944,10 @@ void main() {
 
   group('儲值', () {
     Future<void> pumpShop(WidgetTester tester,
-        {Map<String, Object> saved = const {}, PurchaseService? purchases, int tab = ShopScreen.topUpTab}) async {
+        {Map<String, Object> saved = const {},
+        PurchaseService? purchases,
+        int tab = ShopScreen.topUpTab,
+        ShopStall? stall}) async {
       await setUpStore(tester, saved);
       await tester.pumpWidget(MaterialApp(
         home: ShopScreen(
@@ -2888,6 +2955,7 @@ void main() {
           sounds: sounds,
           purchases: purchases ?? DevPurchaseService(enabled: true),
           initialTab: tab,
+          stall: stall,
         ),
       ));
       await tester.pump();
@@ -3083,7 +3151,7 @@ void main() {
       for (final key in ['starter_pack', 'month_card', 'remove_ads_card', 'restore', 'buy_remove_ads']) {
         expect(find.byKey(ValueKey(key)), findsNothing, reason: key);
       }
-      for (final text in ['儲值', '月卡', '新手禮包', '移除廣告', '恢復購買', r'NT$']) {
+      for (final text in ['金幣攤', '月卡', '新手禮包', '移除廣告', '恢復購買', r'NT$']) {
         expect(find.textContaining(text), findsNothing, reason: text);
       }
 
@@ -3091,7 +3159,10 @@ void main() {
       await tapAndSettle(tester, find.byKey(const ValueKey('ad_coins')));
       expect(store.coins, shopAdCoins);
 
-      // 卡背分頁沒有新手禮包限定
+      // 記憶翻牌攤的卡背分頁沒有新手禮包限定
+      await tapAndSettle(tester, find.text('夜市攤位'));
+      await settle(tester);
+      await tapAndSettle(tester, find.byKey(const ValueKey('shop_cards_stall')));
       await tapAndSettle(tester, find.text('卡背'));
       for (var i = 0; i < 8; i++) {
         expect(find.byKey(const ValueKey('skin_$starterPackSkinId')), findsNothing);
@@ -3103,21 +3174,25 @@ void main() {
       // 金幣不夠時引導去領金幣，不是去儲值
       await tapAndSettle(tester, find.text('道具'));
       await tapAndSettle(tester, find.byKey(ValueKey('buy_${ShopScreen.sortedItems.last.name}')));
-      expect(find.text('去儲值'), findsNothing);
+      expect(find.text('去金幣攤'), findsNothing);
       expect(find.byKey(const ValueKey('go_top_up')), findsOneWidget);
       await settle(tester); // 等前一則提示收起、這一則滑進來
       await tapAndSettle(tester, find.byKey(const ValueKey('go_top_up')));
-      await settle(tester); // 等分頁滑過去
+      await settle(tester); // 回到商店、等分頁滑過去
+      expect(find.text('記憶翻牌攤'), findsNothing);
       expect(find.byKey(const ValueKey('ad_coins')), findsOneWidget);
     });
 
-    testWidgets('沒開放儲值：沒有廣告時商店只有三個分頁', (tester) async {
+    testWidgets('沒開放儲值：沒有廣告時商店只有夜市攤位一個分頁，翻牌攤裡三個分頁', (tester) async {
       await setUpStore(tester, const {});
       await tester.pumpWidget(MaterialApp(
         home: ShopScreen(
             store: store, sounds: sounds, purchases: const ClosedPurchaseService(), initialTab: ShopScreen.topUpTab),
       ));
       await settle(tester);
+      expect(find.byType(Tab), findsOneWidget);
+      expect(find.text('夜市攤位'), findsOneWidget);
+      await tapAndSettle(tester, find.byKey(const ValueKey('shop_cards_stall')));
       expect(find.byType(Tab), findsNWidgets(3));
       expect(find.text('道具'), findsOneWidget);
     });
@@ -3215,14 +3290,14 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('pack_coins_30')));
       await tester.pump();
       expect(store.coins, 0);
-      expect(find.text('儲值功能即將開放，敬請期待'), findsOneWidget);
+      expect(find.text('金幣攤即將開放，敬請期待'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('buy_remove_ads')));
       await tester.pump();
       expect(store.adsRemoved, isFalse);
     });
 
     testWidgets('第一次金幣不夠：跳出新手禮包推薦（只跳一次），按先不用照常提示還差多少', (tester) async {
-      await pumpShop(tester, tab: 0);
+      await pumpShop(tester, stall: ShopStall.cards, tab: ShopScreen.itemsTab);
       await tester.tap(find.byKey(const ValueKey('buy_hourglass')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -3247,7 +3322,7 @@ void main() {
     });
 
     testWidgets('新手禮包推薦：按價格按鈕就買到禮包', (tester) async {
-      await pumpShop(tester, tab: 0);
+      await pumpShop(tester, stall: ShopStall.cards, tab: ShopScreen.itemsTab);
       await tester.tap(find.byKey(const ValueKey('buy_hourglass')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -3265,7 +3340,7 @@ void main() {
       ('已經買過禮包', const <String, Object>{'starter_pack': true}, null),
     ]) {
       testWidgets('新手禮包推薦：$name就不跳', (tester) async {
-        await pumpShop(tester, tab: 0, saved: saved, purchases: purchases);
+        await pumpShop(tester, stall: ShopStall.cards, tab: ShopScreen.itemsTab, saved: saved, purchases: purchases);
         await tester.tap(find.byKey(const ValueKey('buy_hourglass')));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
@@ -3304,23 +3379,55 @@ void main() {
       expect(tomorrow.canClaimAdFreeBonus, isTrue);
     });
 
-    testWidgets('金幣不夠時，提示旁的「去儲值」切到儲值分頁', (tester) async {
-      await pumpShop(tester, tab: 0, saved: const {'starter_offer_shown': true});
+    testWidgets('金幣不夠時，提示旁的「去儲值」回到商店的儲值分頁', (tester) async {
+      await pumpShop(tester, tab: ShopScreen.stallsTab, saved: const {'starter_offer_shown': true});
+      await tapAndSettle(tester, find.byKey(const ValueKey('shop_cards_stall')));
+      expect(find.text('記憶翻牌攤'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('buy_hourglass')));
       await tester.pump();
       expect(findCoinText('金幣不夠，還差 🪙 ${ItemType.hourglass.price}'), findsOneWidget);
       await tester.pump(const Duration(milliseconds: 500)); // 等提示滑進畫面再點
       await tester.tap(find.byKey(const ValueKey('go_top_up')));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 500));
+      await settle(tester);
+      await settle(tester);
+      expect(find.text('記憶翻牌攤'), findsNothing, reason: '回到商店');
       expect(find.text('一把零錢'), findsOneWidget);
       expect(find.byKey(const ValueKey('remove_ads_card')), findsOneWidget);
+    });
+
+    testWidgets('商店的撈金魚攤：買備用紙網、厚紙網；金幣不夠去儲值回到商店', (tester) async {
+      await pumpShop(tester,
+          tab: ShopScreen.stallsTab,
+          saved: {'coins': FishItem.spareNet.price + FishItem.thickNet.price - 1, 'starter_offer_shown': true});
+      await tapAndSettle(tester, find.byKey(const ValueKey('shop_goldfish_stall')));
+      expect(find.text('撈金魚攤'), findsOneWidget);
+      expect(find.byType(Tab), findsNothing, reason: '只有一種東西不用分頁');
+      await tester.tap(find.byKey(const ValueKey('buy_fish_spareNet')));
+      await tester.pump();
+      expect(store.fishItemCount(FishItem.spareNet), 1);
+      expect(find.text('備用紙網（持有 1）'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('buy_fish_thickNet')));
+      await tester.pump();
+      expect(store.fishItemCount(FishItem.thickNet), 0);
+      expect(findCoinText('金幣不夠，還差 🪙 1'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.byKey(const ValueKey('go_top_up')));
+      await settle(tester);
+      await settle(tester);
+      expect(find.text('撈金魚攤'), findsNothing);
+      expect(find.text('一把零錢'), findsOneWidget);
     });
 
     testWidgets('卡背分頁的價格用黃色金幣圖示，不是 🪙 表情符號', (tester) async {
       await setUpStore(tester, const {});
       await tester.pumpWidget(MaterialApp(
-        home: ShopScreen(store: store, sounds: sounds, purchases: DevPurchaseService(enabled: true), initialTab: 2),
+        home: ShopScreen(
+            store: store,
+            sounds: sounds,
+            purchases: DevPurchaseService(enabled: true),
+            stall: ShopStall.cards,
+            initialTab: ShopScreen.skinsTab),
       ));
       await tester.pump();
       expect(findCoinText('🪙 ${skinById('fortune').price}'), findsOneWidget);
@@ -3863,6 +3970,88 @@ void main() {
       expect(store.reminderAsked, isTrue);
     });
 
+    test('啟動時：沒設定過的玩家預設開啟（不跳詢問）；自己關過、問過、拿不到權限的不動', () async {
+      Future<(ProgressStore, FakeReminderService)> start(Map<String, Object> saved, {bool quietAllowed = true}) async {
+        SharedPreferences.setMockInitialValues(saved);
+        final s = await ProgressStore.load();
+        final r = FakeReminderService()..quietAllowed = quietAllowed;
+        await startReminders(s, r);
+        return (s, r);
+      }
+
+      var (s, r) = await start({});
+      expect(s.reminderOn, isTrue, reason: '新玩家預設開啟');
+      expect((r.quietTried, r.asked, r.scheduled), (1, 0, 1), reason: '不跳系統詢問');
+
+      (s, r) = await start({'reminder_on': false});
+      expect((s.reminderOn, r.quietTried, r.scheduled), (false, 0, 0), reason: '自己關掉的不會被打開');
+
+      (s, r) = await start({'reminder_asked': true});
+      expect((s.reminderOn, r.quietTried), (false, 0), reason: '問過說不用的不動');
+
+      (s, r) = await start({}, quietAllowed: false);
+      expect((s.reminderOn, s.reminderDecided), (false, false), reason: 'Android 13 以上沒權限：先不開，之後再問');
+
+      (s, r) = await start({'reminder_on': true});
+      expect((r.quietTried, r.scheduled), (0, 1), reason: '已開的照常重排');
+    });
+
+    testWidgets('iOS 安靜通知：第一次簽到時問要不要升級成一般通知；按不用了就關掉提醒', (tester) async {
+      for (final yes in [true, false]) {
+        await setUpStore(tester, const {'reminder_on': true});
+        final reminders = FakeReminderService()..quiet = true;
+        await tester.pumpWidget(
+            MaterialApp(key: UniqueKey(), home: DailyScreen(store: store, sounds: sounds, reminders: reminders)));
+        await tester.scrollUntilVisible(find.byKey(const ValueKey('check_in')), 200);
+        await tester.tap(find.byKey(const ValueKey('check_in')));
+        await tester.pumpAndSettle();
+        expect(find.text('每天提醒你簽到？'), findsOneWidget, reason: '安靜通知的也要問');
+        await tester.tap(find.byKey(ValueKey(yes ? 'reminder_yes' : 'reminder_no')));
+        await tester.pumpAndSettle();
+        if (yes) {
+          expect((store.reminderOn, reminders.quiet, reminders.asked), (true, false, 1), reason: '升級成一般通知');
+        } else {
+          expect((store.reminderOn, reminders.cancelled, reminders.asked), (false, 1, 0), reason: '說不用就關掉');
+        }
+      }
+    });
+
+    testWidgets('一般通知已開：簽到後不再問', (tester) async {
+      await setUpStore(tester, const {'reminder_on': true});
+      final reminders = FakeReminderService();
+      await tester.pumpWidget(MaterialApp(home: DailyScreen(store: store, sounds: sounds, reminders: reminders)));
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('check_in')), 200);
+      await tester.tap(find.byKey(const ValueKey('check_in')));
+      await tester.pumpAndSettle();
+      expect(find.text('每天提醒你簽到？'), findsNothing);
+    });
+
+    testWidgets('還沒開提醒（Android 13 以上）：玩過第一局回首頁時問一次', (tester) async {
+      final reminders = FakeReminderService();
+      await setUpStore(tester, const {});
+      await tester.pumpWidget(MaterialApp(
+        home: HomeScreen(
+            store: store, ads: ads, sounds: sounds, random: Random(1), previewSeconds: 0, reminders: reminders),
+      ));
+      await tapAndSettle(tester, find.byKey(const ValueKey('settings')));
+      await tester.pageBack();
+      await settle(tester);
+      expect(find.text('每天提醒你簽到？'), findsNothing, reason: '還沒玩過不問');
+
+      await store.addLevelGame();
+      await tapAndSettle(tester, find.byKey(const ValueKey('settings')));
+      await tester.pageBack();
+      await settle(tester);
+      expect(find.text('每天提醒你簽到？'), findsOneWidget);
+      await tapAndSettle(tester, find.byKey(const ValueKey('reminder_yes')));
+      expect((store.reminderOn, reminders.asked, reminders.scheduled), (true, 1, 1));
+
+      await tapAndSettle(tester, find.byKey(const ValueKey('settings')));
+      await tester.pageBack();
+      await settle(tester);
+      expect(find.text('每天提醒你簽到？'), findsNothing, reason: '只問一次');
+    });
+
     testWidgets('結算視窗內容很多時：小螢幕不跑版，上面可以捲動，按鈕都看得到、點得到', (tester) async {
       for (final size in const [Size(640, 1136), Size(750, 1334)]) {
         tester.view.physicalSize = size;
@@ -4146,6 +4335,73 @@ void main() {
       expect(find.byKey(const ValueKey('tutorial_tip')), findsNothing, reason: '跳過後夜市街也不再提示');
     });
 
+    test('首頁導覽：新手導覽走完才排進來；跳過教學、老玩家不會有', () async {
+      SharedPreferences.setMockInitialValues({});
+      final fresh = await ProgressStore.load();
+      expect(fresh.homeTourStep, isNull, reason: '還在新手導覽時不顯示');
+      await fresh.finishTutorial();
+      expect(fresh.homeTourStep, 0);
+      for (var i = 1; i < ProgressStore.homeTourSteps; i++) {
+        await fresh.nextHomeTourStep();
+        expect(fresh.homeTourStep, i);
+      }
+      await fresh.nextHomeTourStep();
+      expect(fresh.homeTourStep, isNull, reason: '看完就不再出現');
+
+      SharedPreferences.setMockInitialValues({});
+      final skipper = await ProgressStore.load();
+      await skipper.finishTutorial(skipped: true);
+      expect(skipper.homeTourStep, isNull);
+
+      SharedPreferences.setMockInitialValues({'coins': 500});
+      expect((await ProgressStore.load()).homeTourStep, isNull, reason: '更新前就在玩的人');
+    });
+
+    testWidgets('首頁導覽：依序指星星、金幣、上排、下排，最後按「知道了」結束', (tester) async {
+      await pumpHome(tester, saved: {'tutorial_home_tour': 0}, leaderboards: FakeLeaderboardService());
+      await tester.pump();
+      Rect hand() => tester.getRect(find.byKey(const ValueKey('tutorial_hand')));
+
+      expect(tip('過關拿星星，每攤最多 3 顆，看你能集滿幾顆！'), findsOneWidget);
+      expect(hand().center.dx, lessThan(150), reason: '指著左上的星星');
+      expect(tester.getRect(find.byKey(const ValueKey('tutorial_tip'))).left, greaterThanOrEqualTo(0),
+          reason: '泡泡不超出螢幕左邊');
+      expect(find.text('下一步（1/4）'), findsOneWidget);
+      await tapAndSettle(tester, find.byKey(const ValueKey('tutorial_next')));
+      await tester.pump();
+
+      expect(tip('金幣可以買道具、裝潢攤位，按＋可以買金幣'), findsOneWidget);
+      final coins = tester.getRect(find.byKey(const ValueKey('top_up')));
+      expect(hand().center.dx, greaterThan(250), reason: '指著右上的金幣');
+      expect(hand().top, greaterThan(coins.top), reason: '在金幣下面');
+      await tapAndSettle(tester, find.byKey(const ValueKey('tutorial_next')));
+      await tester.pump();
+
+      expect(tip('商店買道具和卡背，每日任務領金幣，排行榜跟全世界比高分'), findsOneWidget);
+      expect(hand().bottom, lessThanOrEqualTo(tester.getRect(find.byKey(const ValueKey('daily'))).top + 4));
+      await tapAndSettle(tester, find.byKey(const ValueKey('tutorial_next')));
+      await tester.pump();
+
+      expect(tip('小吃圖鑑收集吃過的小吃，忘了怎麼玩就看玩法說明'), findsOneWidget);
+      expect(find.byKey(const ValueKey('tutorial_skip')), findsNothing, reason: '最後一步不用跳過');
+      expect(find.text('知道了'), findsOneWidget);
+      await tapAndSettle(tester, find.byKey(const ValueKey('tutorial_next')));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('tutorial_tip')), findsNothing);
+      expect(store.homeTourStep, isNull);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('首頁導覽可以跳過；Android 第 3 步講成就', (tester) async {
+      await pumpHome(tester, saved: {'tutorial_home_tour': 2});
+      await tester.pump();
+      expect(tip('商店買道具和卡背，每日任務領金幣，達成成就拿獎勵'), findsOneWidget);
+      await tapAndSettle(tester, find.byKey(const ValueKey('tutorial_skip')));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('tutorial_tip')), findsNothing);
+      expect(store.homeTourStep, isNull);
+    });
+
     test('新手導覽：開 App 時決定；已經玩過的人當作看過，導覽途中拿到金幣也不會中斷', () async {
       SharedPreferences.setMockInitialValues({});
       final fresh = await ProgressStore.load();
@@ -4379,6 +4635,14 @@ void main() {
       }
       expect(tester.takeException(), isNull);
 
+      // 箭頭在攤位下面的石板路上，不蓋到攤位，也沒有超出街景
+      final stall = tester.getRect(find.byKey(const ValueKey('street_stall_fish')));
+      final street = tester.getRect(find.byKey(const ValueKey('street_scroll')));
+      for (final side in ['street_left', 'street_right']) {
+        final arrow = tester.getRect(find.byKey(ValueKey(side)));
+        expect(arrow.top, greaterThan(stall.bottom), reason: side);
+        expect(arrow.bottom, lessThanOrEqualTo(street.bottom), reason: side);
+      }
       await tapAndSettle(tester, find.byKey(const ValueKey('street_right')));
       expect(find.byKey(const ValueKey('street_panel_fish')), findsOneWidget);
       expect(find.byKey(const ValueKey('endless')), findsNothing);
@@ -4627,8 +4891,9 @@ void main() {
       await tester.pump();
     }
 
-    Future<void> openFish(WidgetTester tester, Map<String, Object> saved) async {
-      await pumpHome(tester, saved: saved);
+    Future<void> openFish(WidgetTester tester, Map<String, Object> saved,
+        {LeaderboardService leaderboards = const NoLeaderboardService()}) async {
+      await pumpHome(tester, saved: saved, leaderboards: leaderboards);
       await tapAndSettle(tester, find.byKey(const ValueKey('play')));
       await tester.tap(find.byKey(const ValueKey('street_dot_fish')));
       for (var i = 0; i < 20; i++) {
@@ -4673,6 +4938,89 @@ void main() {
       expect(find.textContaining('個人紀錄：一局 1 隻'), findsOneWidget);
       expect(store.fishRounds, 1);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('撈金魚排行榜：結算送出這局得分（不含廣告加倍），右上角按鈕打開撈金魚排行榜', (tester) async {
+      final board = FakeLeaderboardService();
+      await openFish(tester, {'coins': 100}, leaderboards: board);
+      await scoop(tester);
+      await tester.tap(find.byKey(const ValueKey('back')));
+      for (var i = 0; i < 16; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(board.submitted, [(Leaderboard.goldfish, 4)]);
+      expect(store.fishBestScore, 4);
+      await tester.tap(find.text('看廣告，金幣 ×2'));
+      await settle(tester);
+      await settle(tester);
+      expect(board.submitted, [(Leaderboard.goldfish, 4)], reason: '加倍不重送');
+
+      await tapAndSettle(tester, find.byKey(const ValueKey('fish_leaderboard')));
+      expect(board.shown, [Leaderboard.goldfish]);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('撈金魚道具：開局前選備用紙網，放下紙網才用掉，這局 4 支網、不送排行榜', (tester) async {
+      final board = FakeLeaderboardService();
+      await openFish(tester, {'coins': 100, 'fish_item_spareNet': 2}, leaderboards: board);
+      expect(find.text('×2'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('fish_item_spareNet')));
+      await tester.pump();
+      expect(find.text('✓ ×2'), findsOneWidget, reason: '選上了');
+      expect(store.fishItemCount(FishItem.spareNet), 2, reason: '還沒開始不扣');
+
+      await scoop(tester);
+      final game = tester.state<GoldfishScreenState>(find.byType(GoldfishScreen)).game;
+      expect(game.item, FishItem.spareNet);
+      expect((game.netTotal, game.netsLeft), (4, 4));
+      expect(find.byType(NetIcon), findsNWidgets(4));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(store.fishItemCount(FishItem.spareNet), 1, reason: '開始時用掉一個');
+      expect(store.dailyProgress('item'), 1, reason: '算進每日任務的使用道具');
+
+      await tester.tap(find.byKey(const ValueKey('back')));
+      for (var i = 0; i < 16; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text('這局用了道具，不列入排行榜'), findsOneWidget);
+      expect(board.submitted, isEmpty, reason: '用了道具不送排行榜');
+      expect(store.fishBestScore, 0, reason: '登入補送的最高分也不算這局');
+      expect(store.fishBest, 1, reason: '個人紀錄照算');
+      await tester.tap(findCoinText('領 🪙 4，再撈一次'));
+      await settle(tester);
+      await settle(tester);
+      final next = tester.state<GoldfishScreenState>(find.byType(GoldfishScreen)).game;
+      expect((next.item, next.netTotal), (null, 3), reason: '下一局恢復 3 支、要重新選');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('撈金魚道具：沒有就看廣告領一個並選上（一局一次）；厚紙網比較耐用', (tester) async {
+      await openFish(tester, {'coins': 100});
+      expect(find.text('▶ 看廣告領'), findsNWidgets(2));
+      ads.rewardSucceeds = false;
+      await tester.tap(find.byKey(const ValueKey('fish_item_thickNet')));
+      await settle(tester);
+      expect(store.fishItemCount(FishItem.thickNet), 0, reason: '廣告沒播完不給');
+      ads.rewardSucceeds = true;
+      await tester.tap(find.byKey(const ValueKey('fish_item_thickNet')));
+      await settle(tester);
+      expect(ads.rewardedShown, 2);
+      expect(store.fishItemCount(FishItem.thickNet), 1);
+      expect(find.text('✓ ×1'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('fish_item_spareNet')));
+      await settle(tester);
+      expect(ads.rewardedShown, 2, reason: '一局只能看一次廣告領道具');
+
+      await scoop(tester);
+      final game = tester.state<GoldfishScreenState>(find.byType(GoldfishScreen)).game;
+      expect(game.wear, GoldfishGame.thickWear);
+      expect(store.fishItemCount(FishItem.thickNet), 0);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('撈金魚：沒有排行榜（Android）時不顯示排行榜按鈕', (tester) async {
+      await openFish(tester, {'coins': 100});
+      expect(find.byKey(const ValueKey('fish_leaderboard')), findsNothing);
     });
 
     testWidgets('撈金魚：紙網全破就結束，沒撈到不給金幣；小螢幕不破版', (tester) async {
@@ -4759,6 +5107,50 @@ void main() {
       expect(store.coins, 60);
       expect(store.stallPending, 0);
       expect(findCoinText('領到 🪙 60！'), findsOneWidget);
+    });
+
+    testWidgets('我的攤位：金幣旁的＋打開商店儲值分頁，回來金幣會更新', (tester) async {
+      await pumpHome(tester, saved: {
+        'stall_last': DateTime.now().toIso8601String(),
+        'stall_menu': ['bubble_tea'],
+        'coins': 83,
+      });
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_mine')));
+      await tapOpenStall(tester);
+      expect(find.byType(StallScreen), findsOneWidget);
+      await tapAndSettle(tester, find.byKey(const ValueKey('top_up')));
+      expect(find.text('一把零錢'), findsOneWidget, reason: '直接到儲值分頁');
+      await store.addCoins(100); // 在商店買了金幣
+      await tester.pageBack();
+      await settle(tester);
+      expect(find.byType(StallScreen), findsOneWidget, reason: '回到攤位頁');
+      expect(store.coins, 183);
+      expect(find.descendant(of: find.byKey(const ValueKey('top_up')), matching: find.textContaining('183')),
+          findsOneWidget,
+          reason: '金幣數字更新');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('收入王排行榜：領錢後送出累計收入，攤位右上角按鈕打開收入王', (tester) async {
+      final board = FakeLeaderboardService();
+      await pumpHome(tester,
+          saved: {
+            'stall_last': twoHoursAgo(),
+            'stall_menu': ['bubble_tea'],
+            'stall_income_total': 500,
+          },
+          leaderboards: board);
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_mine')));
+      await tapOpenStall(tester);
+      await tapAndSettle(tester, find.byKey(const ValueKey('stall_collect_ad')));
+      expect(store.coins, 60);
+      expect(board.submitted, [(Leaderboard.stallIncome, 530)], reason: '累計 500 + 這次 30（加倍不算）');
+
+      await tapAndSettle(tester, find.byKey(const ValueKey('stall_leaderboard')));
+      expect(board.shown, [Leaderboard.stallIncome]);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('我的攤位：花金幣升級攤車、上架招牌菜；去翻牌補貨回到翻牌攤', (tester) async {
@@ -4965,6 +5357,28 @@ void main() {
       expect(find.byType(StallScreen), findsNothing, reason: '走過去不會自己進攤位');
       await tapAndSettle(tester, find.byKey(const ValueKey('street_stall_mine')));
       expect(find.byType(StallScreen), findsOneWidget, reason: '站在攤位前再點一下就進去');
+    });
+
+    testWidgets('夜市街：撈金魚右邊是金幣攤，點兩下或按「去金幣攤」打開商店的金幣攤分頁', (tester) async {
+      await pumpHome(tester, saved: {'stall_last': twoHoursAgo()});
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      double x(String n) => tester.getCenter(find.byKey(ValueKey('street_stall_$n'))).dx;
+      expect(x('coins'), greaterThan(x('fish')));
+      expect(x('balloons'), greaterThan(x('coins')), reason: '即將開張的攤位往右移');
+
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_coins')));
+      expect(find.byKey(const ValueKey('street_panel_coins')), findsOneWidget);
+      expect(find.byType(ShopScreen), findsNothing, reason: '走過去不會自己打開');
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_stall_coins')));
+      expect(find.byType(ShopScreen), findsOneWidget);
+      expect(find.text('金幣攤'), findsWidgets);
+      expect(find.text('一把零錢'), findsOneWidget, reason: '直接在金幣攤分頁');
+      await tester.pageBack();
+      await settle(tester);
+
+      await tapAndSettle(tester, find.byKey(const ValueKey('start_coins')));
+      expect(find.byType(ShopScreen), findsOneWidget, reason: '下面視窗的按鈕也能進去');
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('夜市街：點兩下記憶翻牌進選玩法頁，三種玩法都開得起來，玩完回到這頁', (tester) async {

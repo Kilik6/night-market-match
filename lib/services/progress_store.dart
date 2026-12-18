@@ -68,6 +68,7 @@ class ProgressStore {
   /// 重置進度時要清掉的 key 前綴。
   static const _tutorialDoneKey = 'tutorial_done';
   static const _tutorialBegunKey = 'tutorial_begun';
+  static const _homeTourKey = 'tutorial_home_tour';
   static const _streetIntroKey = 'street_intro_seen';
   static const _resetPrefixes = [
     'stars_',
@@ -113,6 +114,12 @@ class ProgressStore {
   /// 每日提醒（晚上 8 點的通知）開關，預設關；玩家同意後才打開。重置進度不會清掉。
   bool get reminderOn => _prefs.getBool(_reminderOnKey) ?? false;
   Future<void> setReminderOn(bool value) => _prefs.setBool(_reminderOnKey, value);
+
+  /// 開過或關過每日提醒（含預設開啟）。玩家關掉後就不再自動打開。
+  bool get reminderDecided => _prefs.containsKey(_reminderOnKey);
+
+  /// 玩過幾局（翻牌關卡、大胃王、撈金魚），第一局玩完才問要不要提醒。
+  int get gamesPlayed => levelGames + endlessRounds + fishRounds;
 
   /// 已經問過要不要每日提醒了（只在第一次簽到後問一次）。
   bool get reminderAsked => _prefs.getBool(_reminderAskedKey) ?? false;
@@ -358,8 +365,34 @@ class ProgressStore {
   int get fishRounds => _prefs.getInt('fish_rounds') ?? 0;
 
   /// 撈完一局，回傳是否破紀錄。
-  Future<bool> recordFishRound(int count) async {
+  /// 撈金魚的道具數量。
+  int fishItemCount(FishItem item) => _prefs.getInt('fish_item_${item.name}') ?? 0;
+
+  Future<void> addFishItem(FishItem item, [int amount = 1]) =>
+      _prefs.setInt('fish_item_${item.name}', fishItemCount(item) + amount);
+
+  Future<bool> buyFishItem(FishItem item) async {
+    if (coins < item.price) return false;
+    await _spendCoins(item.price, 'fish_item_${item.name}');
+    await addFishItem(item);
+    return true;
+  }
+
+  /// 用掉一個撈金魚道具，並計入每日任務的「使用道具」。
+  Future<bool> consumeFishItem(FishItem item) async {
+    if (fishItemCount(item) <= 0) return false;
+    await addFishItem(item, -1);
+    _bumpDaily('item');
+    return true;
+  }
+
+  /// 撈金魚單局最高得分（金幣，不含看廣告加倍、不含用道具的局），送到排行榜用。
+  int get fishBestScore => _prefs.getInt('fish_best_score') ?? 0;
+
+  /// 記一局撈金魚：[count] 撈到幾條（破紀錄回傳 true）、[score] 這局得分。
+  Future<bool> recordFishRound(int count, {int score = 0}) async {
     await _prefs.setInt('fish_rounds', fishRounds + 1);
+    if (score > fishBestScore) await _prefs.setInt('fish_best_score', score);
     if (count <= fishBest) return false;
     await _prefs.setInt('fish_best', count);
     return true;
@@ -693,12 +726,32 @@ class ProgressStore {
     Economy.tutorial('begin');
   }
 
-  /// 走完（[skipped] 是按了跳過）。
+  /// 走完（[skipped] 是按了跳過）。走完的人回到首頁時再看一段首頁導覽。
   Future<void> finishTutorial({bool skipped = false}) async {
     if (tutorialDone) return;
     await _prefs.setBool(_tutorialDoneKey, true);
+    if (!skipped) await _prefs.setInt(_homeTourKey, 0);
     Economy.tutorial(skipped ? 'skip' : 'complete');
   }
+
+  /// 首頁導覽有幾步（星星、金幣、上排三格、下排三格）。
+  static const homeTourSteps = 4;
+
+  /// 首頁導覽現在第幾步（0 開始）；不用看（老玩家、跳過教學、已經看完）是 null。
+  int? get homeTourStep {
+    final step = _prefs.getInt(_homeTourKey);
+    return step == null || step < 0 || step >= homeTourSteps ? null : step;
+  }
+
+  /// 首頁導覽下一步；最後一步按了就結束。
+  Future<void> nextHomeTourStep() async {
+    final step = homeTourStep;
+    if (step == null) return;
+    await _prefs.setInt(_homeTourKey, step + 1 >= homeTourSteps ? -1 : step + 1);
+  }
+
+  /// 跳過首頁導覽。
+  Future<void> skipHomeTour() => _prefs.setInt(_homeTourKey, -1);
 
   /// 看過夜市街的進場開場白了（只播一次）。
   bool get streetIntroSeen => _prefs.getBool(_streetIntroKey) ?? false;
@@ -733,9 +786,13 @@ class ProgressStore {
     await _prefs.setString(_stallLastKey, _clock().toIso8601String());
   }
 
+  /// 攤位累計領到的收入（不含看廣告加倍的部分），收入王排行榜用。1.0.12 起才開始記。
+  int get stallIncomeTotal => _prefs.getInt('stall_income_total') ?? 0;
+
   /// 領走累積的收入（看廣告領雙倍），回傳領到的金幣。
   Future<int> collectStall({bool doubled = false}) async {
     await settleStall();
+    if (stallPending > 0) await _prefs.setInt('stall_income_total', stallIncomeTotal + stallPending);
     final got = stallPending * (doubled ? 2 : 1);
     if (got > 0) await addCoins(got, source: CoinSource.stall, ad: doubled);
     await _prefs.setInt(_stallPendingKey, 0);

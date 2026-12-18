@@ -1640,7 +1640,7 @@
       "coins": {}
     }
   },
-  "home01": "儲值金幣",
+  "home01": "買金幣",
   "@home01": {
     "description": "home_screen.dart"
   },
@@ -2126,7 +2126,7 @@
       "_storeValue": {}
     }
   },
-  "shop02": "去儲值",
+  "shop02": "去金幣攤",
   "@shop02": {
     "description": "shop_screen.dart"
   },
@@ -2142,7 +2142,7 @@
   "@shop05": {
     "description": "shop_screen.dart"
   },
-  "shop06": "儲值功能即將開放，敬請期待",
+  "shop06": "金幣攤即將開放，敬請期待",
   "@shop06": {
     "description": "shop_screen.dart"
   },
@@ -2269,7 +2269,7 @@
       "skinName": {}
     }
   },
-  "shop28": "新手禮包限定卡背，到「儲值」分頁看看",
+  "shop28": "新手禮包限定卡背，到「金幣攤」分頁看看",
   "@shop28": {
     "description": "shop_screen.dart"
   },
@@ -2296,7 +2296,7 @@
   "@shop33": {
     "description": "shop_screen.dart"
   },
-  "shop34": "儲值",
+  "shop34": "金幣攤",
   "@shop34": {
     "description": "shop_screen.dart"
   },
@@ -2351,7 +2351,7 @@
   "@shop46": {
     "description": "shop_screen.dart"
   },
-  "shop47": "儲值金幣",
+  "shop47": "買金幣",
   "@shop47": {
     "description": "shop_screen.dart"
   },
@@ -2515,7 +2515,7 @@
   "@widgets03": {
     "description": "game_widgets.dart"
   },
-  "scaffold01": "儲值金幣",
+  "scaffold01": "買金幣",
   "@scaffold01": {
     "description": "night_scaffold.dart"
   },
@@ -2535,7 +2535,7 @@
   "@restore04": {
     "description": "restore_dialog.dart"
   },
-  "restore05": "儲值功能即將開放，敬請期待",
+  "restore05": "金幣攤即將開放，敬請期待",
   "@restore05": {
     "description": "restore_dialog.dart"
   },
@@ -3544,5 +3544,42 @@
   "modes03": "一攤一攤闖關，收集星星",
   "@modes03": {
     "description": "card_modes_screen.dart：玩法說明"
-  }
+  },
+  "stall62": "收入王排行榜",
+  "shop53": "夜市攤位",
+  "shop54": "道具・裝備・卡背",
+  "item26": "備用紙網",
+  "item27": "這一局多 1 支紙網",
+  "item28": "厚紙網",
+  "item29": "這一局紙網比較耐泡、不容易破",
+  "fish26": "用道具（這局不列入排行榜）",
+  "fish27": "看廣告領",
+  "fish28": "多一支紙網！",
+  "fish29": "換上厚紙網！",
+  "fish30": "這局用了道具，不列入排行榜",
+  "shop55": "撈金魚攤",
+  "shop56": "備用紙網・厚紙網",
+  "rank01": "成就 {done}/{total}",
+  "@rank01": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
+  "rank02": "夜市大胃王最高分",
+  "rank03": "每日挑戰（今天）",
+  "rank04": "撈金魚最高分",
+  "rank05": "攤位收入王",
+  "rank06": "我的最佳：{value}",
+  "@rank06": {"placeholders": {"value": {"type": "int"}}},
+  "rank07": "我的累計：🪙 {value}",
+  "@rank07": {"placeholders": {"value": {"type": "int"}}},
+  "rank08": "還沒有紀錄",
+  "rank09": "點一下看全世界排名（Game Center）",
+  "rank10": "看全部排行榜",
+  "tutorial06": "過關拿星星，每攤最多 3 顆，看你能集滿幾顆！",
+  "tutorial07": "金幣可以買道具、裝潢攤位，按＋可以買金幣",
+  "tutorial08": "商店買道具和卡背，每日任務領金幣，排行榜跟全世界比高分",
+  "tutorial09": "商店買道具和卡背，每日任務領金幣，達成成就拿獎勵",
+  "tutorial10": "小吃圖鑑收集吃過的小吃，忘了怎麼玩就看玩法說明",
+  "tutorial11": "下一步",
+  "tutorial12": "知道了",
+  "street68": "金幣攤",
+  "street69": "金幣",
+  "street70": "快來金幣攤補充，馬上回去逛夜市吧！\n買道具、強化裝備、裝潢攤位、換新卡背\n每日簽到、轉盤、看廣告也能領，即將推出更多新品！"
 }

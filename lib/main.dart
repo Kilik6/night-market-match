@@ -73,17 +73,17 @@ Future<void> main() async {
   } else {
     purchases = DevPurchaseService();
   }
-  // 每日提醒：設定時區和通知（不會跳權限詢問），有開提醒的話依今天的進度重排
+  // 每日提醒：設定時區和通知（不會跳權限詢問）；有開就重排，沒設定過的玩家預設開啟（iOS 安靜通知）
   final reminders = LocalReminderService();
-  reminders.init().then((_) {
-    if (store.reminderOn) reminders.reschedule(store);
-  });
+  reminders.init().then((_) => startReminders(store, reminders));
   // 排行榜：iPhone 用 Game Center；Android 等 Play 遊戲服務設定好再接
   final LeaderboardService leaderboards = defaultTargetPlatform == TargetPlatform.iOS
       ? GameCenterLeaderboardService(
           bestScores: () => {
             Leaderboard.endless: store.endlessBest,
             Leaderboard.daily: store.dailyChallengeBest,
+            Leaderboard.goldfish: store.fishBestScore,
+            Leaderboard.stallIncome: store.stallIncomeTotal,
           },
         )
       : const NoLeaderboardService();

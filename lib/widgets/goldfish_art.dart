@@ -314,6 +314,36 @@ class BowlPainter extends CustomPainter {
   bool shouldRepaint(BowlPainter old) => old.fish.length != fish.length;
 }
 
+/// 一隻靜止的金魚貼圖（結算視窗的裝飾）。[size] 是外框邊長，[turns] 是旋轉角度（弧度）。
+class FishSticker extends StatelessWidget {
+  const FishSticker(this.kind, {super.key, this.size = 76, this.turns = 0});
+  final FishKind kind;
+  final double size;
+  final double turns;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(size: Size.square(size), painter: _FishStickerPainter(kind, turns));
+}
+
+class _FishStickerPainter extends CustomPainter {
+  _FishStickerPainter(this.kind, this.turns);
+  final FishKind kind;
+  final double turns;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas
+      ..translate(size.width / 2, size.height / 2)
+      ..rotate(turns);
+    // 頭朝右、尾巴在左，整隻往右挪一點才會置中
+    canvas.translate(size.width * 0.08, 0);
+    paintGoldfish(canvas, kind, size.width * 0.3, 0.8, seed: kind.index);
+  }
+
+  @override
+  bool shouldRepaint(_FishStickerPainter old) => old.kind != kind || old.turns != turns;
+}
+
 /// 下面剩幾支紙網的小圖示。
 class NetIcon extends StatelessWidget {
   const NetIcon({super.key, required this.torn, this.paper = 1, this.size = 34});

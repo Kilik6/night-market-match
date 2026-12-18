@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:night_market_match/game/goldfish_game.dart';
+import 'package:night_market_match/game/items.dart';
 
 /// 模擬玩家：[reaction] 秒才看一次畫面，[patient] 的人會等魚游進網子才撈，沒耐心的人追著魚跑。
 /// 回傳（金幣、幾隻、幾秒）。
@@ -175,5 +176,25 @@ void main() {
         expect(coins / seconds * 60, lessThan(200), reason: '不要比走透透好賺');
       }
     }
+  });
+
+  test('道具：備用紙網多 1 支；厚紙網耗損較少；一局只能用一個', () {
+    final a = GoldfishGame(random: Random(1))..useItem(FishItem.spareNet);
+    expect((a.netTotal, a.netsLeft), (4, 4));
+    a.useItem(FishItem.thickNet);
+    expect(a.wear, 1, reason: '一局只能用一個');
+
+    double soak(GoldfishGame g) {
+      g.fish.clear();
+      g.dip(const Point(50, 50));
+      for (var i = 0; i < 20; i++) {
+        g.tick(0.1);
+      }
+      return 1 - g.paper;
+    }
+
+    final plain = soak(GoldfishGame(random: Random(1)));
+    final thick = soak(GoldfishGame(random: Random(1))..useItem(FishItem.thickNet));
+    expect(thick, closeTo(plain * GoldfishGame.thickWear, 1e-9));
   });
 }

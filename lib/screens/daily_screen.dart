@@ -16,6 +16,7 @@ import '../widgets/coin.dart';
 import '../widgets/game_widgets.dart';
 import '../widgets/night_scaffold.dart';
 import '../widgets/prize_wheel.dart';
+import '../widgets/reminder_prompt.dart';
 import '../l10n/l10n.dart';
 
 /// 每日任務、夜市轉盤與連續簽到。有 [ads] 時可以看廣告多轉轉盤、雙倍領簽到和任務獎勵。
@@ -165,35 +166,8 @@ class _DailyScreenState extends State<DailyScreen> {
     if (_store.checkInStreak == 7) await widget.reviews?.maybeAsk(ReviewMoment.checkInStreak);
   }
 
-  /// 第一次簽到後問一次要不要每天提醒（不在一打開 App 就跳權限詢問，玩家比較願意答應）。
-  Future<void> _askReminder() async {
-    final reminders = widget.reminders;
-    if (reminders == null || _store.reminderAsked || _store.reminderOn) return;
-    await _store.setReminderAsked();
-    if (!mounted) return;
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: NightColors.paper,
-        title: Text(l10n.daily10, style: TextStyle(color: NightColors.ink, fontWeight: FontWeight.w800)),
-        content: Text(l10n.daily11, style: TextStyle(color: NightColors.ink, height: 1.5)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.daily12, style: TextStyle(color: NightColors.ink)),
-          ),
-          TextButton(
-            key: const ValueKey('reminder_yes'),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.daily13, style: TextStyle(color: Color(0xFFA2580A), fontWeight: FontWeight.w700)),
-          ),
-        ],
-      ),
-    );
-    if (yes != true || !await reminders.requestPermission()) return;
-    await _store.setReminderOn(true);
-    await reminders.reschedule(_store);
-  }
+  /// 第一次簽到後問一次要不要每天提醒；iOS 預設開的安靜通知可以趁這時升級成一般通知。
+  Future<void> _askReminder() => askReminder(context, _store, widget.reminders, upgradeQuiet: true);
 
   Future<void> _claimMonthCard() async {
     final coins = await _store.claimMonthCard();

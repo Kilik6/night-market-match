@@ -55,8 +55,15 @@ Reminder planReminder(ProgressStore store, DateTime now) {
 
 /// 每日提醒。畫面只依賴這個介面，測試時換成假的。
 abstract class ReminderService {
-  /// 請使用者允許通知，回傳是否允許。
+  /// 請使用者允許通知，回傳是否允許。iOS 目前是安靜通知的話，會跳出系統詢問升級成一般通知。
   Future<bool> requestPermission();
+
+  /// 不跳任何詢問就能開的通知：iOS 的安靜通知（provisional，只進通知中心、不響不跳橫幅），
+  /// Android 12 以下本來就允許。拿得到回傳 true；Android 13 以上沒權限、或玩家在系統關掉了回傳 false。
+  Future<bool> enableQuietly();
+
+  /// 目前是不是 iOS 的安靜通知（還沒升級成一般通知）。
+  Future<bool> isQuiet();
 
   /// 依目前進度重新排下一則提醒（會先取消之前排的）。
   Future<void> reschedule(ProgressStore store);
@@ -120,6 +127,35 @@ class LocalReminderService implements ReminderService {
   }
 
   @override
+  Future<bool> enableQuietly() async {
+    if (!_ready) return false;
+    try {
+      final ios = _plugin.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
+      if (ios != null) {
+        return await ios.requestPermissions(alert: true, badge: true, sound: true, provisional: true) ?? false;
+      }
+      final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+      if (android != null) return await android.areNotificationsEnabled() ?? false;
+    } catch (e) {
+      debugPrint('安靜通知開啟失敗：$e');
+    }
+    return false;
+  }
+
+  @override
+  Future<bool> isQuiet() async {
+    if (!_ready) return false;
+    try {
+      final ios = _plugin.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
+      final options = await ios?.checkPermissions();
+      return options != null && options.isProvisionalEnabled && !options.isAlertEnabled;
+    } catch (e) {
+      debugPrint('查詢通知權限失敗：$e');
+      return false;
+    }
+  }
+
+  @override
   Future<void> reschedule(ProgressStore store) async {
     if (!_ready) return;
     try {
@@ -148,4 +184,17 @@ class LocalReminderService implements ReminderService {
       debugPrint('取消提醒失敗：$e');
     }
   }
+}
+
+/// App 啟動時：已開提醒就重排；從沒問過、也沒自己設定過的玩家，用不跳詢問的方式預設開啟。
+/// 玩家自己關過（設定或詢問時按「不用了」）就不會再自動打開。
+Future<void> startReminders(ProgressStore store, ReminderService reminders) async {
+  if (store.reminderOn) {
+    await reminders.reschedule(store);
+    return;
+  }
+  if (store.reminderDecided || store.reminderAsked) return;
+  if (!await reminders.enableQuietly()) return;
+  await store.setReminderOn(true);
+  await reminders.reschedule(store);
 }
