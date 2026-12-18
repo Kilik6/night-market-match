@@ -305,6 +305,27 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
   String? _guestLine;
   static const _influencer = 'assets/street/influencer.png';
 
+  /// 觀光團：導遊舉旗帶團員從右邊走來、停在攤位前買、往左走掉。[_tourLine] 是第 [_tourTalker] 位在說話。
+  _Guest? _tour;
+  double _tourX = 0;
+  Duration _tourTime = Duration.zero;
+  int? _tourTalker;
+  String? _tourLine;
+
+  /// 觀光團成員（第一位是導遊，舉著旗子），都戴紅帽子。[dx] 是跟導遊差多遠，[dy] 是腳往前多少（錯開前後排）。
+  /// 圖都面向左（觀光團一路往左走），導遊的圖連旗子，所以比較高。
+  static const _tourMembers = [
+    (image: 'assets/street/tour_guide.png', dx: 0.0, dy: 16.0, height: 134.0),
+    (image: 'assets/street/tour_auntie.png', dx: 46.0, dy: 4.0, height: 104.0),
+    (image: 'assets/street/tour_uncle.png', dx: 86.0, dy: 22.0, height: 108.0),
+    (image: 'assets/street/tour_girl.png', dx: 126.0, dy: 8.0, height: 102.0),
+    (image: 'assets/street/tour_grandma.png', dx: 164.0, dy: 24.0, height: 98.0),
+    (image: 'assets/street/tour_boy.png', dx: 202.0, dy: 12.0, height: 96.0),
+  ];
+
+  /// 導遊停在主角右邊。
+  static double get _tourStop => _stallCenters[StreetStall.mine.index] + 75;
+
   /// 拍照的閃光：整個街景白一下再淡掉。
   late final _flashAnim = AnimationController(vsync: this, duration: const Duration(milliseconds: 500));
 
@@ -333,13 +354,21 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
   }
 
   /// 警察跑過來、吹哨的時候（或網紅走過來拍照），路人閃開（看 [_Passerby.alarmAt]）。
-  double? get _alarmAt =>
-      _police == _Police.running || _police == _Police.arrived || _guest == _Guest.walking || _guest == _Guest.posing
-          ? _policeStop
-          : null;
+  double? get _alarmAt => _police == _Police.running ||
+          _police == _Police.arrived ||
+          _guest == _Guest.walking ||
+          _guest == _Guest.posing ||
+          _tour == _Guest.walking ||
+          _tour == _Guest.posing
+      ? _policeStop
+      : null;
 
   /// 路人閃開時喊的話。
-  String get _alarmLine => _guest != null ? l10n.event25 : l10n.event19;
+  String get _alarmLine => _guest != null
+      ? l10n.event25
+      : _tour != null
+          ? l10n.event31
+          : l10n.event19;
 
   /// 警察停在我的攤位右邊。
   static double get _policeStop => _stallCenters[StreetStall.mine.index] + 95;
@@ -368,9 +397,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
     } else if (rolled.event == StallEvent.influencer) {
       await _influencerVisit();
     } else {
-      _launcher.sounds.play(Sfx.win);
-      await showStallEventNotice(context, rolled.event,
-          portions: rolled.coins ~/ max(1, store.stallStats.price), coins: rolled.coins);
+      await _tourVisit(rolled.coins ~/ max(1, store.stallStats.price), rolled.coins);
     }
     if (mounted) setState(() => _eventRunning = false);
   }
@@ -489,6 +516,155 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
         ),
       ),
     );
+  }
+
+  /// 觀光團：導遊舉旗帶團從畫面右邊走到攤位前，團員輪流喊著買（金幣聲），跳通知後導遊喊「下一站」，全團往左走掉。
+  /// 食材賣完就沒買到，導遊說下次再來。
+  Future<void> _tourVisit(int portions, int coins) async {
+    final sounds = _launcher.sounds;
+    final still = MediaQuery.of(context).disableAnimations;
+    if (_at != StreetStall.mine) {
+      setState(() => _eventRunning = false);
+      _goTo(StreetStall.mine);
+      setState(() => _eventRunning = true);
+    } else {
+      _scrollTo(StreetStall.mine, duration: const Duration(milliseconds: 600));
+    }
+    final offscreen = _viewport / max(0.001, _scale) + 80;
+    setState(() {
+      _tour = _Guest.walking;
+      _tourX = _tourStop + offscreen;
+      _tourTime = Duration.zero;
+      _tourTalker = null;
+      _tourLine = null;
+    });
+    await _wait(const Duration(milliseconds: 50));
+    if (!mounted) return;
+    final walk = still ? const Duration(milliseconds: 1) : const Duration(milliseconds: 2600);
+    setState(() {
+      _tourX = _tourStop;
+      _tourTime = walk;
+    });
+    // 最後一位晚一點到
+    await _wait(walk + Duration(milliseconds: still ? 0 : 180 * (_tourMembers.length - 1) + 100));
+    if (!mounted) return;
+    setState(() => _tour = _Guest.posing);
+    // 停下來才開口（泡泡跟著停好的位置，走路途中不說話）。who 是第幾位團員，-1 是主角。
+    // 庫存不夠十份：主角慌張說只剩幾份，導遊全包；賣完了：主角道歉，導遊說下次再來。
+    final full = portions >= StallEventRules.tourPortions;
+    final script = <({int who, String line, bool coin, _Mood mood})>[
+      (who: 0, line: l10n.event30, coin: false, mood: _Mood.normal),
+      if (coins == 0) ...[
+        (who: -1, line: l10n.event41, coin: false, mood: _Mood.panic),
+        (who: 0, line: l10n.event36, coin: false, mood: _Mood.panic),
+      ] else ...[
+        (who: 0, line: l10n.event35, coin: full, mood: full ? _Mood.smug : _Mood.normal),
+        if (!full) ...[
+          (who: -1, line: l10n.event39(portions), coin: false, mood: _Mood.panic),
+          (who: 0, line: l10n.event40, coin: true, mood: _Mood.smug),
+          (who: 1, line: l10n.event34, coin: false, mood: _Mood.smug),
+        ] else ...[
+          (who: 2, line: l10n.event32, coin: true, mood: _Mood.smug),
+          (who: 1, line: l10n.event34, coin: true, mood: _Mood.smug),
+          (who: 3, line: l10n.event33, coin: true, mood: _Mood.smug),
+        ],
+      ],
+    ];
+    for (final step in script) {
+      setState(() {
+        _tourTalker = step.who >= 0 ? step.who : null;
+        _tourLine = step.who >= 0 ? step.line : null;
+        _playerLine = step.who < 0 ? step.line : null;
+        _mood = step.mood;
+      });
+      if (step.coin) sounds.play(Sfx.coin);
+      await _wait(Duration(milliseconds: still ? 200 : 1100));
+      if (!mounted) return;
+    }
+    setState(() => _playerLine = null);
+    sounds.play(Sfx.win);
+    await showStallEventNotice(context, StallEvent.tourGroup, portions: portions, coins: coins);
+    if (!mounted) return;
+    setState(() {
+      _tourTalker = 0;
+      _tourLine = l10n.event37;
+    });
+    await _wait(Duration(milliseconds: still ? 200 : 1100));
+    if (!mounted) return;
+    final leave = still ? const Duration(milliseconds: 1) : const Duration(milliseconds: 3400);
+    setState(() {
+      _tour = _Guest.leaving;
+      _tourTalker = null;
+      _tourLine = null;
+      _tourX = -_tourMembers.last.dx - 200;
+      _tourTime = leave;
+    });
+    await _wait(leave + Duration(milliseconds: still ? 0 : 180 * (_tourMembers.length - 1) + 100));
+    if (!mounted) return;
+    setState(() {
+      _tour = null;
+      _tourTalker = null;
+      _tourLine = null;
+      _mood = _Mood.normal;
+    });
+  }
+
+  /// 街上的觀光團：每位團員各自一層（一起走、後面的晚一點點），說話的人頭上有泡泡。
+  List<Widget> _tourLayer(double k) {
+    final tour = _tour;
+    if (tour == null) return const [];
+    const bubbleH = 30.0;
+    const boxW = 170.0;
+    return [
+      // 後面的團員先畫、導遊最前面；正在說話的人最後畫，泡泡不會被別人蓋住
+      for (final i in [
+        for (var n = _tourMembers.length - 1; n >= 0; n--)
+          if (n != _tourTalker) n,
+        if (_tourTalker case final t?) t,
+      ])
+        () {
+          final m = _tourMembers[i];
+          final h = m.height * k;
+          final x = (_tourX + m.dx) * k;
+          // 說話的人在畫面外就不顯示泡泡；靠右邊緣的往左推
+          final screenX = x - (_scroll.hasClients ? _scroll.offset : 0);
+          final talking = _tourTalker == i && _tourLine != null && screenX > 0 && screenX < _viewport;
+          final nudge = talking ? min(0.0, _viewport - 8 - (screenX + boxW / 2)) : 0.0;
+          return AnimatedPositioned(
+            key: ValueKey('street_tour_$i'),
+            duration: _tourTime + Duration(milliseconds: _tourTime > const Duration(milliseconds: 10) ? 180 * i : 0),
+            curve: tour == _Guest.leaving ? Curves.easeIn : Curves.easeOut,
+            left: x - boxW / 2,
+            top: (_feetY + m.dy) * k - h - bubbleH,
+            width: boxW,
+            child: IgnorePointer(
+              child: Column(
+                children: [
+                  SizedBox(
+                    height: bubbleH,
+                    child: talking
+                        ? Transform.translate(
+                            offset: Offset(nudge, 0),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: SpeechBubble(_tourLine!, key: const ValueKey('street_tour_line')),
+                            ),
+                          )
+                        : null,
+                  ),
+                  _WalkBob(
+                    walking: tour != _Guest.posing,
+                    child: Image.asset(m.image,
+                        key: i == 0 ? ValueKey('street_tour_${tour.name}') : null,
+                        height: h,
+                        excludeFromSemantics: true),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }(),
+    ];
   }
 
   /// 拍照的閃光。
@@ -1457,6 +1633,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
         // 警察在前排路人後面：路人的對話泡泡不會被擋住
         _policeLayer(k),
         _guestLayer(k),
+        ..._tourLayer(k),
         for (final w in _walkers.where((w) => w.feetY >= _feetY))
           _Passerby(
               walker: w, scale: k, say: _say, busy: _mineBusy, quiet: _intro, alarmAt: _alarmAt, alarmLine: _alarmLine),
@@ -1635,7 +1812,11 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
   /// 網紅加持（客人加倍）的那兩小時：看到貼文的粉絲來排隊、記者來採訪。網紅還在街上時先不出現。
   bool get _fansHere {
     final store = _launcher.store;
-    return store.stallOpened && store.stallBoostUntil != null && store.stallPausedUntil == null && _guest == null;
+    return store.stallOpened &&
+        store.stallBoostUntil != null &&
+        store.stallPausedUntil == null &&
+        _guest == null &&
+        _tour == null;
   }
 
   /// 粉絲擠在排隊客人後面（攤位右前方，略為交疊像一小群）；記者站在攤位左邊、櫃台前，面向攤位。[line] 是輪到他時說的話。

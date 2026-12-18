@@ -50,6 +50,8 @@ Future<void> showStallEventNotice(BuildContext context, StallEvent event, {int p
           CoinText(
             switch (event) {
               StallEvent.influencer => l10n.event09,
+              _ when coins > 0 && portions < StallEventRules.tourPortions =>
+                l10n.event38(StallEventRules.tourPortions, portions, coins),
               _ when coins > 0 => l10n.event11(portions, coins),
               _ => l10n.event12,
             },

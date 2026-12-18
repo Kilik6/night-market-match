@@ -5037,6 +5037,101 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('突發事件：觀光團舉旗走到攤位前，團員輪流買（金幣聲），跳通知後喊下一站往左走掉', (tester) async {
+      StreetScreen.debugForceEvent = StallEvent.tourGroup;
+      addTearDown(() => StreetScreen.debugForceEvent = null);
+      await pumpHome(tester, saved: {
+        ...raidSave(),
+        'stall_stock': 30,
+        'stall_boost_until': DateTime.now().add(const Duration(hours: 1)).toIso8601String(),
+      });
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await runFor(tester, 900);
+      expect(find.byKey(const ValueKey('street_tour_walking')), findsOneWidget);
+      expect(find.byKey(const ValueKey('street_tour_5')), findsOneWidget, reason: '導遊帶 5 位團員');
+      expect(find.byKey(const ValueKey('street_fan_0')), findsNothing, reason: '觀光團在的時候粉絲先讓開');
+      expect(find.byKey(const ValueKey('street_right')), findsNothing, reason: '事件中不能走動');
+      expect(find.text('哇，好多人！'), findsWidgets, reason: '路人讓路');
+      final start = tester.getCenter(find.byKey(const ValueKey('street_tour_0'))).dx;
+      await runFor(tester, 3200);
+      expect(tester.getCenter(find.byKey(const ValueKey('street_tour_0'))).dx, lessThan(start), reason: '從右邊走過來');
+      expect(find.byKey(const ValueKey('street_tour_posing')), findsOneWidget);
+      expect(find.text('各位團員，這攤超有名喔！'), findsOneWidget);
+      expect(sounds.played, isNot(contains(Sfx.coin)));
+      await runFor(tester, 1100);
+      expect(find.text('老闆，十份！'), findsOneWidget);
+      expect(sounds.played, contains(Sfx.coin), reason: '買東西叮噹');
+      expect(find.byKey(const ValueKey('street_player_smug')), findsOneWidget);
+      await runFor(tester, 1100);
+      expect(find.text('我要一份！'), findsOneWidget);
+      await runFor(tester, 3400);
+      expect(find.byKey(const ValueKey('event_tourGroup')), findsOneWidget);
+      expect(store.stallStock, 20, reason: '買走 10 份');
+      await tapAndSettle(tester, find.byKey(const ValueKey('event_ok')));
+      expect(find.text('下一站，出發！'), findsOneWidget);
+      await runFor(tester, 1200);
+      expect(find.byKey(const ValueKey('street_tour_leaving')), findsOneWidget);
+      final stop = tester.getCenter(find.byKey(const ValueKey('street_tour_0'))).dx;
+      await runFor(tester, 1500);
+      expect(tester.getCenter(find.byKey(const ValueKey('street_tour_0'))).dx, lessThan(stop), reason: '往左走');
+      await runFor(tester, 2600);
+      expect(find.byKey(const ValueKey('street_tour_0')), findsNothing, reason: '走出畫面');
+      expect(find.byKey(const ValueKey('street_fan_0')), findsOneWidget, reason: '粉絲回來');
+      expect(find.byKey(const ValueKey('street_player_normal')), findsOneWidget);
+      expect(find.byKey(const ValueKey('street_right')), findsOneWidget, reason: '事件結束可以走動');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('突發事件：觀光團來了但食材賣完，主角慌張道歉、沒有金幣聲，導遊說下次再來', (tester) async {
+      StreetScreen.debugForceEvent = StallEvent.tourGroup;
+      addTearDown(() => StreetScreen.debugForceEvent = null);
+      await pumpHome(tester, saved: raidSave());
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await runFor(tester, 5200);
+      expect(find.text('不好意思，賣完了…'), findsOneWidget);
+      expect(find.byKey(const ValueKey('street_player_panic')), findsOneWidget, reason: '賣完了很慌');
+      await runFor(tester, 1100);
+      expect(find.text('賣完了？下次再來吧！'), findsOneWidget);
+      expect(sounds.played, isNot(contains(Sfx.coin)));
+      await runFor(tester, 1200);
+      expect(find.byKey(const ValueKey('event_tourGroup')), findsOneWidget);
+      expect(find.text('觀光團來了，可惜食材賣完了…快去翻牌補貨！'), findsOneWidget);
+      await tapAndSettle(tester, find.byKey(const ValueKey('event_ok')));
+      await runFor(tester, 5000);
+      expect(find.byKey(const ValueKey('street_tour_0')), findsNothing);
+      expect(find.byKey(const ValueKey('street_player_line')), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('突發事件：觀光團要十份但庫存不夠，主角說只剩幾份，導遊全包，通知提醒補貨', (tester) async {
+      StreetScreen.debugForceEvent = StallEvent.tourGroup;
+      addTearDown(() => StreetScreen.debugForceEvent = null);
+      await pumpHome(tester, saved: {...raidSave(), 'stall_stock': 3});
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await runFor(tester, 5200);
+      expect(find.text('老闆，十份！'), findsOneWidget);
+      expect(find.byKey(const ValueKey('street_player_smug')), findsNothing, reason: '還不知道夠不夠');
+      expect(sounds.played, isNot(contains(Sfx.coin)));
+      await runFor(tester, 1100);
+      expect(find.text('只剩 3 份了…'), findsOneWidget);
+      expect(find.byKey(const ValueKey('street_player_line')), findsOneWidget, reason: '主角頭上的泡泡');
+      expect(find.byKey(const ValueKey('street_player_panic')), findsOneWidget);
+      await runFor(tester, 1100);
+      expect(find.text('那就全部包了！'), findsOneWidget);
+      expect(sounds.played, contains(Sfx.coin));
+      expect(find.byKey(const ValueKey('street_player_smug')), findsOneWidget);
+      expect(find.byKey(const ValueKey('street_player_line')), findsNothing);
+      await runFor(tester, 2400);
+      expect(find.byKey(const ValueKey('event_tourGroup')), findsOneWidget);
+      final coins = store.stallPending - 100;
+      expect(findCoinText('觀光團想買 10 份，庫存只剩 3 份…多賺 🪙 $coins，快去翻牌補貨！'), findsOneWidget);
+      expect(store.stallStock, 0);
+      await tapAndSettle(tester, find.byKey(const ValueKey('event_ok')));
+      await runFor(tester, 5000);
+      expect(find.byKey(const ValueKey('street_tour_0')), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('突發事件：暫停營業時攤位掛牌子、沒有客人，夜市街也標「暫停營業」；網紅加持顯示剩幾分', (tester) async {
       final now = DateTime.now();
       await pumpHome(tester, saved: {

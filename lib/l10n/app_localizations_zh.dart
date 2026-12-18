@@ -2851,4 +2851,44 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get street75 => '下次還要來！';
+
+  @override
+  String get event30 => '各位團員，這攤超有名喔！';
+
+  @override
+  String get event31 => '哇，好多人！';
+
+  @override
+  String get event32 => '我要一份！';
+
+  @override
+  String get event33 => '好香喔～';
+
+  @override
+  String get event34 => '拍照拍照📸';
+
+  @override
+  String get event35 => '老闆，十份！';
+
+  @override
+  String get event36 => '賣完了？下次再來吧！';
+
+  @override
+  String get event37 => '下一站，出發！';
+
+  @override
+  String event38(int want, int portions, int coins) {
+    return '觀光團想買 $want 份，庫存只剩 $portions 份…多賺 🪙 $coins，快去翻牌補貨！';
+  }
+
+  @override
+  String event39(int portions) {
+    return '只剩 $portions 份了…';
+  }
+
+  @override
+  String get event40 => '那就全部包了！';
+
+  @override
+  String get event41 => '不好意思，賣完了…';
 }

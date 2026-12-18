@@ -4875,6 +4875,78 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'下次還要來！'**
   String get street75;
+
+  /// No description provided for @event30.
+  ///
+  /// In zh, this message translates to:
+  /// **'各位團員，這攤超有名喔！'**
+  String get event30;
+
+  /// No description provided for @event31.
+  ///
+  /// In zh, this message translates to:
+  /// **'哇，好多人！'**
+  String get event31;
+
+  /// No description provided for @event32.
+  ///
+  /// In zh, this message translates to:
+  /// **'我要一份！'**
+  String get event32;
+
+  /// No description provided for @event33.
+  ///
+  /// In zh, this message translates to:
+  /// **'好香喔～'**
+  String get event33;
+
+  /// No description provided for @event34.
+  ///
+  /// In zh, this message translates to:
+  /// **'拍照拍照📸'**
+  String get event34;
+
+  /// No description provided for @event35.
+  ///
+  /// In zh, this message translates to:
+  /// **'老闆，十份！'**
+  String get event35;
+
+  /// No description provided for @event36.
+  ///
+  /// In zh, this message translates to:
+  /// **'賣完了？下次再來吧！'**
+  String get event36;
+
+  /// No description provided for @event37.
+  ///
+  /// In zh, this message translates to:
+  /// **'下一站，出發！'**
+  String get event37;
+
+  /// No description provided for @event38.
+  ///
+  /// In zh, this message translates to:
+  /// **'觀光團想買 {want} 份，庫存只剩 {portions} 份…多賺 🪙 {coins}，快去翻牌補貨！'**
+  String event38(int want, int portions, int coins);
+
+  /// No description provided for @event39.
+  ///
+  /// In zh, this message translates to:
+  /// **'只剩 {portions} 份了…'**
+  String event39(int portions);
+
+  /// No description provided for @event40.
+  ///
+  /// In zh, this message translates to:
+  /// **'那就全部包了！'**
+  String get event40;
+
+  /// No description provided for @event41.
+  ///
+  /// In zh, this message translates to:
+  /// **'不好意思，賣完了…'**
+  String get event41;
 }
 
 class _AppLocalizationsDelegate
