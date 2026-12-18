@@ -21,6 +21,7 @@ enum CoinSource {
   monthCard,
   adFreeBonus,
   coinPack,
+  rival,
 }
 
 /// 遊戲經濟統計：金幣怎麼賺、怎麼花，以及玩家目前的狀況，送到 Firebase Analytics。

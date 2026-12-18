@@ -13,6 +13,7 @@ import '../widgets/coin.dart';
 import '../widgets/home_buttons.dart';
 import '../widgets/match_effects.dart';
 import '../widgets/night_scaffold.dart';
+import '../widgets/rival_card.dart';
 import '../widgets/stall_decor_sheet.dart';
 import '../widgets/stall_party.dart';
 import '../widgets/street_art.dart';
@@ -80,7 +81,25 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
   Future<void> _start() async {
     // 開張（付開張費）在夜市街做，這裡只結算
     await _store.settleStall();
-    if (mounted) setState(() {});
+    await _store.syncRival();
+    if (!mounted) return;
+    setState(() {});
+    await _showRivalResult();
+  }
+
+  /// 上週的擂台還沒領獎就跳結算。
+  Future<void> _showRivalResult() async {
+    final result = _store.rivalResult;
+    if (result == null) return;
+    final ok = await showRivalResult(context, result);
+    if (ok != true || !mounted) return;
+    final got = await _store.claimRival();
+    if (!mounted) return;
+    if (got > 0) {
+      widget.launcher.sounds.play(Sfx.coin);
+      _toast(l10n.rival26(got));
+    }
+    setState(() {});
   }
 
   @override
@@ -117,6 +136,7 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
         return;
       }
     }
+    final hadResult = _store.rivalResult != null;
     final got = await _store.collectStall(doubled: doubled);
     final boards = widget.launcher.leaderboards;
     if (got > 0 && boards.available) unawaited(boards.submit(Leaderboard.stallIncome, _store.stallIncomeTotal));
@@ -124,6 +144,8 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
     widget.launcher.sounds.play(Sfx.coin);
     setState(() {});
     _toast(l10n.stall11(got));
+    // 開著攤位頁跨過週一，領收入時才換週：上週的結果這時跳出來
+    if (!hadResult) await _showRivalResult();
   }
 
   Future<void> _topUp() async {
@@ -375,6 +397,10 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
                   const SizedBox(height: 10),
                   _income(stats),
                   const SizedBox(height: 10),
+                  if (_store.rivalWeek case final week?) ...[
+                    RivalCard(week: week, now: _store.now, champion: _store.rivalChampion),
+                    const SizedBox(height: 10),
+                  ],
                   _upgradeRow(stats),
                   const SizedBox(height: 8),
                   _dishRow(stats),

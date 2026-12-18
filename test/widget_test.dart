@@ -22,6 +22,7 @@ import 'package:night_market_match/screens/level_select_screen.dart';
 import 'package:night_market_match/services/economy.dart';
 import 'package:night_market_match/game/matching_game.dart';
 import 'package:night_market_match/game/night_market_data.dart';
+import 'package:night_market_match/game/rival.dart';
 import 'package:night_market_match/game/wheel.dart';
 import 'package:night_market_match/screens/endless_screen.dart';
 import 'package:night_market_match/screens/game_screen.dart';
@@ -4671,12 +4672,129 @@ void main() {
       expect(find.byKey(const ValueKey('stall_normal')), findsOneWidget, reason: '剛開張普普通通');
       expect(find.text('普普通通'), findsOneWidget);
       expect(find.text('一份烤魷魚！'), findsOneWidget, reason: '客人點招牌菜');
-      expect(findCoinText('🪙 0'), findsNWidgets(2), reason: '右上角金幣和攤位收入都是 0');
+      expect(tester.widget<CoinText>(find.byKey(const ValueKey('coins'))).text, '🪙 0', reason: '右上角金幣是 0');
+      expect(tester.widget<CoinText>(find.byKey(const ValueKey('stall_pending'))).text, '🪙 0', reason: '攤位收入是 0');
 
       await tapAndSettle(tester, find.byKey(const ValueKey('stall_collect')));
       await tapAndSettle(tester, find.byKey(const ValueKey('stall_collect_ad')));
       expect(ads.rewardedShown, 0, reason: '沒有收入時按鈕不能按');
       expect(store.coins, 0);
+      expect(tester.takeException(), isNull);
+    });
+
+    /// 已經開張的攤位：從夜市街走進去。
+    Future<void> enterOpenedStall(WidgetTester tester) async {
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_mine')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('open_stall')));
+    }
+
+    String dateKey(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+    testWidgets('隔壁攤擂台：攤位頁有本週擂台卡片，夜市街攤位旁插小旗子', (tester) async {
+      await pumpHome(tester, saved: {
+        'stall_last': DateTime.now().toIso8601String(),
+        'stall_menu': ['chicken_cutlet'],
+        'stall_stock': 0,
+      });
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_mine')));
+      expect(find.byKey(const ValueKey('street_rival_on')), findsOneWidget, reason: '還沒有收入，擂台中');
+      expect(find.text('⚔️ 擂台中'), findsOneWidget);
+      await tapAndSettle(tester, find.byKey(const ValueKey('open_stall')));
+
+      final week = store.rivalWeek!;
+      expect(find.byKey(const ValueKey('rival_card')), findsOneWidget);
+      expect(find.text('本週擂台：${['雞排阿伯', '冰店阿嬤', '魷魚哥', '珍奶妹'][week.index % 4]}'), findsOneWidget);
+      expect(findCoinText('再翻 ${week.gamesToNext()} 局就能拿🥉 打平（🪙 100）'), findsOneWidget);
+      expect(find.byKey(const ValueKey('rival_champion')), findsNothing);
+      for (final t in ['bronze', 'silver', 'gold']) {
+        expect(find.byKey(ValueKey('rival_medal_$t')), findsOneWidget);
+      }
+      expect(find.byKey(const ValueKey('rival_result')), findsNothing, reason: '沒有上週結果不跳結算');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('隔壁攤擂台：上週的結果一進攤位就跳出來，領獎拿金幣，大勝這週掛稱號', (tester) async {
+      final now = DateTime.now();
+      final lastMonday = RivalWeek.mondayOf(now).subtract(const Duration(days: 7));
+      final last = DateTime(lastMonday.year, lastMonday.month, lastMonday.day);
+      await pumpHome(tester, saved: {
+        'coins': 10,
+        'stall_last': now.toIso8601String(),
+        'stall_menu': ['chicken_cutlet'],
+        'stall_stock': 0,
+        'stall_rival_week': dateKey(RivalWeek.mondayOf(now)),
+        'stall_rival_start': RivalWeek.mondayOf(now).toIso8601String(),
+        'stall_rival_base': 0,
+        'stall_rival_price': 3,
+        'stall_rival_done_week': dateKey(last),
+        'stall_rival_done_start': last.toIso8601String(),
+        'stall_rival_done_price': 3,
+        'stall_rival_done_earned': 1400,
+      });
+      await enterOpenedStall(tester);
+      expect(find.byKey(const ValueKey('rival_result')), findsOneWidget);
+      expect(find.text('上週擂台結果'), findsOneWidget);
+      expect(find.text('🥇 大勝'), findsOneWidget);
+      expect(findCoinText('🪙 1400'), findsOneWidget);
+      expect(findCoinText('🪙 900'), findsOneWidget, reason: '對手停在小贏的目標 300 份 × 3');
+
+      await tapAndSettle(tester, find.byKey(const ValueKey('rival_claim')));
+      expect(find.byKey(const ValueKey('rival_result')), findsNothing);
+      expect(store.coins, 510);
+      expect(findCoinText('領到擂台獎勵 🪙 500！'), findsOneWidget);
+      expect(find.byKey(const ValueKey('rival_champion')), findsOneWidget);
+      expect(store.rivalResult, isNull);
+
+      await tapAndSettle(tester, find.byKey(const ValueKey('back')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('open_stall')));
+      expect(find.byKey(const ValueKey('rival_result')), findsNothing, reason: '領過就不再跳');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('隔壁攤擂台：沒達標也會告訴你，按「好，下週再來」不給金幣', (tester) async {
+      final now = DateTime.now();
+      final lastMonday = RivalWeek.mondayOf(now).subtract(const Duration(days: 7));
+      final last = DateTime(lastMonday.year, lastMonday.month, lastMonday.day);
+      await pumpHome(tester, saved: {
+        'coins': 10,
+        'stall_last': now.toIso8601String(),
+        'stall_menu': ['chicken_cutlet'],
+        'stall_stock': 0,
+        'stall_rival_done_week': dateKey(last),
+        'stall_rival_done_start': last.toIso8601String(),
+        'stall_rival_done_price': 3,
+        'stall_rival_done_earned': 30,
+      });
+      await enterOpenedStall(tester);
+      expect(find.text('這次沒達標，下週再拚！'), findsOneWidget);
+      await tapAndSettle(tester, find.byKey(const ValueKey('rival_claim')));
+      expect(store.coins, 10);
+      expect(store.rivalResult, isNull);
+      expect(find.byKey(const ValueKey('rival_card')), findsOneWidget);
+    });
+
+    testWidgets('隔壁攤擂台：卡片在小螢幕上不跑版', (tester) async {
+      await pumpHome(tester, saved: {
+        'stall_last': DateTime.now().toIso8601String(),
+        'stall_menu': ['chicken_cutlet'],
+        'stall_stock': 0,
+        'stall_income_total': 99999,
+        'stall_rival_week': dateKey(RivalWeek.mondayOf(DateTime.now())),
+        'stall_rival_start': RivalWeek.mondayOf(DateTime.now()).toIso8601String(),
+        'stall_rival_base': 0,
+        'stall_rival_price': 8,
+      });
+      tester.view.physicalSize = const Size(320 * 3, 568 * 3);
+      await tester.pump();
+      await enterOpenedStall(tester);
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('rival_card')), 200,
+          scrollable: find.byType(Scrollable).last);
+      await settle(tester);
+      final card = tester.getRect(find.byKey(const ValueKey('rival_card')));
+      expect(card.right, lessThanOrEqualTo(320));
+      expect(findCoinText('大勝！下週一來領 🪙 500'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -4798,6 +4916,7 @@ void main() {
       await tapAndSettle(tester, find.byKey(const ValueKey('play')));
       await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_mine')));
       await tapAndSettle(tester, find.byKey(const ValueKey('open_stall')));
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('stall_decor')), 100);
       await tester.ensureVisible(find.byKey(const ValueKey('stall_decor')));
       await tapAndSettle(tester, find.byKey(const ValueKey('stall_decor')));
 
@@ -5167,6 +5286,10 @@ void main() {
       expect(find.text('攤車 Lv.2'), findsOneWidget);
 
       await tester.scrollUntilVisible(find.byKey(const ValueKey('stall_add_dish')), 100);
+      await tester.ensureVisible(find.byKey(const ValueKey('stall_add_dish')));
+      // 升級的提示條會蓋住畫面底部的按鈕，等它收起來
+      await tester.pump(const Duration(seconds: 3));
+      await settle(tester);
       await tapAndSettle(tester, find.byKey(const ValueKey('stall_add_dish')));
       expect(find.text('選一道招牌菜上架'), findsOneWidget);
       expect(find.byKey(const ValueKey('dish_bubble_tea')), findsNothing, reason: '已經上架的不會再列出來');

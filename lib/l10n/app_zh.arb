@@ -3581,5 +3581,76 @@
   "tutorial12": "知道了",
   "street68": "金幣攤",
   "street69": "金幣",
-  "street70": "快來金幣攤補充，馬上回去逛夜市吧！\n買道具、強化裝備、裝潢攤位、換新卡背\n每日簽到、轉盤、看廣告也能領，即將推出更多新品！"
+  "street70": "快來金幣攤補充，馬上回去逛夜市吧！\n買道具、強化裝備、裝潢攤位、換新卡背\n每日簽到、轉盤、看廣告也能領，即將推出更多新品！",
+  "rival01": "本週擂台",
+  "rival02": "雞排阿伯",
+  "rival03": "冰店阿嬤",
+  "rival04": "魷魚哥",
+  "rival05": "珍奶妹",
+  "rival06": "「少年仔，這禮拜看誰賣得多！」",
+  "rival07": "「阿嬤做四十年了，你慢慢學。」",
+  "rival08": "「我的炭火可是很旺的喔！」",
+  "rival09": "「我的客人都在排隊，你呢？」",
+  "rival10": "還剩 {days} 天 {hours} 小時",
+  "@rival10": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "rival11": "剩不到 1 小時",
+  "rival12": "你",
+  "rival13": "再翻 {games} 局就能拿{medal}（🪙 {coins}）",
+  "@rival13": {
+    "placeholders": {
+      "games": {
+        "type": "int"
+      },
+      "medal": {
+        "type": "String"
+      },
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "rival14": "大勝！下週一來領 🪙 {coins}",
+  "@rival14": {
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "rival15": "🥉 打平",
+  "rival16": "🥈 小贏",
+  "rival17": "🥇 大勝",
+  "rival18": "上週擂台結果",
+  "rival19": "這次沒達標，下週再拚！",
+  "rival20": "領取 🪙 {coins}",
+  "@rival20": {
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "rival21": "好，下週再來",
+  "rival22": "👑 夜市新霸主",
+  "rival23": "領攤位收入就會算進擂台（看廣告多拿的不算）",
+  "rival24": "⚔️ 擂台中",
+  "rival25": "👑 領先",
+  "rival26": "領到擂台獎勵 🪙 {coins}！",
+  "@rival26": {
+    "placeholders": {
+      "coins": {
+        "type": "int"
+      }
+    }
+  },
+  "rival27": "大勝，本週稱號「夜市新霸主」"
 }
