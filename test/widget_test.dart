@@ -5989,6 +5989,31 @@ void main() {
       expect(await waitFor('今天一定要破紀錄！'), isTrue, reason: '下一圈換一句');
     });
 
+    testWidgets('夜市街：路人會走到撈金魚攤前面撈、在金幣攤前停下，各 5 句台詞每圈換一句', (tester) async {
+      Future<bool> waitFor(String text) async {
+        for (var i = 0; i < 600; i++) {
+          if (find.text(text).evaluate().isNotEmpty) return true;
+          await tester.pump(const Duration(milliseconds: 500));
+        }
+        return false;
+      }
+
+      Finder walker(String image) => find
+          .byWidgetPredicate((w) => w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == image);
+
+      await pumpHome(tester);
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      final streetFeet = tester.getRect(walker('assets/street/walker_7.png')).bottom;
+      expect(await waitFor('撈到一隻了！'), isTrue, reason: '撈金魚攤');
+      expect(tester.getRect(walker('assets/street/walker_7.png')).bottom, lessThan(streetFeet - 20),
+          reason: '往上走到撈金魚攤前面');
+      expect(find.text('這攤什麼時候開啊？').evaluate().length, lessThanOrEqualTo(2), reason: '撈金魚攤不再說還沒開');
+      expect(await waitFor('紙網又破了啦～'), isTrue, reason: '下一圈換一句');
+      expect(await waitFor('換點金幣來玩！'), isTrue, reason: '金幣攤');
+      expect(await waitFor('金幣攤好閃喔～'), isTrue, reason: '下一圈換一句');
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('夜市街：網紅加持期間粉絲排隊、記者採訪，沒加持或暫停營業時不在', (tester) async {
       await pumpHome(tester, saved: {
         'stall_last': DateTime.now().toIso8601String(),
