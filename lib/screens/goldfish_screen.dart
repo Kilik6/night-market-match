@@ -295,6 +295,7 @@ class GoldfishScreenState extends State<GoldfishScreen> with SingleTickerProvide
     final best = store.fishBest;
     final usedItem = game.item != null;
     // 用了道具的那局只算個人紀錄（撈幾隻），不送排行榜
+    await store.recordFishCatch(game.caught.map((f) => f.kind));
     final isBest = await store.recordFishRound(count, score: usedItem ? 0 : coins);
     final boards = widget.launcher.leaderboards;
     if (coins > 0 && !usedItem && boards.available) unawaited(boards.submit(Leaderboard.goldfish, coins));

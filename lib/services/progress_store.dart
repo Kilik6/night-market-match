@@ -8,6 +8,7 @@ import 'economy.dart';
 import '../game/achievements.dart';
 import '../game/card_skins.dart';
 import '../game/daily_challenge.dart';
+import '../game/goldfish_game.dart';
 import '../game/items.dart';
 import '../game/night_market_data.dart';
 import '../game/rival.dart';
@@ -148,11 +149,31 @@ class ProgressStore {
 
   /// 加金幣（[source] 記到經濟統計，[ad] 是看廣告多拿的）。扣金幣請用 [_spendCoins]。
   Future<void> addCoins(int amount, {CoinSource? source, bool ad = false}) async {
+    await _keepEarnedBaseline();
     await _prefs.setInt(_coinsKey, coins + amount);
     if (source != null) Economy.earn(source, amount, ad: ad);
+    if (source != null && amount > 0 && !_boughtSources.contains(source)) {
+      await _prefs.setInt(_coinsEarnedKey, coinsEarned + amount);
+    }
+  }
+
+  /// 累計賺過的金幣（不含儲值買的），圖鑑的金幣收藏用。
+  /// 更新前就在玩的人沒有紀錄：第一次加減金幣前，先用當時持有的金幣當起點。
+  int get coinsEarned => _prefs.getInt(_coinsEarnedKey) ?? coins;
+  static const _coinsEarnedKey = 'stat_coins_earned';
+  static const _boughtSources = {
+    CoinSource.coinPack,
+    CoinSource.starterPack,
+    CoinSource.monthCard,
+    CoinSource.adFreeBonus
+  };
+
+  Future<void> _keepEarnedBaseline() async {
+    if (!_prefs.containsKey(_coinsEarnedKey)) await _prefs.setInt(_coinsEarnedKey, coins);
   }
 
   Future<void> _spendCoins(int amount, String item) async {
+    await _keepEarnedBaseline();
     await _prefs.setInt(_coinsKey, coins - amount);
     Economy.spend(item, amount);
   }
@@ -386,6 +407,17 @@ class ProgressStore {
     await addFishItem(item, -1);
     _bumpDaily('item');
     return true;
+  }
+
+  /// 圖鑑：這種金魚總共撈到幾隻（從有圖鑑的版本開始算）。
+  int fishCaught(FishKind kind) => _prefs.getInt('fish_caught_${kind.name}') ?? 0;
+
+  /// 記下這局撈到的魚（圖鑑用）。
+  Future<void> recordFishCatch(Iterable<FishKind> kinds) async {
+    for (final k in FishKind.values) {
+      final n = kinds.where((f) => f == k).length;
+      if (n > 0) await _prefs.setInt('fish_caught_${k.name}', fishCaught(k) + n);
+    }
   }
 
   /// 撈金魚單局最高得分（金幣，不含看廣告加倍、不含用道具的局），送到排行榜用。

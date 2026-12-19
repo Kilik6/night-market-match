@@ -2066,6 +2066,45 @@ void main() {
       expect(find.textContaining('撒上胡椒鹽'), findsOneWidget);
     });
 
+    testWidgets('圖鑑分頁：金魚撈到過的收錄、金幣依累計賺過的金幣（不含儲值）解鎖收藏', (tester) async {
+      await pumpHome(tester, saved: {
+        'foods': ['雞排'],
+        'coins': 6000,
+        'fish_caught_red': 3,
+        'fish_caught_gold': 1,
+      });
+      expect(store.coinsEarned, 6000, reason: '舊存檔沒有累計：從持有的金幣算起');
+      await store.addCoins(1000, source: CoinSource.coinPack);
+      expect(store.coinsEarned, 6000, reason: '儲值買的不算');
+      await store.addCoins(500, source: CoinSource.goldfish);
+      expect(store.coinsEarned, 6500);
+
+      expect(find.descendant(of: find.byKey(const ValueKey('guide')), matching: find.text('圖鑑收集')), findsOneWidget,
+          reason: '首頁入口叫圖鑑收集');
+      await tapAndSettle(tester, find.byKey(const ValueKey('guide')));
+      expect(find.text('小吃圖鑑 1 / 20'), findsOneWidget, reason: '預設是小吃分頁');
+
+      await tapAndSettle(tester, find.byKey(const ValueKey('guide_tab_fish')));
+      expect(find.text('金魚圖鑑 2 / 4'), findsOneWidget);
+      expect(find.text('撈到 3 隻'), findsOneWidget);
+      expect(find.text('尚未撈到'), findsNWidgets(2), reason: '花金魚、黑金魚還沒撈到');
+      await tapAndSettle(tester, find.byKey(const ValueKey('guide_fish_black')));
+      expect(find.byType(AlertDialog), findsNothing, reason: '沒撈到的點不開');
+      await tapAndSettle(tester, find.byKey(const ValueKey('guide_fish_red')));
+      expect(find.textContaining('新手最好撈'), findsOneWidget);
+      expect(findCoinText('撈到 3 隻・每隻 🪙 4'), findsOneWidget);
+      await tapAndSettle(tester, find.text('關閉'));
+
+      await tapAndSettle(tester, find.byKey(const ValueKey('guide_tab_coins')));
+      expect(find.text('金幣收藏 2 / 6'), findsOneWidget, reason: '6,500 解鎖 1,000 和 5,000 兩樣');
+      expect(findCoinText('累計賺過 🪙 6,500'), findsOneWidget);
+      expect(findCoinText('累計 🪙 20,000'), findsOneWidget, reason: '還沒解鎖的顯示門檻');
+      await tapAndSettle(tester, find.byKey(const ValueKey('guide_coin_silver')));
+      expect(find.text('銀幣塔'), findsWidgets);
+      expect(findCoinText('累計賺到 🪙 5,000 解鎖'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('設定：音樂和音效開關會存檔', (tester) async {
       await pumpHome(tester);
       await tapAndSettle(tester, find.byKey(const ValueKey('settings')));
@@ -4385,7 +4424,7 @@ void main() {
       await tapAndSettle(tester, find.byKey(const ValueKey('tutorial_next')));
       await tester.pump();
 
-      expect(tip('小吃圖鑑收集吃過的小吃，忘了怎麼玩就看玩法說明'), findsOneWidget);
+      expect(tip('圖鑑收集小吃、金魚和金幣收藏，忘了怎麼玩就看玩法說明'), findsOneWidget);
       expect(find.byKey(const ValueKey('tutorial_skip')), findsNothing, reason: '最後一步不用跳過');
       expect(find.text('知道了'), findsOneWidget);
       await tapAndSettle(tester, find.byKey(const ValueKey('tutorial_next')));
@@ -5401,10 +5440,13 @@ void main() {
       expect(find.byType(ResultDialog), findsOneWidget);
       expect(find.text('紅金魚 ×1'), findsOneWidget);
       expect(store.fishBest, 1);
+      expect(store.fishCaught(FishKind.red), 1, reason: '圖鑑記下撈到的魚');
+      expect(store.fishCaught(FishKind.gold), 0);
       await tester.tap(find.text('看廣告，金幣 ×2'));
       await settle(tester);
       await settle(tester);
       expect(store.coins, 108);
+      expect(store.coinsEarned, 108, reason: '舊存檔從持有的 100 算起，加上這局賺的 8');
       expect(find.byKey(const ValueKey('fish_hint')), findsOneWidget, reason: '接著再撈一局');
       expect(tester.widget<Text>(find.byKey(const ValueKey('fish_count'))).data, '0');
 
