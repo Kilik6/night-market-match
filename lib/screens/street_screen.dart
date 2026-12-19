@@ -102,6 +102,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
   static const _balloonsStop = 1256.0;
   static const _pinballStop = 1560.0;
   static const _fishStop = 790.0;
+  static const _coinsStop = 1045.0;
 
   /// 站到攤位櫃台前面時腳踩的位置（以圖高 576 計）。
   static const _counterY = 418.0;
@@ -127,9 +128,14 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
         speed: 42,
         phase: 0.05,
         height: 112),
-    // 逛到還沒開的射氣球攤看看
+    // 先在金幣攤前停一下，再逛到還沒開的射氣球攤看看
     _Walker('assets/street/walker_2.png',
-        stops: [_Stop(700), _Stop(_balloonsStop, pause: 2.4, line: _Line.comingSoon), _Stop(1450)],
+        stops: [
+          _Stop(700),
+          _Stop(_coinsStop, pause: 2.4, line: _Line.coins),
+          _Stop(_balloonsStop, pause: 2.4, line: _Line.comingSoon),
+          _Stop(1450),
+        ],
         feetY: 548,
         speed: 28,
         phase: 0.6,
@@ -161,9 +167,15 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
         speed: 32,
         phase: 0.4,
         height: 98),
-    // 在下一個開張的撈金魚攤前張望
+    // 往上走到撈金魚攤前面撈一下
     _Walker('assets/street/walker_7.png',
-        stops: [_Stop(1150), _Stop(_fishStop, pause: 2.4, line: _Line.comingSoon), _Stop(620)],
+        stops: [
+          _Stop(1150),
+          _Stop(_fishStop + 30),
+          _Stop(_fishStop, y: _counterY, pause: 3.2, line: _Line.fish),
+          _Stop(_fishStop - 30),
+          _Stop(620),
+        ],
         feetY: 540,
         speed: 36,
         phase: 0.2,
@@ -187,6 +199,10 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
         lines = [l10n.street36, l10n.street38, l10n.street39];
       case _Line.cardsToo:
         lines = [l10n.street37, l10n.street40, l10n.street41];
+      case _Line.fish:
+        lines = [l10n.street76, l10n.street77, l10n.street78, l10n.street79, l10n.street80];
+      case _Line.coins:
+        lines = [l10n.street81, l10n.street82, l10n.street83, l10n.street84, l10n.street85];
       case _Line.comingSoon:
         lines = [l10n.street42, l10n.street43, l10n.street44];
       case _Line.mine:
@@ -2563,7 +2579,7 @@ class _WalkBobState extends State<_WalkBob> with SingleTickerProviderStateMixin 
 enum _Heat { hot, warm, cold }
 
 /// 路人在攤位前停下來說的話。
-enum _Line { mine, cards, cardsToo, comingSoon }
+enum _Line { mine, cards, cardsToo, fish, coins, comingSoon }
 
 /// 路人行程的一站：走到 [x]（以圖寬 1728 計，是路人的中心）後停 [pause] 秒；有 [line] 就冒泡泡說話。
 /// [y] 是腳踩的位置（以圖高 576 計），沒給就走在自己平常那條線上；給比較小的值就是往上走到攤位前面。

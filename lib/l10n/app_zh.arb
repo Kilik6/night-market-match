@@ -3745,5 +3745,15 @@
   "event39": "只剩 {portions} 份了…",
   "@event39": {"placeholders": {"portions": {"type": "int"}}},
   "event40": "那就全部包了！",
-  "event41": "不好意思，賣完了…"
+  "event41": "不好意思，賣完了…",
+  "street76": "撈到一隻了！",
+  "street77": "紙網又破了啦～",
+  "street78": "這隻好大！",
+  "street79": "金魚好可愛～",
+  "street80": "再撈一次！",
+  "street81": "換點金幣來玩！",
+  "street82": "金幣攤好閃喔～",
+  "street83": "存錢買裝備！",
+  "street84": "金幣越多越好！",
+  "street85": "今天來換一包！"
 }

@@ -4947,6 +4947,66 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'不好意思，賣完了…'**
   String get event41;
+
+  /// No description provided for @street76.
+  ///
+  /// In zh, this message translates to:
+  /// **'撈到一隻了！'**
+  String get street76;
+
+  /// No description provided for @street77.
+  ///
+  /// In zh, this message translates to:
+  /// **'紙網又破了啦～'**
+  String get street77;
+
+  /// No description provided for @street78.
+  ///
+  /// In zh, this message translates to:
+  /// **'這隻好大！'**
+  String get street78;
+
+  /// No description provided for @street79.
+  ///
+  /// In zh, this message translates to:
+  /// **'金魚好可愛～'**
+  String get street79;
+
+  /// No description provided for @street80.
+  ///
+  /// In zh, this message translates to:
+  /// **'再撈一次！'**
+  String get street80;
+
+  /// No description provided for @street81.
+  ///
+  /// In zh, this message translates to:
+  /// **'換點金幣來玩！'**
+  String get street81;
+
+  /// No description provided for @street82.
+  ///
+  /// In zh, this message translates to:
+  /// **'金幣攤好閃喔～'**
+  String get street82;
+
+  /// No description provided for @street83.
+  ///
+  /// In zh, this message translates to:
+  /// **'存錢買裝備！'**
+  String get street83;
+
+  /// No description provided for @street84.
+  ///
+  /// In zh, this message translates to:
+  /// **'金幣越多越好！'**
+  String get street84;
+
+  /// No description provided for @street85.
+  ///
+  /// In zh, this message translates to:
+  /// **'今天來換一包！'**
+  String get street85;
 }
 
 class _AppLocalizationsDelegate

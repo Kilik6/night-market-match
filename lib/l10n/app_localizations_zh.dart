@@ -2891,4 +2891,34 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get event41 => '不好意思，賣完了…';
+
+  @override
+  String get street76 => '撈到一隻了！';
+
+  @override
+  String get street77 => '紙網又破了啦～';
+
+  @override
+  String get street78 => '這隻好大！';
+
+  @override
+  String get street79 => '金魚好可愛～';
+
+  @override
+  String get street80 => '再撈一次！';
+
+  @override
+  String get street81 => '換點金幣來玩！';
+
+  @override
+  String get street82 => '金幣攤好閃喔～';
+
+  @override
+  String get street83 => '存錢買裝備！';
+
+  @override
+  String get street84 => '金幣越多越好！';
+
+  @override
+  String get street85 => '今天來換一包！';
 }
