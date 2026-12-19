@@ -2145,7 +2145,7 @@ abstract class AppLocalizations {
   /// home_screen.dart
   ///
   /// In zh, this message translates to:
-  /// **'小吃圖鑑'**
+  /// **'圖鑑收集'**
   String get home11;
 
   /// home_screen.dart
@@ -2435,7 +2435,7 @@ abstract class AppLocalizations {
   /// how_to_play_screen.dart
   ///
   /// In zh, this message translates to:
-  /// **'小吃圖鑑：配對過的小吃會收錄進圖鑑，看看每一樣小吃的介紹。'**
+  /// **'圖鑑收集：配對過的小吃、撈到的金魚、賺到的金幣收藏都會收錄，看看每一樣的介紹。'**
   String get howTo42;
 
   /// level_select_screen.dart
@@ -4477,7 +4477,7 @@ abstract class AppLocalizations {
   /// No description provided for @tutorial10.
   ///
   /// In zh, this message translates to:
-  /// **'小吃圖鑑收集吃過的小吃，忘了怎麼玩就看玩法說明'**
+  /// **'圖鑑收集小吃、金魚和金幣收藏，忘了怎麼玩就看玩法說明'**
   String get tutorial10;
 
   /// No description provided for @tutorial11.
@@ -5007,6 +5007,168 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'今天來換一包！'**
   String get street85;
+
+  /// No description provided for @guide01.
+  ///
+  /// In zh, this message translates to:
+  /// **'小吃'**
+  String get guide01;
+
+  /// No description provided for @guide02.
+  ///
+  /// In zh, this message translates to:
+  /// **'金魚'**
+  String get guide02;
+
+  /// No description provided for @guide03.
+  ///
+  /// In zh, this message translates to:
+  /// **'金幣'**
+  String get guide03;
+
+  /// No description provided for @guide06.
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未撈到'**
+  String get guide06;
+
+  /// No description provided for @guide08.
+  ///
+  /// In zh, this message translates to:
+  /// **'水盆裡最多的就是牠，游得不快，新手最好撈。'**
+  String get guide08;
+
+  /// No description provided for @guide09.
+  ///
+  /// In zh, this message translates to:
+  /// **'紅白黑花紋的花金魚，游得比紅金魚快一點。'**
+  String get guide09;
+
+  /// No description provided for @guide10.
+  ///
+  /// In zh, this message translates to:
+  /// **'圓滾滾的黑金魚又大又重，撈起來紙網容易破。'**
+  String get guide10;
+
+  /// No description provided for @guide11.
+  ///
+  /// In zh, this message translates to:
+  /// **'難得一見的黃金魚，游得超快，撈到很幸運！'**
+  String get guide11;
+
+  /// No description provided for @guide13.
+  ///
+  /// In zh, this message translates to:
+  /// **'一枚金幣'**
+  String get guide13;
+
+  /// No description provided for @guide14.
+  ///
+  /// In zh, this message translates to:
+  /// **'銀幣塔'**
+  String get guide14;
+
+  /// No description provided for @guide15.
+  ///
+  /// In zh, this message translates to:
+  /// **'金幣塔'**
+  String get guide15;
+
+  /// No description provided for @guide16.
+  ///
+  /// In zh, this message translates to:
+  /// **'錢袋'**
+  String get guide16;
+
+  /// No description provided for @guide17.
+  ///
+  /// In zh, this message translates to:
+  /// **'金條'**
+  String get guide17;
+
+  /// No description provided for @guide18.
+  ///
+  /// In zh, this message translates to:
+  /// **'寶箱'**
+  String get guide18;
+
+  /// No description provided for @guide19.
+  ///
+  /// In zh, this message translates to:
+  /// **'第一枚亮晶晶的金幣，夜市生活從這裡開始！'**
+  String get guide19;
+
+  /// No description provided for @guide20.
+  ///
+  /// In zh, this message translates to:
+  /// **'疊得高高的銀幣，零錢越存越多。'**
+  String get guide20;
+
+  /// No description provided for @guide21.
+  ///
+  /// In zh, this message translates to:
+  /// **'金幣疊成一座塔，小心別碰倒！'**
+  String get guide21;
+
+  /// No description provided for @guide22.
+  ///
+  /// In zh, this message translates to:
+  /// **'沉甸甸的一袋錢，綁緊一點才不會掉出來。'**
+  String get guide22;
+
+  /// No description provided for @guide23.
+  ///
+  /// In zh, this message translates to:
+  /// **'閃閃發亮的金條，夜市大亨的象徵。'**
+  String get guide23;
+
+  /// No description provided for @guide24.
+  ///
+  /// In zh, this message translates to:
+  /// **'滿滿金幣和寶石的寶箱，夜市傳說級收藏！'**
+  String get guide24;
+
+  /// No description provided for @guide04.
+  ///
+  /// In zh, this message translates to:
+  /// **'金魚圖鑑 {found} / {total}'**
+  String guide04(int found, int total);
+
+  /// No description provided for @guide05.
+  ///
+  /// In zh, this message translates to:
+  /// **'金幣收藏 {found} / {total}'**
+  String guide05(int found, int total);
+
+  /// No description provided for @guide07.
+  ///
+  /// In zh, this message translates to:
+  /// **'撈到 {count} 隻'**
+  String guide07(int count);
+
+  /// No description provided for @guide12.
+  ///
+  /// In zh, this message translates to:
+  /// **'撈到 {count} 隻・每隻 🪙 {coins}'**
+  String guide12(int count, int coins);
+
+  /// No description provided for @guide25.
+  ///
+  /// In zh, this message translates to:
+  /// **'累計 🪙 {target}'**
+  String guide25(String target);
+
+  /// No description provided for @guide26.
+  ///
+  /// In zh, this message translates to:
+  /// **'累計賺過 🪙 {earned}'**
+  String guide26(String earned);
+
+  /// No description provided for @guide27.
+  ///
+  /// In zh, this message translates to:
+  /// **'累計賺到 🪙 {target} 解鎖'**
+  String guide27(String target);
 }
 
 class _AppLocalizationsDelegate

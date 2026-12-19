@@ -1276,7 +1276,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get home10 => '成就';
 
   @override
-  String get home11 => '小吃圖鑑';
+  String get home11 => '圖鑑收集';
 
   @override
   String get home12 => '玩法說明';
@@ -1467,7 +1467,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get howTo41 => '成就：達成條件領金幣，部分成就送限定卡背。';
 
   @override
-  String get howTo42 => '小吃圖鑑：配對過的小吃會收錄進圖鑑，看看每一樣小吃的介紹。';
+  String get howTo42 => '圖鑑收集：配對過的小吃、撈到的金魚、賺到的金幣收藏都會收錄，看看每一樣的介紹。';
 
   @override
   String get levelSelect01 => '選擇夜市';
@@ -2629,7 +2629,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tutorial09 => '商店買道具和卡背，每日任務領金幣，達成成就拿獎勵';
 
   @override
-  String get tutorial10 => '小吃圖鑑收集吃過的小吃，忘了怎麼玩就看玩法說明';
+  String get tutorial10 => '圖鑑收集小吃、金魚和金幣收藏，忘了怎麼玩就看玩法說明';
 
   @override
   String get tutorial11 => '下一步';
@@ -2921,4 +2921,99 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get street85 => '今天來換一包！';
+
+  @override
+  String get guide01 => '小吃';
+
+  @override
+  String get guide02 => '金魚';
+
+  @override
+  String get guide03 => '金幣';
+
+  @override
+  String get guide06 => '尚未撈到';
+
+  @override
+  String get guide08 => '水盆裡最多的就是牠，游得不快，新手最好撈。';
+
+  @override
+  String get guide09 => '紅白黑花紋的花金魚，游得比紅金魚快一點。';
+
+  @override
+  String get guide10 => '圓滾滾的黑金魚又大又重，撈起來紙網容易破。';
+
+  @override
+  String get guide11 => '難得一見的黃金魚，游得超快，撈到很幸運！';
+
+  @override
+  String get guide13 => '一枚金幣';
+
+  @override
+  String get guide14 => '銀幣塔';
+
+  @override
+  String get guide15 => '金幣塔';
+
+  @override
+  String get guide16 => '錢袋';
+
+  @override
+  String get guide17 => '金條';
+
+  @override
+  String get guide18 => '寶箱';
+
+  @override
+  String get guide19 => '第一枚亮晶晶的金幣，夜市生活從這裡開始！';
+
+  @override
+  String get guide20 => '疊得高高的銀幣，零錢越存越多。';
+
+  @override
+  String get guide21 => '金幣疊成一座塔，小心別碰倒！';
+
+  @override
+  String get guide22 => '沉甸甸的一袋錢，綁緊一點才不會掉出來。';
+
+  @override
+  String get guide23 => '閃閃發亮的金條，夜市大亨的象徵。';
+
+  @override
+  String get guide24 => '滿滿金幣和寶石的寶箱，夜市傳說級收藏！';
+
+  @override
+  String guide04(int found, int total) {
+    return '金魚圖鑑 $found / $total';
+  }
+
+  @override
+  String guide05(int found, int total) {
+    return '金幣收藏 $found / $total';
+  }
+
+  @override
+  String guide07(int count) {
+    return '撈到 $count 隻';
+  }
+
+  @override
+  String guide12(int count, int coins) {
+    return '撈到 $count 隻・每隻 🪙 $coins';
+  }
+
+  @override
+  String guide25(String target) {
+    return '累計 🪙 $target';
+  }
+
+  @override
+  String guide26(String earned) {
+    return '累計賺過 🪙 $earned';
+  }
+
+  @override
+  String guide27(String target) {
+    return '累計賺到 🪙 $target 解鎖';
+  }
 }

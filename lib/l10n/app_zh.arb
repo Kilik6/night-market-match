@@ -1690,7 +1690,7 @@
   "@home10": {
     "description": "home_screen.dart"
   },
-  "home11": "小吃圖鑑",
+  "home11": "圖鑑收集",
   "@home11": {
     "description": "home_screen.dart"
   },
@@ -1969,7 +1969,7 @@
   "@howTo41": {
     "description": "how_to_play_screen.dart"
   },
-  "howTo42": "小吃圖鑑：配對過的小吃會收錄進圖鑑，看看每一樣小吃的介紹。",
+  "howTo42": "圖鑑收集：配對過的小吃、撈到的金魚、賺到的金幣收藏都會收錄，看看每一樣的介紹。",
   "@howTo42": {
     "description": "how_to_play_screen.dart"
   },
@@ -3576,7 +3576,7 @@
   "tutorial07": "金幣可以買道具、裝潢攤位，按＋可以買金幣",
   "tutorial08": "商店買道具和卡背，每日任務領金幣，排行榜跟全世界比高分",
   "tutorial09": "商店買道具和卡背，每日任務領金幣，達成成就拿獎勵",
-  "tutorial10": "小吃圖鑑收集吃過的小吃，忘了怎麼玩就看玩法說明",
+  "tutorial10": "圖鑑收集小吃、金魚和金幣收藏，忘了怎麼玩就看玩法說明",
   "tutorial11": "下一步",
   "tutorial12": "知道了",
   "street68": "金幣攤",
@@ -3755,5 +3755,39 @@
   "street82": "金幣攤好閃喔～",
   "street83": "存錢買裝備！",
   "street84": "金幣越多越好！",
-  "street85": "今天來換一包！"
+  "street85": "今天來換一包！",
+  "guide01": "小吃",
+  "guide02": "金魚",
+  "guide03": "金幣",
+  "guide06": "尚未撈到",
+  "guide08": "水盆裡最多的就是牠，游得不快，新手最好撈。",
+  "guide09": "紅白黑花紋的花金魚，游得比紅金魚快一點。",
+  "guide10": "圓滾滾的黑金魚又大又重，撈起來紙網容易破。",
+  "guide11": "難得一見的黃金魚，游得超快，撈到很幸運！",
+  "guide13": "一枚金幣",
+  "guide14": "銀幣塔",
+  "guide15": "金幣塔",
+  "guide16": "錢袋",
+  "guide17": "金條",
+  "guide18": "寶箱",
+  "guide19": "第一枚亮晶晶的金幣，夜市生活從這裡開始！",
+  "guide20": "疊得高高的銀幣，零錢越存越多。",
+  "guide21": "金幣疊成一座塔，小心別碰倒！",
+  "guide22": "沉甸甸的一袋錢，綁緊一點才不會掉出來。",
+  "guide23": "閃閃發亮的金條，夜市大亨的象徵。",
+  "guide24": "滿滿金幣和寶石的寶箱，夜市傳說級收藏！",
+  "guide04": "金魚圖鑑 {found} / {total}",
+  "@guide04": {"placeholders": {"found": {"type": "int"}, "total": {"type": "int"}}},
+  "guide05": "金幣收藏 {found} / {total}",
+  "@guide05": {"placeholders": {"found": {"type": "int"}, "total": {"type": "int"}}},
+  "guide07": "撈到 {count} 隻",
+  "@guide07": {"placeholders": {"count": {"type": "int"}}},
+  "guide12": "撈到 {count} 隻・每隻 🪙 {coins}",
+  "@guide12": {"placeholders": {"count": {"type": "int"}, "coins": {"type": "int"}}},
+  "guide25": "累計 🪙 {target}",
+  "@guide25": {"placeholders": {"target": {"type": "String"}}},
+  "guide26": "累計賺過 🪙 {earned}",
+  "@guide26": {"placeholders": {"earned": {"type": "String"}}},
+  "guide27": "累計賺到 🪙 {target} 解鎖",
+  "@guide27": {"placeholders": {"target": {"type": "String"}}}
 }
