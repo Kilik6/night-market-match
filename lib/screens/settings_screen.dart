@@ -6,9 +6,12 @@ import '../services/progress_store.dart';
 import '../services/purchase_service.dart';
 import '../services/reminder_service.dart';
 import '../services/sound_service.dart';
-import '../theme.dart';
+import '../widgets/home_buttons.dart';
 import '../widgets/night_scaffold.dart';
 import '../widgets/restore_dialog.dart';
+import '../widgets/stall_dialog.dart';
+import '../widgets/street_art.dart';
+import '../widgets/wood_list.dart';
 import 'how_to_play_screen.dart';
 import 'licenses_screen.dart';
 import '../l10n/l10n.dart';
@@ -75,7 +78,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     required ValueChanged<double> onChanged,
     required ValueChanged<double> onChangeEnd,
   }) {
-    final color = enabled ? NightColors.glow : NightColors.mist.withValues(alpha: 0.4);
+    final color = enabled ? Wood.ink : Wood.ink.withValues(alpha: 0.4);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: Row(
@@ -84,18 +87,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Expanded(
             child: SliderTheme(
               data: SliderTheme.of(context).copyWith(
-                activeTrackColor: NightColors.glow,
-                inactiveTrackColor: NightColors.paper.withValues(alpha: 0.15),
-                thumbColor: NightColors.glow,
+                activeTrackColor: StreetColors.green,
+                inactiveTrackColor: Wood.edge.withValues(alpha: 0.45),
+                thumbColor: StreetColors.cream,
                 // 分 20 段，但不畫段落的小點
                 activeTickMarkColor: Colors.transparent,
                 inactiveTickMarkColor: Colors.transparent,
                 disabledActiveTickMarkColor: Colors.transparent,
                 disabledInactiveTickMarkColor: Colors.transparent,
-                overlayColor: NightColors.glow.withValues(alpha: 0.15),
-                disabledActiveTrackColor: NightColors.mist.withValues(alpha: 0.35),
-                disabledInactiveTrackColor: NightColors.paper.withValues(alpha: 0.08),
-                disabledThumbColor: NightColors.mist.withValues(alpha: 0.5),
+                overlayColor: StreetColors.cream.withValues(alpha: 0.15),
+                disabledActiveTrackColor: Wood.edge.withValues(alpha: 0.5),
+                disabledInactiveTrackColor: Wood.edge.withValues(alpha: 0.25),
+                disabledThumbColor: Wood.plaqueEdge,
               ),
               child: Slider(
                 key: key,
@@ -111,7 +114,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Text(
               '${(value * 100).round()}%',
               textAlign: TextAlign.right,
-              style: TextStyle(color: color, fontSize: 14, fontFeatures: const [FontFeature.tabularFigures()]),
+              style: TextStyle(
+                  color: color,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  fontFeatures: const [FontFeature.tabularFigures()]),
             ),
           ),
         ],
@@ -168,24 +175,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _confirmReset() async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: NightColors.paper,
-        title: Text(l10n.settings02, style: TextStyle(color: NightColors.ink, fontWeight: FontWeight.w800)),
-        content: Text(
-          l10n.settings03,
-          style: TextStyle(color: NightColors.ink, height: 1.5),
-        ),
+      builder: (context) => StallDialog(
+        title: l10n.settings02,
+        face: 'assets/street/player_panic.png',
         actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.settings04, style: TextStyle(color: NightColors.ink)),
-          ),
-          TextButton(
+          StallDialogButton(label: l10n.settings04, primary: false, onTap: () => Navigator.of(context).pop(false)),
+          StreetButton(
             key: const ValueKey('confirm_reset'),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.settings05, style: TextStyle(color: Color(0xFFC0392B), fontWeight: FontWeight.w700)),
+            label: l10n.settings05,
+            color: StreetColors.red,
+            edge: StreetColors.redInk,
+            height: 46,
+            fontSize: 17,
+            onTap: () => Navigator.of(context).pop(true),
           ),
         ],
+        children: [StallDialogNote(l10n.settings03)],
       ),
     );
     if (ok != true) return;
@@ -199,31 +204,39 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     Widget section(String title) => Padding(
           padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
-          child: Text(title, style: const TextStyle(color: NightColors.mist, fontSize: 13, letterSpacing: 1.5)),
+          child: WoodHeading(title),
         );
-    // 用 Material 當底色（不是 Container），列表項目按下去的水波紋才看得到
-    Widget group(List<Widget> children) => Material(
-          color: NightColors.card,
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16), side: const BorderSide(color: NightColors.cardBorder, width: 2)),
-          clipBehavior: Clip.antiAlias,
-          child: Column(children: children),
+    // 木板上疊一層透明的 Material，列表項目按下去的水波紋才看得到
+    Widget group(List<Widget> children) => WoodPanel(
+          seed: children.length * 5 + 2,
+          radius: 16,
+          child: Material(
+            type: MaterialType.transparency,
+            borderRadius: BorderRadius.circular(16),
+            clipBehavior: Clip.antiAlias,
+            child: Column(children: children),
+          ),
         );
-    const labelStyle = TextStyle(color: NightColors.paper, fontSize: 16);
+    final labelStyle = WoodText.title;
 
     return NightScaffold(
       title: l10n.settings07,
-      child: ListView(
+      titleStyle: WoodText.page,
+      child: AwningBody(
+          child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         children: [
           section(l10n.settings08),
           group([
             SwitchListTile(
               key: const ValueKey('music_switch'),
-              secondary: const Icon(Icons.music_note_rounded, color: NightColors.glow),
+              secondary: const Icon(Icons.music_note_rounded, color: Wood.ink),
               title: Text(l10n.settings09, style: labelStyle),
               value: _sounds.musicOn,
-              activeThumbColor: NightColors.glow,
+              activeThumbColor: Colors.white,
+              activeTrackColor: StreetColors.green,
+              inactiveThumbColor: Wood.plaque,
+              inactiveTrackColor: Wood.edge,
               onChanged: _setMusic,
             ),
             _volumeSlider(
@@ -235,10 +248,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             SwitchListTile(
               key: const ValueKey('sfx_switch'),
-              secondary: const Icon(Icons.volume_up_rounded, color: NightColors.glow),
+              secondary: const Icon(Icons.volume_up_rounded, color: Wood.ink),
               title: Text(l10n.settings10, style: labelStyle),
               value: !_sounds.muted,
-              activeThumbColor: NightColors.glow,
+              activeThumbColor: Colors.white,
+              activeTrackColor: StreetColors.green,
+              inactiveThumbColor: Wood.plaque,
+              inactiveTrackColor: Wood.edge,
               onChanged: _setSfx,
             ),
             _volumeSlider(
@@ -250,11 +266,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             SwitchListTile(
               key: const ValueKey('haptics_switch'),
-              secondary: const Icon(Icons.vibration_rounded, color: NightColors.glow),
+              secondary: const Icon(Icons.vibration_rounded, color: Wood.ink),
               title: Text(l10n.settings11, style: labelStyle),
-              subtitle: Text(l10n.settings12, style: TextStyle(color: NightColors.mist, fontSize: 13)),
+              subtitle: Text(l10n.settings12, style: WoodText.body),
               value: _store.hapticsOn,
-              activeThumbColor: NightColors.glow,
+              activeThumbColor: Colors.white,
+              activeTrackColor: StreetColors.green,
+              inactiveThumbColor: Wood.plaque,
+              inactiveTrackColor: Wood.edge,
               onChanged: _setHaptics,
             ),
           ]),
@@ -263,12 +282,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
             group([
               SwitchListTile(
                 key: const ValueKey('reminder_switch'),
-                secondary: const Icon(Icons.notifications_rounded, color: NightColors.glow),
+                secondary: const Icon(Icons.notifications_rounded, color: Wood.ink),
                 title: Text(l10n.settings14, style: labelStyle),
-                subtitle: Text(widget.purchases.open ? l10n.settings15 : l10n.settings15NoShop,
-                    style: const TextStyle(color: NightColors.mist, fontSize: 13)),
+                subtitle: Text(widget.purchases.open ? l10n.settings15 : l10n.settings15NoShop, style: WoodText.body),
                 value: _store.reminderOn,
-                activeThumbColor: NightColors.glow,
+                activeThumbColor: Colors.white,
+                activeTrackColor: StreetColors.green,
+                inactiveThumbColor: Wood.plaque,
+                inactiveTrackColor: Wood.edge,
                 onChanged: _setReminder,
               ),
             ]),
@@ -278,11 +299,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
             group([
               ListTile(
                 key: const ValueKey('restore_purchases'),
-                leading: const Icon(Icons.restore_rounded, color: NightColors.glow),
+                leading: const Icon(Icons.restore_rounded, color: Wood.ink),
                 title: Text(l10n.settings17, style: labelStyle),
                 subtitle: Text(
                   _store.adsRemoved ? l10n.settings18 : l10n.settings19,
-                  style: const TextStyle(color: NightColors.mist, fontSize: 13),
+                  style: WoodText.body,
                 ),
                 onTap: _restore,
               ),
@@ -293,10 +314,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             group([
               ListTile(
                 key: const ValueKey('privacy_options'),
-                leading: const Icon(Icons.privacy_tip_outlined, color: NightColors.glow),
+                leading: const Icon(Icons.privacy_tip_outlined, color: Wood.ink),
                 title: Text(l10n.settings21, style: labelStyle),
-                subtitle: Text(l10n.settings22, style: TextStyle(color: NightColors.mist, fontSize: 13)),
-                trailing: const Icon(Icons.chevron_right_rounded, color: NightColors.mist),
+                subtitle: Text(l10n.settings22, style: WoodText.body),
+                trailing: const Icon(Icons.chevron_right_rounded, color: Wood.ink),
                 onTap: () => widget.adPrivacy!.showPrivacyOptions(),
               ),
             ]),
@@ -305,10 +326,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
           group([
             ListTile(
               key: const ValueKey('settings_howto'),
-              leading: const Icon(Icons.lightbulb_outline_rounded, color: NightColors.glow),
+              leading: const Icon(Icons.lightbulb_outline_rounded, color: Wood.ink),
               title: Text(l10n.settings28, style: labelStyle),
-              subtitle: Text(l10n.settings29, style: const TextStyle(color: NightColors.mist, fontSize: 13)),
-              trailing: const Icon(Icons.chevron_right_rounded, color: NightColors.mist),
+              subtitle: Text(l10n.settings29, style: WoodText.body),
+              trailing: const Icon(Icons.chevron_right_rounded, color: Wood.ink),
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const HowToPlayScreen())),
             ),
           ]),
@@ -316,28 +337,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
           group([
             ListTile(
               key: const ValueKey('reset'),
-              leading: const Icon(Icons.restart_alt_rounded, color: Color(0xFFE8735F)),
-              title: Text(l10n.settings24, style: TextStyle(color: Color(0xFFE8735F), fontSize: 16)),
+              leading: const Icon(Icons.restart_alt_rounded, color: StreetColors.redInk),
+              title:
+                  Text(l10n.settings24, style: labelStyle.copyWith(shadows: outline(StreetColors.redInk, width: 1.3))),
               onTap: _confirmReset,
             ),
           ]),
           section(l10n.settings25),
           group([
             ListTile(
-              leading: Icon(Icons.info_outline_rounded, color: NightColors.mist),
+              leading: Icon(Icons.info_outline_rounded, color: Wood.ink),
               title: Text(l10n.settings26, style: labelStyle),
-              trailing: Text(appVersion, style: TextStyle(color: NightColors.mist)),
+              trailing: Text(appVersion, style: WoodText.body),
             ),
             ListTile(
               key: const ValueKey('licenses'),
-              leading: const Icon(Icons.description_outlined, color: NightColors.mist),
+              leading: const Icon(Icons.description_outlined, color: Wood.ink),
               title: Text(l10n.settings27, style: labelStyle),
-              trailing: const Icon(Icons.chevron_right_rounded, color: NightColors.mist),
+              trailing: const Icon(Icons.chevron_right_rounded, color: Wood.ink),
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const LicensesScreen())),
             ),
           ]),
         ],
-      ),
+      )),
     );
   }
 }

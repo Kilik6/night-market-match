@@ -6,7 +6,7 @@ import 'coin.dart';
 import 'home_buttons.dart';
 import 'street_art.dart';
 
-/// 小攤車造型的視窗：木板加紅白雨棚，主角從雨棚後面探頭。取店名的幾個視窗用。
+/// 小攤車造型的視窗：木板加紅白雨棚，主角從雨棚後面探頭。取店名、重置進度、恢復購買的視窗用。
 class StallDialog extends StatelessWidget {
   const StallDialog({
     super.key,

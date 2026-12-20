@@ -11,6 +11,7 @@ class NightScaffold extends StatelessWidget {
       {super.key,
       required this.child,
       this.title,
+      this.titleStyle,
       this.actions,
       this.glow = defaultGlow,
       this.background,
@@ -24,6 +25,9 @@ class NightScaffold extends StatelessWidget {
 
   /// 有標題時顯示頂端列（含返回鍵）。
   final String? title;
+
+  /// 標題的字，預設是米色粗體。
+  final TextStyle? titleStyle;
   final List<Widget>? actions;
 
   /// 給的話用這個漸層當整個背景，取代上方的暈染（Q 版首頁用）。
@@ -42,7 +46,7 @@ class NightScaffold extends StatelessWidget {
           : AppBar(
               backgroundColor: Colors.transparent,
               foregroundColor: NightColors.paper,
-              title: Text(title!, style: const TextStyle(fontWeight: FontWeight.w700)),
+              title: Text(title!, style: titleStyle ?? const TextStyle(fontWeight: FontWeight.w700)),
               actions: actions,
             ),
       extendBodyBehindAppBar: true,

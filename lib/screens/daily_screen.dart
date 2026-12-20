@@ -13,10 +13,12 @@ import '../services/sound_service.dart';
 import '../services/review_service.dart';
 import '../theme.dart';
 import '../widgets/coin.dart';
-import '../widgets/game_widgets.dart';
+import '../widgets/home_buttons.dart';
 import '../widgets/night_scaffold.dart';
 import '../widgets/prize_wheel.dart';
 import '../widgets/reminder_prompt.dart';
+import '../widgets/street_art.dart';
+import '../widgets/wood_list.dart';
 import '../l10n/l10n.dart';
 
 /// 每日任務、夜市轉盤與連續簽到。有 [ads] 時可以看廣告多轉轉盤、雙倍領簽到和任務獎勵。
@@ -96,29 +98,31 @@ class _DailyScreenState extends State<DailyScreen> {
     _toast(prize.item != null ? l10n.daily02(prize.item!.emoji, prize.item!.label) : l10n.daily03(prize.coins));
   }
 
+  /// 綠色立體按鈕；[big] 是整排寬的主要按鈕，[gold] 是金色（看廣告 ×2）。
+  Widget _button(Key key, String label, VoidCallback? onTap, {bool big = false, bool gold = false}) {
+    final button = StreetButton(
+      key: key,
+      label: label,
+      onTap: onTap,
+      color: gold ? StreetColors.gold : StreetColors.green,
+      edge: gold ? StreetColors.goldEdge : StreetColors.greenInk,
+      textColor: gold ? StreetColors.goldInk : Colors.white,
+      height: big ? 48 : 44,
+      fontSize: big ? 17 : 15,
+    );
+    return big ? button : SizedBox(width: 72, child: button);
+  }
+
   /// 夜市轉盤：每天免費一次，看廣告可以再轉幾次。
   Widget _wheelSection() {
     final free = _store.wheelFreeAvailable;
     final adLeft = _store.wheelAdSpinsLeft;
     final Widget button;
     if (free) {
-      button = FilledButton(
-        key: const ValueKey('wheel_free'),
-        onPressed: _busy ? null : () => _spin(byAd: false),
-        style: FilledButton.styleFrom(
-          backgroundColor: NightColors.glow,
-          foregroundColor: NightColors.ink,
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        ),
-        child: Text(l10n.daily04, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-      );
+      button = _button(const ValueKey('wheel_free'), l10n.daily04, _busy ? null : () => _spin(byAd: false), big: true);
     } else if (widget.ads != null && adLeft > 0) {
-      button = AdButton(
-        key: const ValueKey('wheel_ad'),
-        label: l10n.daily05(adLeft),
-        onPressed: _busy ? null : () => _spin(byAd: true),
-      );
+      button = _button(const ValueKey('wheel_ad'), '📺 ${l10n.daily05(adLeft)}', _busy ? null : () => _spin(byAd: true),
+          big: true);
     } else {
       button = Padding(
         padding: EdgeInsets.symmetric(vertical: 10),
@@ -131,7 +135,7 @@ class _DailyScreenState extends State<DailyScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(l10n.daily07, style: TextStyle(color: NightColors.mist, fontSize: 13, letterSpacing: 1.5)),
+        WoodHeading(l10n.daily07),
         const SizedBox(height: 8),
         Center(child: PrizeWheel(key: _wheelKey, size: 220, onStopped: _onWheelStopped)),
         const SizedBox(height: 10),
@@ -217,39 +221,14 @@ class _DailyScreenState extends State<DailyScreen> {
     required bool canClaim,
     required VoidCallback onClaim,
   }) {
-    return Container(
+    return WoodRow(
       key: key,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: NightColors.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: canClaim ? NightColors.glow : NightColors.cardBorder, width: 2),
-      ),
-      child: Row(
-        children: [
-          Text(emoji, style: const TextStyle(fontSize: 26)),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: TextStyle(color: NightColors.glow, fontSize: 16, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 2),
-                CoinText(subtitle, style: const TextStyle(color: NightColors.mist, fontSize: 13)),
-              ],
-            ),
-          ),
-          if (canClaim)
-            FilledButton(
-              key: claimKey,
-              onPressed: onClaim,
-              style: FilledButton.styleFrom(backgroundColor: NightColors.glow, foregroundColor: NightColors.ink),
-              child: Text(l10n.daily17, style: TextStyle(fontWeight: FontWeight.w700)),
-            )
-          else
-            Text(l10n.daily18, style: TextStyle(color: NightColors.jade, fontWeight: FontWeight.w700)),
-        ],
-      ),
+      seed: title.length,
+      glow: canClaim,
+      icon: Text(emoji, style: const TextStyle(fontSize: 25)),
+      title: title,
+      lines: [CoinText(subtitle, style: WoodText.body)],
+      action: canClaim ? _button(claimKey, l10n.daily17, onClaim) : Text(l10n.daily18, style: WoodText.done),
     );
   }
 
@@ -275,64 +254,53 @@ class _DailyScreenState extends State<DailyScreen> {
     final claimed = _store.dailyTasksClaimed;
     final opened = _store.dailyChestOpened;
     final ready = _store.canOpenDailyChest;
-    return Container(
+    return WoodRow(
       key: const ValueKey('daily_chest'),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: ready ? const Color(0xFF4A2A0E) : NightColors.card,
-        borderRadius: BorderRadius.circular(12),
-        border:
-            Border.all(color: ready ? NightColors.glow : NightColors.glow.withValues(alpha: 0.3), width: ready ? 2 : 1),
-        boxShadow: ready ? [BoxShadow(color: NightColors.glow.withValues(alpha: 0.35), blurRadius: 14)] : null,
-      ),
-      child: Row(
-        children: [
-          Text(opened ? '🎉' : '🎁', style: const TextStyle(fontSize: 34)),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(l10n.daily21,
-                    style: TextStyle(color: NightColors.paper, fontSize: 16, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 2),
-                CoinText(
-                  opened
-                      ? l10n.daily22
-                      : l10n.daily23(claimed, total, dailyChestCoins, ItemType.luckyCat.emoji, ItemType.luckyCat.label),
-                  key: const ValueKey('daily_chest_text'),
-                  style: const TextStyle(color: NightColors.mist, fontSize: 13),
-                ),
-              ],
-            ),
-          ),
-          if (opened)
-            Text(l10n.daily24, style: TextStyle(color: NightColors.jade, fontWeight: FontWeight.w700))
-          else if (ready) ...[
-            if (widget.ads != null) ...[
-              OutlinedButton(
-                key: const ValueKey('daily_chest_double'),
-                onPressed: _busy ? null : () => _openChest(doubled: true),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: NightColors.glow,
-                  side: const BorderSide(color: NightColors.glow),
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                ),
-                child: Text(l10n.daily25, style: TextStyle(fontWeight: FontWeight.w700)),
-              ),
-              const SizedBox(width: 6),
-            ],
-            FilledButton(
-              key: const ValueKey('daily_chest_open'),
-              onPressed: _busy ? null : _openChest,
-              style: FilledButton.styleFrom(backgroundColor: NightColors.glow, foregroundColor: NightColors.ink),
-              child: Text(l10n.daily26, style: TextStyle(fontWeight: FontWeight.w700)),
-            ),
-          ],
-        ],
-      ),
+      seed: 31,
+      glow: ready,
+      icon: Text(opened ? '🎉' : '🎁', style: const TextStyle(fontSize: 27)),
+      title: l10n.daily21,
+      lines: [
+        CoinText(
+          opened
+              ? l10n.daily22
+              : l10n.daily23(claimed, total, dailyChestCoins, ItemType.luckyCat.emoji, ItemType.luckyCat.label),
+          key: const ValueKey('daily_chest_text'),
+          style: WoodText.body,
+        ),
+      ],
+      action: opened
+          ? Text(l10n.daily24, style: WoodText.done)
+          : ready
+              ? _claimButtons(
+                  doubleKey: const ValueKey('daily_chest_double'),
+                  onDouble: () => _openChest(doubled: true),
+                  claimKey: const ValueKey('daily_chest_open'),
+                  label: l10n.daily26,
+                  onClaim: _openChest,
+                )
+              : null,
     );
   }
+
+  /// 可以領的時候右邊的按鈕：看廣告 ×2（有廣告才有）在上面、直接領在下面。
+  Widget _claimButtons({
+    required Key doubleKey,
+    required VoidCallback onDouble,
+    required Key claimKey,
+    required String label,
+    required VoidCallback onClaim,
+  }) =>
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (widget.ads != null) ...[
+            _button(doubleKey, l10n.daily25, _busy ? null : onDouble, gold: true),
+            const SizedBox(height: 8),
+          ],
+          _button(claimKey, label, _busy ? null : onClaim),
+        ],
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -340,11 +308,13 @@ class _DailyScreenState extends State<DailyScreen> {
     final day = _store.nextCheckInDay; // 今天簽到後算第幾天
     return NightScaffold(
       title: l10n.daily27,
+      titleStyle: WoodText.page,
       actions: [
         Padding(padding: const EdgeInsets.only(right: 16), child: Center(child: CoinBadge(coins: _store.coins)))
       ],
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      child: AwningBody(
+          child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
         children: [
           if (_store.monthCardActive) ...[
             _monthCardRow(),
@@ -356,41 +326,47 @@ class _DailyScreenState extends State<DailyScreen> {
           ],
           _wheelSection(),
           const SizedBox(height: 22),
-          Text(l10n.daily28, style: TextStyle(color: NightColors.mist, fontSize: 13, letterSpacing: 1.5)),
+          WoodHeading(l10n.daily28),
           const SizedBox(height: 8),
-          Row(
-            children: [
-              for (var i = 0; i < checkInRewards.length; i++) ...[
-                if (i > 0) const SizedBox(width: 4),
-                Expanded(child: _dayCell(i + 1, canCheckIn, day)),
-              ],
-            ],
+          WoodPanel(
+            seed: 12,
+            radius: 16,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      for (var i = 0; i < checkInRewards.length; i++) ...[
+                        if (i > 0) const SizedBox(width: 4),
+                        Expanded(child: _dayCell(i + 1, canCheckIn, day)),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  _button(
+                    const ValueKey('check_in'),
+                    canCheckIn ? l10n.daily29(checkInRewards[day - 1]) : l10n.daily30,
+                    canCheckIn ? _checkIn : null,
+                    big: true,
+                  ),
+                  if (widget.ads != null && _store.canDoubleCheckIn) ...[
+                    const SizedBox(height: 10),
+                    _button(
+                      const ValueKey('check_in_double'),
+                      '📺 ${l10n.daily31(checkInRewards[_store.checkInStreak - 1])}',
+                      _busy ? null : _doubleCheckIn,
+                      big: true,
+                      gold: true,
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
-          const SizedBox(height: 10),
-          FilledButton(
-            key: const ValueKey('check_in'),
-            onPressed: canCheckIn ? _checkIn : null,
-            style: FilledButton.styleFrom(
-              backgroundColor: NightColors.glow,
-              foregroundColor: NightColors.ink,
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            ),
-            child: CoinText(
-              canCheckIn ? l10n.daily29(checkInRewards[day - 1]) : l10n.daily30,
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
-            ),
-          ),
-          if (widget.ads != null && _store.canDoubleCheckIn) ...[
-            const SizedBox(height: 8),
-            AdButton(
-              key: const ValueKey('check_in_double'),
-              label: l10n.daily31(checkInRewards[_store.checkInStreak - 1]),
-              onPressed: _busy ? null : _doubleCheckIn,
-            ),
-          ],
           const SizedBox(height: 22),
-          Text(l10n.daily32, style: TextStyle(color: NightColors.mist, fontSize: 13, letterSpacing: 1.5)),
+          WoodHeading(l10n.daily32),
           const SizedBox(height: 8),
           for (final task in DailyScreen.orderedTasks(_store)) ...[
             _taskRow(task),
@@ -399,28 +375,32 @@ class _DailyScreenState extends State<DailyScreen> {
           const SizedBox(height: 4),
           _chestRow(),
         ],
-      ),
+      )),
     );
   }
 
   /// 簽到日曆的一格：已簽到的天數打勾。
   Widget _dayCell(int d, bool canCheckIn, int day) {
     final done = canCheckIn ? d < day : d <= day;
+    final today = canCheckIn && d == day;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 8),
       decoration: BoxDecoration(
-        color: done ? NightColors.glow.withValues(alpha: 0.2) : NightColors.card,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: canCheckIn && d == day ? NightColors.glow : NightColors.cardBorder, width: 2),
+        color: done ? StreetColors.green : Wood.plaque,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+            color: today ? StreetColors.gold : (done ? StreetColors.greenInk : Wood.plaqueEdge), width: today ? 3 : 2),
       ),
       child: Column(
         children: [
-          Text('$d', style: const TextStyle(color: NightColors.mist, fontSize: 11)),
+          Text('$d',
+              style:
+                  TextStyle(color: done ? StreetColors.cream : Wood.edge, fontSize: 11, fontWeight: FontWeight.w700)),
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
               done ? '✓' : '${checkInRewards[d - 1]}',
-              style: const TextStyle(color: NightColors.glow, fontSize: 13, fontWeight: FontWeight.w700),
+              style: TextStyle(color: done ? Colors.white : Wood.ink, fontSize: 13, fontWeight: FontWeight.w900),
             ),
           ),
         ],
@@ -432,55 +412,21 @@ class _DailyScreenState extends State<DailyScreen> {
     final progress = _store.dailyProgress(task.id).clamp(0, task.target);
     final done = _store.isDailyDone(task);
     final claimed = _store.isDailyClaimed(task);
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-          color: NightColors.card,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: NightColors.cardBorder, width: 2),
-          boxShadow: const [BoxShadow(color: Color(0x59000000), blurRadius: 6, offset: Offset(0, 3))]),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(task.description,
-                    style: const TextStyle(color: NightColors.paper, fontSize: 16, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 2),
-                CoinText(
-                  l10n.daily33(progress, task.target, task.coins),
-                  style: const TextStyle(color: NightColors.mist, fontSize: 13),
-                ),
-              ],
-            ),
-          ),
-          if (claimed)
-            Text(l10n.daily34, style: TextStyle(color: NightColors.jade, fontWeight: FontWeight.w700))
-          else if (done) ...[
-            if (widget.ads != null) ...[
-              // 看廣告領雙倍
-              OutlinedButton(
-                key: ValueKey('daily_double_${task.id}'),
-                onPressed: _busy ? null : () => _claim(task, doubled: true),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: NightColors.glow,
-                  side: const BorderSide(color: NightColors.glow),
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                ),
-                child: Text(l10n.daily25, style: TextStyle(fontWeight: FontWeight.w700)),
-              ),
-              const SizedBox(width: 6),
-            ],
-            FilledButton(
-              key: ValueKey('daily_${task.id}'),
-              onPressed: _busy ? null : () => _claim(task),
-              style: FilledButton.styleFrom(backgroundColor: NightColors.glow, foregroundColor: NightColors.ink),
-              child: Text(l10n.daily17, style: TextStyle(fontWeight: FontWeight.w700)),
-            ),
-          ],
-        ],
-      ),
+    return WoodRow(
+      seed: task.description.length + task.target,
+      title: task.description,
+      lines: [CoinText(l10n.daily33(progress, task.target, task.coins), style: WoodText.body)],
+      action: claimed
+          ? Text(l10n.daily34, style: WoodText.done)
+          : done
+              ? _claimButtons(
+                  doubleKey: ValueKey('daily_double_${task.id}'),
+                  onDouble: () => _claim(task, doubled: true),
+                  claimKey: ValueKey('daily_${task.id}'),
+                  label: l10n.daily17,
+                  onClaim: () => _claim(task),
+                )
+              : null,
     );
   }
 }

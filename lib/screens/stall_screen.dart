@@ -14,12 +14,15 @@ import '../services/sound_service.dart';
 import '../widgets/coin.dart';
 import '../widgets/home_buttons.dart';
 import '../widgets/match_effects.dart';
+import '../widgets/lanterns.dart';
 import '../widgets/night_scaffold.dart';
 import '../widgets/rival_card.dart';
-import '../widgets/stall_decor_sheet.dart';
+import '../widgets/stall_decor_picker.dart';
 import '../widgets/stall_party.dart';
 import '../widgets/stall_dialog.dart';
+import '../widgets/served_food.dart';
 import '../widgets/street_art.dart';
+import '../widgets/wood_list.dart';
 import '../services/leaderboard_service.dart';
 import 'cooking_screen.dart';
 import 'game_launcher.dart';
@@ -28,15 +31,21 @@ import 'shop_screen.dart';
 /// 我的攤位：客人排隊（生意好）或冷冷清清、領離線收入（看廣告 2 倍）、升級攤車、上架招牌菜、看食材剩多少。
 /// 按「去翻牌補貨」回到夜市街（pop 回傳 true，夜市街走到翻牌攤）。
 class StallScreen extends StatefulWidget {
-  const StallScreen({super.key, required this.launcher, this.onTopUp});
+  const StallScreen({super.key, required this.launcher, this.onTopUp, this.onServed});
   final GameLauncher launcher;
 
   /// 金幣旁的綠色＋：打開商店的儲值分頁（跟首頁、夜市街一樣）。
   final Future<void> Function()? onTopUp;
 
+  /// 做好一道菜交給客人時通知夜市街（傳菜的 id），回到街上再演一次遞給客人。
+  final ValueChanged<String>? onServed;
+
   @override
   State<StallScreen> createState() => _StallScreenState();
 }
+
+/// 攤位頁下面的三個分頁。
+enum _StallTab { manage, rival, decor }
 
 class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin {
   ProgressStore get _store => widget.launcher.store;
@@ -47,9 +56,9 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
   int _order = 0;
   static const _orderEvery = Duration(seconds: 3);
   bool _busy = false;
-  final _scroll = ScrollController();
+  _StallTab _tab = _StallTab.manage;
 
-  /// 裝潢視窗開著時試擺的東西（還沒買也能先看）。
+  /// 在裝潢分頁試擺的東西（還沒買也能先看）。
   ({DecorSlot slot, StallDecor? decor})? _trying;
 
   /// 攤車換外觀的慶祝：舊攤車搖晃 → 冒煙閃光 → 新攤位長出來、煙火彩帶、橫幅。
@@ -136,6 +145,7 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
       widget.launcher.sounds.play(Sfx.coin);
       _toast(l10n.cook44(net));
       _deliver(order.foodId);
+      widget.onServed?.call(order.foodId);
     }
   }
 
@@ -186,7 +196,6 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
     _tick?.cancel();
     _orderTimer?.cancel();
     _clock?.cancel();
-    _scroll.dispose();
     _party.dispose();
     _entrance.dispose();
     _serveAnim.dispose();
@@ -252,13 +261,7 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
     }
   }
 
-  void _scrollToTop() {
-    if (!_scroll.hasClients) return;
-    _scroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
-  }
-
   Future<void> _celebrateLook(StallLook from, StallLook to) async {
-    _scrollToTop();
     if (MediaQuery.of(context).disableAnimations) return;
     setState(() {
       _oldLook = from;
@@ -284,7 +287,7 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
       _entranceBought = bought;
     });
     if (bought) {
-      _fireworks(_entrance.duration! * 0.3, const [(Offset(60, 70), 7), (Offset(230, 56), 8), (Offset(150, 44), 7)]);
+      _fireworks(_entrance.duration! * 0.3, const [(Offset(0, 70), 7), (Offset(184, 60), 8), (Offset(92, 40), 7)]);
     }
     // 連續換好幾件時，前一段會被取消，由最後一段收尾
     await _entrance.forward(from: 0).orCancel.then((_) {
@@ -307,22 +310,13 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
     if (look != before) _celebrateLook(before, look);
   }
 
-  /// 打開裝潢視窗：先捲回最上面，視窗背後看得到攤位試擺的樣子。
-  Future<void> _decorate() async {
-    _scrollToTop();
-    await showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: StreetColors.panel,
-      barrierColor: Colors.transparent,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (context) => StallDecorSheet(
-        store: _store,
-        onTry: (slot, decor) => setState(() => _trying = (slot: slot, decor: decor)),
-        onUsed: _celebrateDecor,
-      ),
-    );
-    if (mounted) setState(() => _trying = null);
+  /// 換分頁；離開裝潢時，試擺還沒買的東西收掉。
+  void _openTab(_StallTab tab) {
+    if (tab == _tab) return;
+    setState(() {
+      _tab = tab;
+      _trying = null;
+    });
   }
 
   Future<void> _addDish() async {
@@ -339,7 +333,8 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
     }
     final food = await showModalBottomSheet<Food>(
       context: context,
-      backgroundColor: StreetColors.panel,
+      backgroundColor: Wood.mid,
+      shape: woodSheetShape,
       showDragHandle: true,
       builder: (context) => SafeArea(
         child: Padding(
@@ -348,8 +343,7 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(l10n.stall25,
-                  style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
+              Text(l10n.stall25, style: WoodText.title.copyWith(fontSize: 19)),
               const SizedBox(height: 12),
               Wrap(
                 spacing: 10,
@@ -415,86 +409,229 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
     final stats = _store.stallStats;
     return Scaffold(
       backgroundColor: StreetColors.night,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 4, 12, 0),
-              child: Row(
-                children: [
-                  IconButton(
-                    key: const ValueKey('back'),
-                    tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
-                  ),
-                  // 店名寫在下面的木招牌上（[_nameSign]），這裡放不下 8 個字
-                  Expanded(
-                    child: Text(
-                      l10n.street03,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 3,
-                        shadows: outline(StreetColors.ink, width: 1.4),
+      // 取名字時鍵盤會打開，後面的版面不要跟著擠
+      resizeToAvoidBottomInset: false,
+      // 放在 bottomNavigationBar，提示訊息才會出現在分頁列上面，不會蓋住它
+      bottomNavigationBar: _tabBar(stats),
+      body: Stack(
+        children: [
+          const Positioned.fill(child: QGameBackdrop()),
+          SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 4, 12, 6),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        key: const ValueKey('back'),
+                        tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                        onPressed: () => Navigator.of(context).maybePop(),
+                        icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
                       ),
-                    ),
+                      // 店名寫在下面的木招牌上（[_nameSign]），這裡放不下 8 個字
+                      Expanded(
+                        child: Text(
+                          l10n.street03,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 3,
+                            shadows: outline(StreetColors.ink, width: 1.4),
+                          ),
+                        ),
+                      ),
+                      if (widget.launcher.leaderboards.available)
+                        IconButton(
+                          key: const ValueKey('stall_leaderboard'),
+                          visualDensity: VisualDensity.compact,
+                          tooltip: l10n.stall62,
+                          onPressed: () => widget.launcher.leaderboards.show(Leaderboard.stallIncome),
+                          icon: const Icon(Icons.leaderboard_rounded, color: StreetColors.gold),
+                        ),
+                      CoinBadge(coins: _store.coins, onTopUp: widget.onTopUp == null ? null : _topUp),
+                    ],
                   ),
-                  if (widget.launcher.leaderboards.available)
-                    IconButton(
-                      key: const ValueKey('stall_leaderboard'),
-                      visualDensity: VisualDensity.compact,
-                      tooltip: l10n.stall62,
-                      onPressed: () => widget.launcher.leaderboards.show(Leaderboard.stallIncome),
-                      icon: const Icon(Icons.leaderboard_rounded, color: StreetColors.gold),
-                    ),
-                  CoinBadge(coins: _store.coins, onTopUp: widget.onTopUp == null ? null : _topUp),
-                ],
-              ),
+                ),
+                Expanded(
+                  child: AwningBody(
+                    child: LayoutBuilder(builder: (context, c) => _tabBody(stats, c.maxHeight)),
+                  ),
+                ),
+              ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static const _pagePadding = EdgeInsets.fromLTRB(14, 12, 14, 14);
+
+  /// 目前分頁的內容；[height] 是雨棚和分頁列中間的高度，街景照它縮放，小螢幕才放得下。
+  Widget _tabBody(StallStats stats, double height) {
+    final sceneH = (height * 0.34).clamp(150.0, 236.0);
+    switch (_tab) {
+      // 每天要做的事都在這裡：看攤位、做菜、領錢、升級
+      case _StallTab.manage:
+        return ListView(
+          key: const ValueKey('stall_page_manage'),
+          padding: const EdgeInsets.only(top: 12, bottom: 14),
+          children: [
+            _inset(_nameSign()),
+            const SizedBox(height: 4),
+            _scene(stats, sceneH),
+            _inset(_popularity(stats)),
+            const SizedBox(height: 8),
+            if (_store.stallOrder case final order?) ...[_inset(_orderCard(order)), const SizedBox(height: 8)],
+            _inset(_income(stats)),
+            const SizedBox(height: 8),
+            _inset(PaperCard(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Column(children: [_upgradeRow(stats), _divider, _dishRow(stats), _divider, _stockRow(stats)]),
+            )),
+          ],
+        );
+      case _StallTab.rival:
+        return ListView(
+          key: const ValueKey('stall_page_rival'),
+          padding: _pagePadding,
+          children: [
+            if (_store.rivalWeek case final week?) ...[
+              RivalCard(week: week, now: _store.now, champion: _store.rivalChampion, look: StallLook.of(stats.level)),
+              const SizedBox(height: 10),
+            ],
+            _income(stats),
+          ],
+        );
+      // 街景固定在上面，挑裝潢時馬上看得到試擺的樣子
+      case _StallTab.decor:
+        return Column(
+          key: const ValueKey('stall_page_decor'),
+          children: [
+            const SizedBox(height: 8),
+            // 商品區大約 300 高，其餘都留給攤車
+            _scene(stats, (height - 308).clamp(170.0, 330.0)),
             Expanded(
-              child: ListView(
-                controller: _scroll,
-                padding: const EdgeInsets.fromLTRB(14, 6, 14, 16),
-                children: [
-                  _nameSign(),
-                  const SizedBox(height: 10),
-                  _hero(stats),
-                  const SizedBox(height: 10),
-                  if (_store.stallOrder case final order?) ...[
-                    _orderCard(order),
-                    const SizedBox(height: 10),
-                  ],
-                  _popularity(stats),
-                  const SizedBox(height: 10),
-                  _income(stats),
-                  const SizedBox(height: 10),
-                  if (_store.rivalWeek case final week?) ...[
-                    RivalCard(week: week, now: _store.now, champion: _store.rivalChampion),
-                    const SizedBox(height: 10),
-                  ],
-                  _upgradeRow(stats),
-                  const SizedBox(height: 8),
-                  _dishRow(stats),
-                  const SizedBox(height: 8),
-                  _decorRow(),
-                  const SizedBox(height: 8),
-                  _stockRow(stats),
-                ],
+              child: SingleChildScrollView(
+                padding: _pagePadding,
+                child: PaperCard(
+                  child: StallDecorPicker(
+                    store: _store,
+                    onTry: (slot, decor) => setState(() => _trying = (slot: slot, decor: decor)),
+                    onUsed: _celebrateDecor,
+                  ),
+                ),
               ),
             ),
           ],
+        );
+    }
+  }
+
+  Widget _inset(Widget child) => Padding(padding: const EdgeInsets.symmetric(horizontal: 14), child: child);
+
+  static const _divider = Divider(height: 1, thickness: 1.5, color: Wood.plaqueEdge);
+
+  /// 整排寬的街景：照 236 高的原尺寸畫，再整個縮放成 [height]，裡面的人、攤車和慶祝動畫才不會跑位。
+  Widget _scene(StallStats stats, double height) => LayoutBuilder(
+        builder: (context, c) => SizedBox(
+          height: height,
+          width: c.maxWidth,
+          child: FittedBox(
+            child: SizedBox(width: c.maxWidth * _sceneH / height, height: _sceneH, child: _hero(stats)),
+          ),
         ),
+      );
+  static const _sceneH = 236.0;
+  static const _stageW = 380.0;
+
+  /// 攤車中心的 x；裝潢分頁的舞台寬是它的兩倍，攤車就在正中間。
+  static const _cartX = 92.0;
+
+  /// 最下面的木板分頁列。
+  Widget _tabBar(StallStats stats) {
+    final rival = _store.rivalWeek?.rival;
+    Widget tab(_StallTab tab, String label, Widget icon, {bool dot = false}) {
+      final on = tab == _tab;
+      return Expanded(
+        child: PressScale(
+          key: ValueKey('stall_tab_${tab.name}'),
+          onTap: () => _openTab(tab),
+          child: Semantics(
+            button: true,
+            selected: on,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  height: 50,
+                  decoration: BoxDecoration(
+                    color: on ? StreetColors.gold : Wood.plaque.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: on ? StreetColors.goldEdge : Wood.edge, width: 2),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      SizedBox(width: 32, height: 32, child: icon),
+                      const SizedBox(width: 5),
+                      Text(label,
+                          style: TextStyle(
+                              color: on ? StreetColors.goldInk : Wood.ink, fontSize: 16, fontWeight: FontWeight.w900)),
+                    ],
+                  ),
+                ),
+                if (dot)
+                  Positioned(
+                    right: 4,
+                    top: -3,
+                    child: Container(
+                      key: ValueKey('stall_dot_${tab.name}'),
+                      width: 14,
+                      height: 14,
+                      decoration: BoxDecoration(
+                          color: StreetColors.red,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 2)),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      decoration: const BoxDecoration(
+        gradient:
+            LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Wood.light, Wood.mid]),
+        border: Border(top: BorderSide(color: Wood.outline, width: 2.5)),
+      ),
+      padding: EdgeInsets.fromLTRB(10, 8, 10, max(8, MediaQuery.of(context).padding.bottom - 4)),
+      child: Row(
+        children: [
+          // 在別的分頁時，有客人在等就亮紅點
+          tab(_StallTab.manage, l10n.stallTabManage, Image.asset(StallLook.of(stats.level).art),
+              dot: _tab != _StallTab.manage && _store.stallOrder != null),
+          const SizedBox(width: 8),
+          tab(_StallTab.rival, l10n.stallTabRival,
+              rival == null ? const Center(child: Text('⚔️')) : rivalAvatar(rival, 32)),
+          const SizedBox(width: 8),
+          tab(_StallTab.decor, l10n.stallTabDecor, Image.asset(StallDecor.luckyCat.image)),
+        ],
       ),
     );
   }
 
   /// 店名的木招牌：整塊都可以點來改名，右邊的鉛筆提示可以改。還沒取名就寫「幫攤位取名字」。
   Widget _nameSign() {
-    const pencil = 34.0;
+    const pencil = 30.0;
     return Semantics(
       label: l10n.stall34,
       child: PressScale(
@@ -503,7 +640,7 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
         child: WoodPanel(
           seed: 17,
           child: SizedBox(
-            height: 54,
+            height: 44,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14),
               child: Row(
@@ -511,7 +648,7 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
                   const SizedBox(width: pencil), // 跟鉛筆同寬，店名才會在正中間
                   Expanded(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                       child: StallSignText(_store.stallName ?? l10n.stall34, textKey: const ValueKey('stall_title')),
                     ),
                   ),
@@ -536,117 +673,140 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
   }
 
   /// 攤位街景：生意好時客人排隊、頭上冒金幣；冷清時燈暗一半，路人走掉。
+  /// 裝潢分頁：街景只放攤車（沒有客人和菜單），置中放大，焦點是裝潢。
+  bool get _showcase => _tab == _StallTab.decor;
+
   Widget _hero(StallStats stats) {
     final menu = _menu;
-    final quiet = stats.quiet;
-    final soldOut = stats.stock <= 0;
-    final pausedUntil = _store.stallPausedUntil;
+    final quiet = stats.quiet && !_showcase;
+    final soldOut = stats.stock <= 0 && !_showcase;
+    final pausedUntil = _showcase ? null : _store.stallPausedUntil;
     final customers = pausedUntil != null ? 0 : (stats.busy ? 3 : (quiet ? 0 : 2));
     final look = _oldLook ?? StallLook.of(stats.level);
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(18),
+    // 沒有外框：天空是透明的，直接融進夜市背景
+    return ClipRect(
       child: Container(
         key: ValueKey(quiet ? 'stall_quiet' : (stats.busy ? 'stall_busy' : 'stall_normal')),
-        height: 236,
-        decoration: BoxDecoration(
-          color: quiet ? const Color(0xFF1E1838) : StreetColors.panel,
-          border: Border.all(color: StreetColors.panelBorder, width: 2),
-          borderRadius: BorderRadius.circular(18),
-        ),
+        color: quiet ? const Color(0x88120E26) : Colors.transparent,
         child: Stack(
           clipBehavior: Clip.none,
           children: [
-            const Positioned(left: 0, right: 0, bottom: 0, height: 58, child: ColoredBox(color: StreetColors.ground)),
-            if (_newLook != null)
-              Positioned.fill(
-                child: _partyPaint((t) => PartyRaysPainter(progress: t, center: const Offset(92, 120)), _party),
-              ),
+            const Positioned(left: 0, right: 0, bottom: 0, height: 62, child: CustomPaint(painter: _RoadPainter())),
             Positioned(left: 0, right: 0, top: 0, child: _enter(DecorSlot.lights, _lights(quiet))),
-            // 攤車
-            Positioned(
-              left: look == StallLook.cart ? 18 : 10,
-              bottom: look == StallLook.cart ? 26 : 22,
-              child: ColorFiltered(
-                colorFilter: quiet
-                    ? const ColorFilter.matrix([0.55, 0, 0, 0, 0, 0, 0.55, 0, 0, 0, 0, 0, 0.6, 0, 0, 0, 0, 0, 1, 0])
-                    : const ColorFilter.mode(Colors.transparent, BlendMode.dst),
-                // 升級換外觀時，新攤位從地面長出來
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 700),
-                  layoutBuilder: (current, previous) =>
-                      Stack(alignment: Alignment.bottomCenter, children: [...previous, if (current != null) current]),
-                  transitionBuilder: (child, animation) => FadeTransition(
-                    opacity:
-                        animation.drive(Tween(begin: 0.0, end: 1.0).chain(CurveTween(curve: const Interval(0, 0.6)))),
-                    child: ScaleTransition(
-                        scale:
-                            animation.drive(Tween(begin: 0.7, end: 1.0).chain(CurveTween(curve: Curves.easeOutBack))),
-                        alignment: Alignment.bottomCenter,
-                        child: child),
-                  ),
-                  child: _shaking(_stallArt(look), key: ValueKey(look)),
-                ),
-              ),
-            ),
-            if (soldOut)
-              Positioned(
-                left: 40,
-                top: 46,
-                child: Transform.rotate(
-                  angle: -0.12,
-                  child: Container(
-                    key: const ValueKey('stall_sold_out'),
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: Wood.plaque,
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: StreetColors.redInk, width: 2),
-                    ),
-                    child: Text(l10n.stall32,
-                        style: const TextStyle(color: StreetColors.redInk, fontSize: 14, fontWeight: FontWeight.w900)),
-                  ),
-                ),
-              ),
-            if (pausedUntil != null)
-              Positioned(
-                left: 24,
-                top: soldOut ? 80 : 46,
-                child: Transform.rotate(
-                  angle: 0.08,
-                  child: Container(
-                    key: const ValueKey('stall_paused'),
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: Wood.plaque,
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: StreetColors.redInk, width: 2),
-                    ),
-                    child: Text(l10n.event13(_minutesUntil(pausedUntil)),
-                        style: const TextStyle(color: StreetColors.redInk, fontSize: 14, fontWeight: FontWeight.w900)),
-                  ),
-                ),
-              ),
-            if (_decor(DecorSlot.ornament) case final ornament?)
-              Positioned(
-                left: 6,
-                bottom: 10,
-                child: _enter(
-                  DecorSlot.ornament,
-                  Image.asset(ornament.image,
-                      key: const ValueKey('stall_ornament'), height: 64, excludeFromSemantics: true),
-                ),
-              ),
-            Positioned.fill(child: LayoutBuilder(builder: (context, c) => _people(stats, c.maxWidth, customers))),
-            // 上架的招牌菜
-            if (menu.isNotEmpty)
-              Positioned(
-                right: 10,
-                top: _decor(DecorSlot.lights) == null ? 38 : 48,
-                child: Row(
-                  children: [for (final f in menu.take(StallStats.maxDishes)) _foodImage(f, 26)],
-                ),
-              ),
-            ..._partyLayers(look),
+            // 攤車和客人固定這麼寬、放在正中間，螢幕寬窄都不會偏一邊
+            Positioned.fill(
+                child: Transform.scale(
+                    // 越後面的攤位越高，放太大會蓋住上面的燈串
+                    scale: !_showcase ? 1 : switch (look) { StallLook.cart => 1.2, StallLook.bigCart => 1.15, _ => 1 },
+                    alignment: const Alignment(0, 0.92),
+                    child: Center(
+                        child: SizedBox(
+                            width: _showcase ? _cartX * 2 : _stageW,
+                            height: _sceneH,
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                if (_newLook != null)
+                                  Positioned.fill(
+                                    child: _partyPaint(
+                                        (t) => PartyRaysPainter(progress: t, center: const Offset(92, 120)), _party),
+                                  ),
+                                // 攤車
+                                Positioned(
+                                  left: look == StallLook.cart ? 18 : 10,
+                                  bottom: look == StallLook.cart ? 26 : 22,
+                                  child: ColorFiltered(
+                                    colorFilter: quiet
+                                        ? const ColorFilter.matrix(
+                                            [0.55, 0, 0, 0, 0, 0, 0.55, 0, 0, 0, 0, 0, 0.6, 0, 0, 0, 0, 0, 1, 0])
+                                        : const ColorFilter.mode(Colors.transparent, BlendMode.dst),
+                                    // 升級換外觀時，新攤位從地面長出來
+                                    child: AnimatedSwitcher(
+                                      duration: const Duration(milliseconds: 700),
+                                      layoutBuilder: (current, previous) => Stack(
+                                          alignment: Alignment.bottomCenter,
+                                          children: [...previous, if (current != null) current]),
+                                      transitionBuilder: (child, animation) => FadeTransition(
+                                        opacity: animation.drive(Tween(begin: 0.0, end: 1.0)
+                                            .chain(CurveTween(curve: const Interval(0, 0.6)))),
+                                        child: ScaleTransition(
+                                            scale: animation.drive(Tween(begin: 0.7, end: 1.0)
+                                                .chain(CurveTween(curve: Curves.easeOutBack))),
+                                            alignment: Alignment.bottomCenter,
+                                            child: child),
+                                      ),
+                                      child: _shaking(_stallArt(look), key: ValueKey(look)),
+                                    ),
+                                  ),
+                                ),
+                                if (soldOut)
+                                  Positioned(
+                                    left: 40,
+                                    top: 46,
+                                    child: Transform.rotate(
+                                      angle: -0.12,
+                                      child: Container(
+                                        key: const ValueKey('stall_sold_out'),
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                                        decoration: BoxDecoration(
+                                          color: Wood.plaque,
+                                          borderRadius: BorderRadius.circular(6),
+                                          border: Border.all(color: StreetColors.redInk, width: 2),
+                                        ),
+                                        child: Text(l10n.stall32,
+                                            style: const TextStyle(
+                                                color: StreetColors.redInk, fontSize: 14, fontWeight: FontWeight.w900)),
+                                      ),
+                                    ),
+                                  ),
+                                if (pausedUntil != null)
+                                  Positioned(
+                                    left: 24,
+                                    top: soldOut ? 80 : 46,
+                                    child: Transform.rotate(
+                                      angle: 0.08,
+                                      child: Container(
+                                        key: const ValueKey('stall_paused'),
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                                        decoration: BoxDecoration(
+                                          color: Wood.plaque,
+                                          borderRadius: BorderRadius.circular(6),
+                                          border: Border.all(color: StreetColors.redInk, width: 2),
+                                        ),
+                                        child: Text(l10n.event13(_minutesUntil(pausedUntil)),
+                                            style: const TextStyle(
+                                                color: StreetColors.redInk, fontSize: 14, fontWeight: FontWeight.w900)),
+                                      ),
+                                    ),
+                                  ),
+                                if (_decor(DecorSlot.ornament) case final ornament?)
+                                  Positioned(
+                                    left: 6,
+                                    bottom: 10,
+                                    child: _enter(
+                                      DecorSlot.ornament,
+                                      Image.asset(ornament.image,
+                                          key: const ValueKey('stall_ornament'),
+                                          height: 64,
+                                          excludeFromSemantics: true),
+                                    ),
+                                  ),
+                                if (!_showcase)
+                                  Positioned.fill(
+                                      child: LayoutBuilder(
+                                          builder: (context, c) => _people(stats, c.maxWidth, customers))),
+                                // 上架的招牌菜
+                                if (menu.isNotEmpty && !_showcase)
+                                  Positioned(
+                                    right: 10,
+                                    top: _decor(DecorSlot.lights) == null ? 38 : 48,
+                                    child: Row(
+                                      children: [for (final f in menu.take(StallStats.maxDishes)) _foodImage(f, 26)],
+                                    ),
+                                  ),
+                                ..._partyLayers(look),
+                              ],
+                            ))))),
           ],
         ),
       ),
@@ -690,6 +850,8 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
   List<Widget> _partyLayers(StallLook look) {
     final newLook = _newLook;
     final entering = _entering;
+    // 裝潢分頁的舞台只有攤車那麼寬，彩帶和星星往兩邊撐開
+    final spread = _showcase ? 50.0 : 0.0;
     return [
       if (newLook != null) ...[
         Positioned.fill(
@@ -700,16 +862,22 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
         ),
       ],
       if (entering != null) ...[
-        Positioned.fill(
+        Positioned(
+          left: -spread,
+          right: -spread,
+          top: 0,
+          bottom: 0,
           child: LayoutBuilder(
             builder: (context, c) => _partyPaint(
                 (t) => SparklePainter(
                       progress: t,
                       area: switch (entering) {
                         DecorSlot.sign => Rect.fromCenter(
-                            center: Offset(92, look == StallLook.cart ? 112 : 104), width: 120, height: 44),
+                            center: Offset(_cartX + spread, look == StallLook.cart ? 112 : 104),
+                            width: 120,
+                            height: 44),
                         DecorSlot.lights => Rect.fromLTWH(10, 8, c.maxWidth - 20, 38),
-                        DecorSlot.ornament => Rect.fromLTWH(4, c.maxHeight - 78, 56, 68),
+                        DecorSlot.ornament => Rect.fromLTWH(4 + spread, c.maxHeight - 78, 56, 68),
                       },
                     ),
                 _entrance,
@@ -717,7 +885,11 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
           ),
         ),
         if (_entranceBought)
-          Positioned.fill(
+          Positioned(
+            left: -spread,
+            right: -spread,
+            top: 0,
+            bottom: 0,
             child: _partyPaint((t) => ConfettiPainter(progress: partyPhase(t, 0.2, 1)), _entrance,
                 key: const ValueKey('decor_confetti')),
           ),
@@ -923,8 +1095,7 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
             const CoinText('+🪙', style: TextStyle(color: StreetColors.gold, fontSize: 14)),
             lift: 22),
       // 慶祝時先不點餐，讓位給橫幅
-      if (menu.isNotEmpty && _newLook == null)
-        above(x(speaker), SpeechBubble(_orderLine(menu))),
+      if (menu.isNotEmpty && _newLook == null) above(x(speaker), SpeechBubble(_orderLine(menu))),
     ]);
   }
 
@@ -936,7 +1107,7 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
       required Widget Function(double x, Widget child, {double lift}) bubble,
       List<({String image, double from, double to})> behind = const []}) {
     final food = foods.firstWhere((f) => f.id == _servedFood);
-    const foodSize = 38.0;
+    const foodSize = 46.0;
     // 攤車檯面大約的位置（從場景左下角算）
     const from = Offset(104, 96);
     return AnimatedBuilder(
@@ -957,9 +1128,7 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
         final py = bottom + hop + step;
         // 手的位置（面向左邊，手在身體前面偏左）
         final hand = Offset(px - 22, py + personH * 0.42);
-        final foodAt = fly < 1
-            ? Offset.lerp(from, hand, fly)! + Offset(0, 70 * sin(fly * pi))
-            : hand;
+        final foodAt = fly < 1 ? Offset.lerp(from, hand, fly)! + Offset(0, 70 * sin(fly * pi)) : hand;
         Widget positioned(Offset bottomCenter, double w, Widget child) => Positioned(
               left: bottomCenter.dx - w / 2,
               bottom: bottomCenter.dy,
@@ -971,7 +1140,8 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
           children: [
             for (final (j, p) in behind.indexed.toList().reversed)
               positioned(
-                Offset(p.from + (p.to - p.from) * shift, bottom + (shift > 0 && shift < 1 ? 3 * sin(shift * 18).abs() : 0)),
+                Offset(p.from + (p.to - p.from) * shift,
+                    bottom + (shift > 0 && shift < 1 ? 3 * sin(shift * 18).abs() : 0)),
                 80,
                 Transform.flip(
                     flipX: true,
@@ -994,9 +1164,8 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
                 foodAt - const Offset(0, foodSize / 2),
                 foodSize,
                 Transform.rotate(
-                  angle: fly < 1 ? fly * 2 * pi : -0.2,
-                  child: Image.asset(food.image!,
-                      key: const ValueKey('stall_served_food'), height: foodSize, excludeFromSemantics: true),
+                  angle: fly < 1 ? 0.25 * sin(fly * 2 * pi) : -0.12,
+                  child: ServedFood(food, key: const ValueKey('stall_served_food'), size: foodSize),
                 ),
               ),
             // 接到菜之後說謝謝，走到一半就收起來
@@ -1015,42 +1184,30 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
     final food = foods.firstWhere((f) => f.id == order.foodId);
     final left = order.left(_store.now);
     final time = '${left.inMinutes}:${(left.inSeconds % 60).toString().padLeft(2, '0')}';
-    return Container(
+    final short = _store.stallOrderCoinsShort || _store.stallOrderStockShort;
+    return PaperCard(
       key: const ValueKey('stall_order'),
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-      decoration: BoxDecoration(
-        color: const Color(0xFF4A3A1E),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: StreetColors.gold, width: 2),
-      ),
+      glow: true,
+      padding: const EdgeInsets.fromLTRB(10, 7, 10, 7),
       child: Row(
         children: [
-          _foodImage(food, 44),
-          const SizedBox(width: 10),
+          _foodImage(food, 40),
+          const SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(l10n.cook01(food.name),
-                    style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900)),
-                const SizedBox(height: 2),
+                Text(l10n.cook01(food.name), style: _rowTitle),
                 CoinText(l10n.cook02(time, _store.stallOrderTip(CookGrade.perfect)),
-                    key: const ValueKey('stall_order_left'),
-                    style: const TextStyle(color: StreetColors.gold, fontSize: 12.5, fontWeight: FontWeight.w800)),
+                    key: const ValueKey('stall_order_left'), style: _sub),
                 CoinText(l10n.cook39(_store.stallOrderCost),
-                    key: const ValueKey('stall_order_cost'),
-                    style: TextStyle(
-                        color: _store.stallOrderCoinsShort || _store.stallOrderStockShort
-                            ? const Color(0xFFFF9A8A)
-                            : StreetColors.mist,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700)),
+                    key: const ValueKey('stall_order_cost'), style: short ? _warn : _sub),
               ],
             ),
           ),
           const SizedBox(width: 8),
           SizedBox(
-            width: 96,
+            width: 88,
             child: _button(
               key: 'stall_cook',
               label: l10n.cook03,
@@ -1058,8 +1215,6 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
               edge: StreetColors.goldEdge,
               textColor: StreetColors.goldInk,
               onTap: _cook,
-              height: 40,
-              fontSize: 14,
             ),
           ),
         ],
@@ -1067,61 +1222,42 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
     );
   }
 
-  Widget _card({required Widget child, Key? key}) => Container(
-        key: key,
-        padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-        decoration: BoxDecoration(
-          color: StreetColors.panel,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: StreetColors.panelBorder, width: 2),
-        ),
-        child: child,
-      );
+  static const _rowTitle = TextStyle(color: Wood.ink, fontSize: 16, fontWeight: FontWeight.w900);
+  static const _sub = TextStyle(color: Wood.ink, fontSize: 12.5, fontWeight: FontWeight.w700, height: 1.3);
+
+  /// 警告字（錢不夠、人氣被扣、暫停營業）。
+  static final _warn = _sub.copyWith(color: StreetColors.redInk, fontWeight: FontWeight.w900);
 
   Widget _popularity(StallStats stats) {
     final p = stats.popularity;
     final label = stats.busy ? l10n.stall03 : (stats.quiet ? l10n.stall05 : l10n.stall04);
     final color = stats.busy ? const Color(0xFFF26A3A) : (stats.quiet ? StreetColors.shutter : StreetColors.gold);
-    final bar = _card(
-      child: Row(
-        children: [
-          Text(l10n.stall02, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900)),
-          const SizedBox(width: 8),
-          Text(label,
-              key: const ValueKey('stall_mood'),
-              style: TextStyle(color: color, fontSize: 15, fontWeight: FontWeight.w900)),
-          const SizedBox(width: 10),
-          Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(6),
-              child: LinearProgressIndicator(
-                value: p / 100,
-                minHeight: 12,
-                color: color,
-                backgroundColor: const Color(0xFF241D47),
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text('$p%', style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w800)),
-        ],
-      ),
-    );
     final frown = _store.stallFrown;
-    if (frown == null) return bar;
-    return _card(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          (bar as Container).child!,
-          const SizedBox(height: 4),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            Text(l10n.stall02, style: _night),
+            const SizedBox(width: 6),
+            Text(label, key: const ValueKey('stall_mood'), style: _night.copyWith(color: StreetColors.gold)),
+            const SizedBox(width: 8),
+            Expanded(child: WoodBar(value: p / 100, color: color)),
+            const SizedBox(width: 8),
+            Text('$p%', style: _night),
+          ],
+        ),
+        if (frown != null)
           Text(l10n.cook36(frown.points, _minutesUntil(frown.until)),
-              key: const ValueKey('stall_frown'),
-              style: const TextStyle(color: Color(0xFFFF9A8A), fontSize: 12.5, fontWeight: FontWeight.w800)),
-        ],
-      ),
+              key: const ValueKey('stall_frown'), style: _night.copyWith(color: const Color(0xFFFFB0A3), fontSize: 13)),
+      ],
     );
   }
+
+  /// 直接寫在夜空上的字。
+  static final _night = TextStyle(
+      color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900, shadows: outline(StreetColors.ink, width: 1.1));
 
   /// 到 [until] 還剩幾分鐘（無條件進位）。
   int _minutesUntil(DateTime until) => (until.difference(_store.now).inSeconds / 60).ceil();
@@ -1129,38 +1265,32 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
   Widget _income(StallStats stats) {
     final pending = _store.stallPendingPreview;
     final minutes = min(StallStats.maxHours * 60, _store.stallPendingMinutes.round());
-    const sub = TextStyle(color: StreetColors.mist, fontSize: 12.5, fontWeight: FontWeight.w700);
-    return _card(
+    return PaperCard(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Text(l10n.stall06,
-                  style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900)),
-              const Spacer(),
-              CoinText(
-                '${CoinText.marker} $pending',
-                key: const ValueKey('stall_pending'),
-                style: const TextStyle(color: StreetColors.gold, fontSize: 22, fontWeight: FontWeight.w900),
-              ),
-            ],
-          ),
-          const SizedBox(height: 2),
-          Text(l10n.stall07(minutes ~/ 60, minutes % 60, StallStats.maxHours), style: sub),
-          CoinText(l10n.stall08(stats.incomePerHour), style: sub),
-          if (_store.stallBoostUntil case final until?)
-            Text(l10n.event14(_minutesUntil(until)),
-                key: const ValueKey('stall_boost'),
-                style: const TextStyle(color: StreetColors.gold, fontSize: 12.5, fontWeight: FontWeight.w800)),
-          if (_store.stallPausedUntil case final until?)
-            Text(l10n.event13(_minutesUntil(until)),
-                style: const TextStyle(color: Color(0xFFFF9A8A), fontSize: 12.5, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 10),
-          Row(
-            children: [
               Expanded(
-                flex: 3,
+                flex: 4,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l10n.stall06, style: _sub),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: CoinText(
+                        '${CoinText.marker} $pending',
+                        key: const ValueKey('stall_pending'),
+                        style: const TextStyle(color: Wood.ink, fontSize: 23, fontWeight: FontWeight.w900),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                flex: 6,
                 child: _button(
                   key: 'stall_collect_ad',
                   label: '▶ ${l10n.stall09}',
@@ -1172,7 +1302,7 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
               ),
               const SizedBox(width: 8),
               Expanded(
-                flex: 2,
+                flex: 4,
                 child: _button(
                   key: 'stall_collect',
                   label: l10n.stall10,
@@ -1183,10 +1313,20 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
               ),
             ],
           ),
-          if (pending == 0) ...[
-            const SizedBox(height: 6),
-            Text(l10n.stall33, style: sub),
-          ],
+          const SizedBox(height: 4),
+          if (pending == 0) Text(l10n.stall33, style: _sub),
+          Wrap(
+            spacing: 10,
+            children: [
+              CoinText(l10n.stall08(stats.incomePerHour), style: _sub),
+              Text(l10n.stall07(minutes ~/ 60, minutes % 60, StallStats.maxHours), style: _sub),
+            ],
+          ),
+          if (_store.stallBoostUntil case final until?)
+            Text(l10n.event14(_minutesUntil(until)),
+                key: const ValueKey('stall_boost'),
+                style: _sub.copyWith(color: StreetColors.greenInk, fontWeight: FontWeight.w900)),
+          if (_store.stallPausedUntil case final until?) Text(l10n.event13(_minutesUntil(until)), style: _warn),
         ],
       ),
     );
@@ -1202,26 +1342,22 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
     Color color = StreetColors.green,
     Color edge = StreetColors.greenInk,
   }) =>
-      _card(
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(
           children: [
-            SizedBox(width: 44, height: 44, child: Center(child: icon)),
+            SizedBox(width: 42, height: 42, child: Center(child: icon)),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900)),
-                  const SizedBox(height: 2),
-                  CoinText(subtitle,
-                      style: const TextStyle(color: StreetColors.mist, fontSize: 12.5, fontWeight: FontWeight.w700)),
-                ],
+                children: [Text(title, style: _rowTitle), CoinText(subtitle, style: _sub)],
               ),
             ),
             const SizedBox(width: 8),
             SizedBox(
               width: 104,
-              child: _button(key: key, label: action, color: color, edge: edge, onTap: onTap, height: 40, fontSize: 14),
+              child: _button(key: key, label: action, color: color, edge: edge, onTap: onTap, fontSize: 14),
             ),
           ],
         ),
@@ -1231,7 +1367,7 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
     final cost = stats.upgradeCost;
     return _row(
       key: 'stall_upgrade',
-      icon: Image.asset(StallLook.of(stats.level).art, width: 44, height: 44, excludeFromSemantics: true),
+      icon: Image.asset(StallLook.of(stats.level).art, width: 40, height: 40, excludeFromSemantics: true),
       title: l10n.stall13(stats.level),
       subtitle: l10n.stall14(stats.price, stats.maxStock),
       action: cost == null ? l10n.stall16 : l10n.stall15(cost),
@@ -1246,7 +1382,7 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
     final menu = _menu;
     return _row(
       key: 'stall_add_dish',
-      icon: menu.isEmpty ? const Text('🍽️', style: TextStyle(fontSize: 28)) : _foodImage(menu.last, 40),
+      icon: menu.isEmpty ? const Text('🍽️', style: TextStyle(fontSize: 25)) : _foodImage(menu.last, 36),
       title: l10n.stall17(stats.dishes, StallStats.maxDishes),
       subtitle: l10n.stall18,
       action: cost == null ? l10n.stall20 : l10n.stall19(cost),
@@ -1254,20 +1390,9 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
     );
   }
 
-  Widget _decorRow() => _row(
-        key: 'stall_decor',
-        icon: Image.asset(StallDecor.luckyCat.image, width: 40, height: 40, excludeFromSemantics: true),
-        title: l10n.stall39,
-        subtitle: l10n.stall40,
-        action: l10n.stall41,
-        color: StreetColors.gold,
-        edge: StreetColors.goldEdge,
-        onTap: _decorate,
-      );
-
   Widget _stockRow(StallStats stats) => _row(
         key: 'stall_restock',
-        icon: const Text('🧺', style: TextStyle(fontSize: 28)),
+        icon: const Text('🧺', style: TextStyle(fontSize: 25)),
         title: l10n.stall21(stats.stock, stats.maxStock),
         subtitle: l10n.stall22(StallStats.restockPerGame),
         action: l10n.stall23,
@@ -1298,6 +1423,38 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
       fontSize: fontSize,
     );
   }
+}
+
+/// 攤位前的石板路：整排寬，接著夜空。
+class _RoadPainter extends CustomPainter {
+  const _RoadPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF85746F), Color(0xFF5F5266)],
+        ).createShader(rect),
+    );
+    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, 4), Paint()..color = const Color(0xFFB09C90));
+    final seam = Paint()
+      ..strokeWidth = 1.5
+      ..color = const Color(0x40201428);
+    for (final (row, y) in [20.0, 40.0].indexed) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), seam);
+      for (var x = row.isEven ? 24.0 : 54.0; x < size.width; x += 60) {
+        canvas.drawLine(Offset(x, y), Offset(x - 7, y + 20), seam);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RoadPainter old) => false;
 }
 
 /// 取名或改名；名字有換就回傳 true。我的攤位畫面和夜市街共用。

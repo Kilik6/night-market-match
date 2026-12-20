@@ -7,20 +7,20 @@ import 'stall.dart';
 /// 目標用「賣出幾份」訂，再乘上那週開始時的單價，所以攤車幾級難度都差不多。
 /// 對手的進度照時間往前走，週末停在 [RivalTier.silver] 的目標；輸了不扣任何東西。
 class Rival {
-  const Rival(this.id, this.foodId);
+  const Rival(this.id, this.portions);
 
-  /// 名字和台詞的 l10n 用 id 對應（見 RivalWeek 畫面）。
+  /// 名字、台詞的 l10n 和人物、攤車圖（`assets/street/rival_<id>.png`、`rival_<id>_stall.png`）都用 id 對應。
   final String id;
 
-  /// 對手的招牌小吃，用現有的小吃圖當頭像。
-  final String foodId;
+  /// 一整週賣幾份，越多越難贏：賣得比他多是小贏，一半是雖敗猶榮，1.5 倍是大勝。
+  final int portions;
 }
 
 const rivals = [
-  Rival('uncle', 'chicken_cutlet'),
-  Rival('grandma', 'mango_ice'),
-  Rival('squid', 'grilled_squid'),
-  Rival('boba', 'bubble_tea'),
+  Rival('uncle', 240),
+  Rival('grandma', 360),
+  Rival('squid', 320),
+  Rival('boba', 420),
 ];
 
 enum RivalTier { none, bronze, silver, gold }
@@ -28,8 +28,13 @@ enum RivalTier { none, bronze, silver, gold }
 class RivalWeek {
   const RivalWeek({required this.weekStart, required this.start, required this.price, required this.earned});
 
-  /// 每一級要賣幾份（整週）。
-  static const portions = {RivalTier.bronze: 150, RivalTier.silver: 300, RivalTier.gold: 450};
+  /// 每一級要賣幾份（整週），照這週對手的實力算。
+  int portions(RivalTier tier) => switch (tier) {
+        RivalTier.none => 0,
+        RivalTier.bronze => (rival.portions / 2).ceil(),
+        RivalTier.silver => rival.portions,
+        RivalTier.gold => (rival.portions * 1.5).ceil(),
+      };
 
   /// 每一級的獎勵金幣。
   static const rewards = {RivalTier.none: 0, RivalTier.bronze: 100, RivalTier.silver: 250, RivalTier.gold: 500};
@@ -70,7 +75,7 @@ class RivalWeek {
   /// 拿到 [tier] 要領走多少金幣（至少賣 1 份）。
   int goal(RivalTier tier) {
     if (tier == RivalTier.none) return 0;
-    return max(1, (portions[tier]! * share).ceil()) * price;
+    return max(1, (portions(tier) * share).ceil()) * price;
   }
 
   /// 目前達到哪一級。

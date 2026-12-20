@@ -19,6 +19,7 @@ import '../game/stall_event.dart';
 import '../widgets/stall_event_dialogs.dart';
 import '../widgets/stall_party.dart';
 import '../theme.dart';
+import '../widgets/served_food.dart';
 import '../widgets/street_art.dart';
 import '../widgets/tutorial.dart';
 import 'game_launcher.dart';
@@ -288,6 +289,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
     _checkingOrder = false;
     // 有單時每秒重畫（倒數）；單剛被做掉或過期也要重畫一次，把泡泡收掉
     final has = store.stallOrder != null;
+    if (has && !_orderShown && _servedCount > 0 && _servedFood == null) _arriveAt = _queueSec;
     if (mounted && (has || _orderShown)) setState(() {});
     _orderShown = has;
   }
@@ -919,6 +921,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
     _openAnim.dispose();
     _sirenAnim.dispose();
     _queueAnim.dispose();
+    _serveAnim.dispose();
     _fansIn.dispose();
     _flashAnim.dispose();
     _moodTimer?.cancel();
@@ -1335,7 +1338,132 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
       await _playOpening();
       if (!mounted) return;
     }
-    await _open(StallScreen(launcher: _launcher, onTopUp: widget.onTopUp));
+    await _open(StallScreen(
+      launcher: _launcher,
+      onTopUp: widget.onTopUp,
+      // 先記著，回到街上再演；連做好幾道只演最後一道
+      onServed: (food) {
+        _serveAnim.value = 0;
+        _servedFood = food;
+      },
+    ));
+    if (mounted && _servedFood != null) unawaited(_playServe());
+  }
+
+  // ---------- 把菜遞給客人 ----------
+
+  /// 從攤位回來後的出餐動畫：菜從攤車飛到第一位客人手上 → 開心跳 → 拿著往左走掉。
+  late final _serveAnim = AnimationController(vsync: this, duration: const Duration(milliseconds: 4200));
+
+  /// 剛做好、還沒在街上遞出去的菜；動畫跑完變回 null。
+  String? _servedFood;
+
+  /// 這次在街上拿到菜走掉的客人數。走掉的不再回來，下一張單由新客人走過來點。
+  int _servedCount = 0;
+
+  /// 新客人開始走過來的時間（[_queueSec]）；null 是不用走，本來就站在那裡。
+  double? _arriveAt;
+  static const _arriveSeconds = 1.8;
+
+  double get _queueSec => (_queueRound + _queueAnim.value) * queueCycle.inMilliseconds / 1000;
+
+  /// 等菜的客人：原本的小妹妹走掉之後輪流換人。粉絲也用這幾張圖，粉絲在場時就不換，免得出現兩個一樣的人。
+  ({String image, double height, double baseY}) get _orderCustomer {
+    final c = _queue[0];
+    if (_servedCount == 0 || _fansHere) return (image: c.image, height: c.height, baseY: c.baseY);
+    final f = _fans[(_servedCount - 1) % 3];
+    return (image: f.image, height: f.height, baseY: f.baseY);
+  }
+
+  Future<void> _playServe() async {
+    if (!MediaQuery.of(context).disableAnimations) {
+      // 等攤位頁滑走再開始，不然開頭會被轉場蓋住
+      await _wait(const Duration(milliseconds: 400));
+      if (!mounted) return;
+      try {
+        await _serveAnim.forward(from: 0).orCancel;
+      } on TickerCanceled {
+        // 離開夜市街，或又進攤位做了一道（回來會重演）
+        return;
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      _servedFood = null;
+      _servedCount++;
+      // 做菜時又來了新的單：新客人現在才走過來
+      _arriveAt = _launcher.store.stallOrder != null ? _queueSec : null;
+    });
+  }
+
+  /// 出餐動畫那一層：畫在粉絲和後排路人前面、主角後面（腳才不會蓋到主角頭上的牌子）。
+  Widget _serveLayer(double k) {
+    final food = foods.firstWhere((f) => f.id == _servedFood);
+    final c = _orderCustomer;
+    final h = c.height * k * (1 - (c.baseY - _counterY) / 576 * 0.8);
+    final foodSize = 42 * k;
+    const boxW = 150.0;
+    return Positioned.fill(
+      key: const ValueKey('street_serving'),
+      child: IgnorePointer(
+        child: AnimatedBuilder(
+          animation: _serveAnim,
+          builder: (context, _) {
+            final t = _serveAnim.value;
+            double phase(double a, double b) => ((t - a) / (b - a)).clamp(0.0, 1.0);
+            final fly = Curves.easeOut.transform(phase(0, 0.17));
+            final joy = phase(0.17, 0.38);
+            final walk = Curves.easeIn.transform(phase(0.38, 1));
+            // 走到畫面左邊外面
+            final startX = _queue[0].stool * k;
+            final endX = (_scroll.hasClients ? _scroll.offset : 0.0) - 60;
+            final x = startX + (min(endX, startX - 60) - startX) * walk;
+            final hop = joy > 0 && joy < 1 ? 14 * k * sin(joy * 2 * pi).abs() : 0.0;
+            final step = walk > 0 && walk < 1 ? 3 * k * sin(walk * 30).abs() : 0.0;
+            final feet = _counterY * k - hop - step;
+            final hand = Offset(x - 20 * k, feet - h * 0.42);
+            final from = Offset(startX - 70 * k, (_counterY - 70) * k);
+            final at = fly < 1 ? Offset.lerp(from, hand, fly)! - Offset(0, 50 * k * sin(fly * pi)) : hand;
+            return Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned(
+                  left: x - boxW / 2,
+                  width: boxW,
+                  top: feet - h,
+                  child: Transform.rotate(
+                    angle: walk > 0 ? 0.05 * sin(walk * 30) : 0,
+                    alignment: Alignment.bottomCenter,
+                    child: Transform.flip(
+                        flipX: true, child: Image.asset(c.image, height: h, excludeFromSemantics: true)),
+                  ),
+                ),
+                if (food.image != null)
+                  Positioned(
+                    left: at.dx - foodSize / 2,
+                    top: at.dy - foodSize / 2,
+                    child: Transform.rotate(
+                      angle: fly < 1 ? 0.25 * sin(fly * 2 * pi) : -0.12,
+                      child: ServedFood(food, key: const ValueKey('street_served_food'), size: foodSize),
+                    ),
+                  ),
+                // 接到之後道謝，走到一半收起來
+                if (fly >= 1 && walk < 0.5)
+                  Positioned(
+                    left: x - boxW / 2,
+                    width: boxW,
+                    top: feet - h - 30,
+                    height: 26,
+                    child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: SpeechBubble(l10n.cook45, key: const ValueKey('street_thanks'))),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
   }
 
   void _toast(String text) {
@@ -1653,6 +1781,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
               alarmAt: _alarmAt,
               alarmLine: _alarmLine,
               nearer: true),
+        if (_servedFood != null) _serveLayer(k),
         // 玩家：走到所在攤位前面
         AnimatedPositioned(
           duration: _walkTime,
@@ -1806,7 +1935,11 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
       builder: (context, _) {
         // 有點餐單：第一位站在櫃台前等菜，不去坐板凳
         if (i == 0 && !_opening) {
-          if (_launcher.store.stallOrder case final order?) return _waitingCustomer(c, order, h, k, still);
+          // 正在遞菜：由 [_serveLayer] 畫
+          if (_servedFood != null) return const SizedBox.shrink();
+          if (_launcher.store.stallOrder case final order?) return _waitingCustomer(order, k, still);
+          // 拿到菜走掉的客人不再回來
+          if (_servedCount > 0) return const SizedBox.shrink();
         }
         // 開張動畫：從右邊走到板凳前坐下，第二位晚一點到
         final walk = Curves.easeOut.transform(_openPhase(0.67 + i * 0.05, 0.9 + i * 0.05));
@@ -1878,24 +2011,31 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
   }
 
   /// 點了菜的客人站在櫃台前等，等不耐煩會原地踮腳；剩不到 5 分鐘踮得更急。頭上的泡泡另外畫在最上層（[_orderWaitBubble]）。
-  Widget _waitingCustomer(
-      ({String image, String sit, double stool, double height, double baseY}) c, StallOrder order, double h, double k,
-      bool still) {
+  Widget _waitingCustomer(StallOrder order, double k, bool still) {
+    final c = _orderCustomer;
+    final h = c.height * k * (1 - (c.baseY - _counterY) / 576 * 0.8);
     final hurry = order.left(_launcher.store.now) < const Duration(minutes: 5);
-    final sec = (_queueRound + _queueAnim.value) * queueCycle.inMilliseconds / 1000;
+    final sec = _queueSec;
+    // 新客人從右邊走過來
+    final p = _arriveAt == null || still ? 1.0 : ((sec - _arriveAt!) / _arriveSeconds).clamp(0.0, 1.0);
+    final away = 1 - Curves.easeOut.transform(p);
     // 每隔一陣子踮兩下腳
     final beat = (sec / (hurry ? 1.2 : 2.6)) % 1;
     final hop = still || beat > 0.4 ? 0.0 : (hurry ? 7.0 : 4.0) * sin(beat / 0.4 * 2 * pi).abs();
     const boxW = 80.0;
     return Positioned(
-      left: c.stool * k - boxW / 2,
+      left: (_queue[0].stool + away * 260) * k - boxW / 2,
       width: boxW,
       top: _counterY * k - h - hop,
       child: IgnorePointer(
         // 面向攤位（左邊）站著等
-        child: Transform.flip(
-          flipX: true,
-          child: Image.asset(c.image, key: const ValueKey('street_queue_waiting'), height: h, excludeFromSemantics: true),
+        child: Opacity(
+          opacity: 1 - away,
+          child: Transform.flip(
+            flipX: true,
+            child: Image.asset(c.image,
+                key: const ValueKey('street_queue_waiting'), height: h, excludeFromSemantics: true),
+          ),
         ),
       ),
     );
@@ -1906,7 +2046,11 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
   Widget? _orderWaitBubble(double k) {
     final store = _launcher.store;
     final order = store.stallOrder;
-    if (order == null || _opening || _queueSize == 0) return null;
+    if (order == null || _opening || _queueSize == 0 || _servedFood != null) return null;
+    // 新客人走到了才開口點
+    if (_arriveAt case final at? when _queueSec - at < _arriveSeconds && !MediaQuery.of(context).disableAnimations) {
+      return null;
+    }
     final c = _queue[0];
     final left = order.left(store.now);
     final hurry = left < const Duration(minutes: 5);

@@ -2211,6 +2211,15 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get stallTabManage => '經營';
+
+  @override
+  String get stallTabRival => '擂台';
+
+  @override
+  String get stallTabDecor => '裝潢';
+
+  @override
   String get stall39 => '裝潢攤位';
 
   @override
@@ -2693,7 +2702,12 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get rival15 => '🥉 打平';
+  String get rival15 => '🥉 雖敗猶榮';
+
+  @override
+  String rival28(int coins, String name) {
+    return '差 🪙 $coins 就追上$name了！';
+  }
 
   @override
   String get rival16 => '🥈 小贏';
@@ -2719,7 +2733,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rival22 => '👑 夜市新霸主';
 
   @override
-  String get rival23 => '領攤位收入就會算進擂台（看廣告多拿的不算）';
+  String get rival23 => '領攤位收入就會算進擂台（做菜小費、看廣告多拿的不算）';
 
   @override
   String get rival24 => '⚔️ 擂台中';

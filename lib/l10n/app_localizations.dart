@@ -3718,6 +3718,24 @@ abstract class AppLocalizations {
   /// **'有賣{name}嗎？'**
   String stall38(Object name);
 
+  /// No description provided for @stallTabManage.
+  ///
+  /// In zh, this message translates to:
+  /// **'經營'**
+  String get stallTabManage;
+
+  /// No description provided for @stallTabRival.
+  ///
+  /// In zh, this message translates to:
+  /// **'擂台'**
+  String get stallTabRival;
+
+  /// No description provided for @stallTabDecor.
+  ///
+  /// In zh, this message translates to:
+  /// **'裝潢'**
+  String get stallTabDecor;
+
   /// stall_screen.dart：裝潢列的標題
   ///
   /// In zh, this message translates to:
@@ -4591,8 +4609,14 @@ abstract class AppLocalizations {
   /// No description provided for @rival15.
   ///
   /// In zh, this message translates to:
-  /// **'🥉 打平'**
+  /// **'🥉 雖敗猶榮'**
   String get rival15;
+
+  /// No description provided for @rival28.
+  ///
+  /// In zh, this message translates to:
+  /// **'差 🪙 {coins} 就追上{name}了！'**
+  String rival28(int coins, String name);
 
   /// No description provided for @rival16.
   ///
@@ -4639,7 +4663,7 @@ abstract class AppLocalizations {
   /// No description provided for @rival23.
   ///
   /// In zh, this message translates to:
-  /// **'領攤位收入就會算進擂台（看廣告多拿的不算）'**
+  /// **'領攤位收入就會算進擂台（做菜小費、看廣告多拿的不算）'**
   String get rival23;
 
   /// No description provided for @rival24.

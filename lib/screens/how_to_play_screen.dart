@@ -7,10 +7,11 @@ import '../game/goldfish_game.dart';
 import '../game/items.dart';
 import '../game/matching_game.dart';
 import '../game/night_market_data.dart';
-import '../theme.dart';
 import '../widgets/coin.dart';
 import '../widgets/game_widgets.dart';
+import '../widgets/home_buttons.dart';
 import '../widgets/night_scaffold.dart';
+import '../widgets/wood_list.dart';
 import '../l10n/l10n.dart';
 
 /// 玩法說明：兩種模式、計分、道具、裝備、廣告獎勵。
@@ -24,8 +25,10 @@ class HowToPlayScreen extends StatelessWidget {
     const points = MatchingGame.pointsPerMatch;
     return NightScaffold(
       title: l10n.howTo01,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      titleStyle: WoodText.page,
+      child: AwningBody(
+          child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
         children: [
           _Section(
             key: ValueKey('howto_basic'),
@@ -125,12 +128,12 @@ class HowToPlayScreen extends StatelessWidget {
             ],
           ),
         ],
-      ),
+      )),
     );
   }
 }
 
-/// 說明的一個段落：圖示、標題、條列內容。
+/// 說明的一個段落：木板上圖示和標題，下面貼一張米色紙寫條列內容。
 class _Section extends StatelessWidget {
   const _Section({super.key, required this.emoji, required this.title, required this.lines});
 
@@ -140,38 +143,47 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      decoration: BoxDecoration(
-          color: NightColors.card,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: NightColors.cardBorder, width: 2),
-          boxShadow: const [BoxShadow(color: Color(0x59000000), blurRadius: 6, offset: Offset(0, 3))]),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '$emoji  $title',
-            style:
-                const TextStyle(color: NightColors.glow, fontSize: 17, fontWeight: FontWeight.w800, letterSpacing: 1),
-          ),
-          const SizedBox(height: 8),
-          for (final line in lines)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('・', style: TextStyle(color: NightColors.mist, fontSize: 14, height: 1.5)),
-                  Expanded(
-                    child: CoinText(line, style: const TextStyle(color: NightColors.paper, fontSize: 14, height: 1.5)),
-                  ),
-                ],
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: WoodPanel(
+        seed: title.length * 3 + lines.length,
+        radius: 16,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('$emoji  $title', style: WoodText.title.copyWith(fontSize: 18, letterSpacing: 1)),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.fromLTRB(8, 10, 12, 4),
+                decoration: BoxDecoration(
+                  color: Wood.plaque,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Wood.plaqueEdge, width: 1.5),
+                ),
+                child: Column(
+                  children: [
+                    for (final line in lines)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('・', style: _line),
+                            Expanded(child: CoinText(line, style: _line)),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ),
-        ],
+            ],
+          ),
+        ),
       ),
     );
   }
+
+  static const _line = TextStyle(color: Wood.ink, fontSize: 14, fontWeight: FontWeight.w600, height: 1.5);
 }

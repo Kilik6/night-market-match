@@ -7,10 +7,10 @@ import 'coin.dart';
 import 'home_buttons.dart';
 import 'street_art.dart';
 
-/// 裝潢攤位的視窗：三個分頁（招牌／燈串／擺飾），點商品卡先在上面的攤位試擺，再決定要不要買。
+/// 攤位頁「裝潢」分頁的內容：三種位置（招牌／燈串／擺飾），點商品卡先在上面的攤位試擺，再決定要不要買。
 /// 買過的永久擁有，可以隨時換或收起來。
-class StallDecorSheet extends StatefulWidget {
-  const StallDecorSheet({super.key, required this.store, required this.onTry, required this.onUsed});
+class StallDecorPicker extends StatefulWidget {
+  const StallDecorPicker({super.key, required this.store, required this.onTry, required this.onUsed});
   final ProgressStore store;
 
   /// 攤位要試擺什麼（null＝這個位置不擺）。
@@ -20,10 +20,10 @@ class StallDecorSheet extends StatefulWidget {
   final void Function(StallDecor decor, {required bool bought}) onUsed;
 
   @override
-  State<StallDecorSheet> createState() => _StallDecorSheetState();
+  State<StallDecorPicker> createState() => _StallDecorPickerState();
 }
 
-class _StallDecorSheetState extends State<StallDecorSheet> {
+class _StallDecorPickerState extends State<StallDecorPicker> {
   ProgressStore get _store => widget.store;
   DecorSlot _slot = DecorSlot.sign;
 
@@ -73,61 +73,54 @@ class _StallDecorSheetState extends State<StallDecorSheet> {
     final inUse = picked != null && _store.decorOn(_slot) == picked;
     final owned = picked != null && _store.ownedDecor.contains(picked);
     final canTap = picked != null && !inUse && (owned || _store.coins >= picked.price);
-    return SafeArea(
-      top: false,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
           children: [
-            Row(
-              children: [
-                for (final s in DecorSlot.values) ...[
-                  if (s.index > 0) const SizedBox(width: 8),
-                  Expanded(child: _tab(s)),
-                ],
-              ],
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                for (final (i, d) in _slot.items.indexed) ...[
-                  if (i > 0) const SizedBox(width: 8),
-                  Expanded(child: _card(d)),
-                ],
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                if (inUse) ...[
-                  Expanded(
-                    child: StreetButton(
-                      key: const ValueKey('decor_put_away'),
-                      label: l10n.stall48,
-                      color: StreetColors.shutter,
-                      edge: StreetColors.ink,
-                      onTap: _putAway,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                ],
-                Expanded(
-                  flex: 2,
-                  child: StreetButton(
-                    key: const ValueKey('decor_main'),
-                    label: inUse ? l10n.stall47 : (owned || picked == null ? l10n.stall46 : l10n.stall45(picked.price)),
-                    color: owned ? StreetColors.green : const Color(0xFFF26A3A),
-                    edge: owned ? StreetColors.greenInk : StreetColors.redInk,
-                    onTap: canTap ? () => _main(picked) : null,
-                  ),
+            for (final s in DecorSlot.values) ...[
+              if (s.index > 0) const SizedBox(width: 8),
+              Expanded(child: _tab(s)),
+            ],
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            for (final (i, d) in _slot.items.indexed) ...[
+              if (i > 0) const SizedBox(width: 8),
+              Expanded(child: _card(d)),
+            ],
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            if (inUse) ...[
+              Expanded(
+                child: StreetButton(
+                  key: const ValueKey('decor_put_away'),
+                  label: l10n.stall48,
+                  color: StreetColors.shutter,
+                  edge: StreetColors.ink,
+                  onTap: _putAway,
                 ),
-              ],
+              ),
+              const SizedBox(width: 8),
+            ],
+            Expanded(
+              flex: 2,
+              child: StreetButton(
+                key: const ValueKey('decor_main'),
+                label: inUse ? l10n.stall47 : (owned || picked == null ? l10n.stall46 : l10n.stall45(picked.price)),
+                color: owned ? StreetColors.green : const Color(0xFFF26A3A),
+                edge: owned ? StreetColors.greenInk : StreetColors.redInk,
+                onTap: canTap ? () => _main(picked) : null,
+              ),
             ),
           ],
         ),
-      ),
+      ],
     );
   }
 
@@ -143,14 +136,13 @@ class _StallDecorSheetState extends State<StallDecorSheet> {
           height: 38,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: on ? StreetColors.gold : StreetColors.night,
+            color: on ? StreetColors.gold : const Color(0xFFFFFAEE),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: on ? StreetColors.goldEdge : StreetColors.panelBorder, width: 2),
+            border: Border.all(color: on ? StreetColors.goldEdge : Wood.plaqueEdge, width: 2),
           ),
           child: Text(
             s.label,
-            style:
-                TextStyle(color: on ? StreetColors.goldInk : Colors.white, fontSize: 15, fontWeight: FontWeight.w900),
+            style: TextStyle(color: on ? StreetColors.goldInk : Wood.ink, fontSize: 15, fontWeight: FontWeight.w900),
           ),
         ),
       ),
@@ -171,7 +163,7 @@ class _StallDecorSheetState extends State<StallDecorSheet> {
           height: 128,
           padding: const EdgeInsets.fromLTRB(6, 8, 6, 6),
           decoration: BoxDecoration(
-            color: Wood.plaque,
+            color: const Color(0xFFFFFAEE),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: picked ? StreetColors.gold : Wood.plaqueEdge, width: picked ? 3.5 : 2),
           ),
