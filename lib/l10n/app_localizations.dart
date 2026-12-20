@@ -2923,7 +2923,7 @@ abstract class AppLocalizations {
   /// shop_screen.dart
   ///
   /// In zh, this message translates to:
-  /// **'購買的金幣和月卡存在這支手機裡，刪除 App 或換手機後不會保留。「永久移除廣告」換手機後可以按下面的「恢復購買」取回。'**
+  /// **'購買的金幣、月卡和招牌重置券存在這支手機裡，刪除 App 或換手機後不會保留。「永久移除廣告」換手機後可以按下面的「恢復購買」取回。'**
   String get shop48;
 
   /// shop_screen.dart
@@ -3699,12 +3699,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'幫攤位取名字'**
   String get stall34;
-
-  /// stall_screen.dart：改名輸入框的說明
-  ///
-  /// In zh, this message translates to:
-  /// **'會寫在夜市街的招牌上，留空就用「我的攤位」'**
-  String get stall35;
 
   /// stall_screen.dart：改名視窗：取消
   ///
@@ -5169,6 +5163,348 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'累計賺到 🪙 {target} 解鎖'**
   String guide27(String target);
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'客人點了一份{food}！'**
+  String cook01(String food);
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'還剩 {time}・完美出餐小費 🪙 {tip}'**
+  String cook02(String time, int tip);
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'去做菜'**
+  String get cook03;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'我要一份{food}！'**
+  String cook04(String food);
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {step}/2 步'**
+  String cook05(int step);
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'按「下鍋」開始炸，炸到金黃酥脆就按「起鍋」！'**
+  String get cook06;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'下鍋'**
+  String get cook07;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'起鍋！'**
+  String get cook08;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'胡椒罐擺到雞排正上方時按「撒」，一共撒 {count} 下！'**
+  String cook09(int count);
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'撒！'**
+  String get cook10;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'按住倒{food}，倒到紅線就放開！只能倒一次喔'**
+  String cook11(String food);
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'按住倒'**
+  String get cook12;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'封好膜了！快點杯子搖一搖，把量表集滿！'**
+  String get cook13;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'點我搖！'**
+  String get cook14;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'完美！'**
+  String get cook15;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'還不錯'**
+  String get cook16;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'失手了…'**
+  String get cook17;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'還沒熟…'**
+  String get cook18;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'炸焦了！'**
+  String get cook19;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'滿出來了！'**
+  String get cook20;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'撒中！'**
+  String get cook21;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'沒撒到…'**
+  String get cook22;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'完美出餐！'**
+  String get cook23;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'出餐囉！'**
+  String get cook24;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'勉強出餐…'**
+  String get cook25;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'客人：「太好吃了吧！下次還來！」'**
+  String get cook26;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'客人：「還不錯，謝啦～」'**
+  String get cook27;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'客人：「呃…算了，還是謝謝你。」'**
+  String get cook28;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'小費 🪙 {tip}'**
+  String cook29(int tip);
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'回攤位'**
+  String get cook31;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'客人等不及先走了…'**
+  String get cook33;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'炸雞排'**
+  String get cook34;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'搖飲料'**
+  String get cook35;
+
+  /// cooking：訂單過期扣人氣
+  ///
+  /// In zh, this message translates to:
+  /// **'客人沒等到菜走掉了，人氣 −{points}（{minutes} 分鐘後恢復）'**
+  String cook36(int points, int minutes);
+
+  /// cooking：做菜成本
+  ///
+  /// In zh, this message translates to:
+  /// **'金幣不夠，做這道菜要 🪙 {cost}'**
+  String cook37(int cost);
+
+  /// cooking：做菜成本
+  ///
+  /// In zh, this message translates to:
+  /// **'食材用完了，先去翻牌補貨！'**
+  String get cook38;
+
+  /// cooking：做菜成本
+  ///
+  /// In zh, this message translates to:
+  /// **'成本 🪙 {cost}＋食材 1 份'**
+  String cook39(int cost);
+
+  /// cooking：做菜成本
+  ///
+  /// In zh, this message translates to:
+  /// **'成本 −🪙 {cost}（食材 1 份）'**
+  String cook40(int cost);
+
+  /// cooking：做菜成本
+  ///
+  /// In zh, this message translates to:
+  /// **'淨賺 🪙 {net}'**
+  String cook41(int net);
+
+  /// cooking：做菜成本
+  ///
+  /// In zh, this message translates to:
+  /// **'看廣告，小費 ×2'**
+  String get cook42;
+
+  /// cooking：做菜成本
+  ///
+  /// In zh, this message translates to:
+  /// **'收下，淨賺 🪙 {net}'**
+  String cook43(int net);
+
+  /// cooking：做菜成本
+  ///
+  /// In zh, this message translates to:
+  /// **'出餐！淨賺 🪙 {net}'**
+  String cook44(int net);
+
+  /// cooking：客人拿到菜開心道謝
+  ///
+  /// In zh, this message translates to:
+  /// **'謝謝老闆！好香～'**
+  String get cook45;
+
+  /// cooking：夜市街上點了菜的客人在櫃台前等
+  ///
+  /// In zh, this message translates to:
+  /// **'等{food}中… {time}'**
+  String cook46(String food, String time);
+
+  /// 取名視窗：第一次取名的說明
+  ///
+  /// In zh, this message translates to:
+  /// **'會寫在夜市街的招牌上。只能免費取名一次，之後要改得到商店買招牌重置券'**
+  String get rename01;
+
+  /// 取名視窗：用卡改名的說明
+  ///
+  /// In zh, this message translates to:
+  /// **'改好會用掉 1 張招牌重置券（持有 {count} 張）'**
+  String rename02(int count);
+
+  /// 沒有招牌重置券時的視窗標題
+  ///
+  /// In zh, this message translates to:
+  /// **'需要招牌重置券'**
+  String get rename03;
+
+  /// 沒有招牌重置券時的說明
+  ///
+  /// In zh, this message translates to:
+  /// **'店名已經取好了，想改名要用招牌重置券。夜市商店有賣，一張 {price}。'**
+  String rename04(String price);
+
+  /// 沒有招牌重置券時：去商店按鈕
+  ///
+  /// In zh, this message translates to:
+  /// **'去商店'**
+  String get rename05;
+
+  /// 商店：商品名稱
+  ///
+  /// In zh, this message translates to:
+  /// **'招牌重置券'**
+  String get rename06;
+
+  /// 商店：商品說明（用金幣買的版本）
+  ///
+  /// In zh, this message translates to:
+  /// **'幫攤位換一個新名字，改一次用掉一張'**
+  String get rename07;
+
+  /// 商店：買到招牌重置券
+  ///
+  /// In zh, this message translates to:
+  /// **'購買成功！點攤位名稱旁的鉛筆就能改名'**
+  String get rename08;
+
+  /// 商店：商品說明（用真錢買的版本）
+  ///
+  /// In zh, this message translates to:
+  /// **'幫攤位換一個新名字，改一次用掉一張。存在這支手機裡，刪除 App 後不會保留'**
+  String get rename09;
+
+  /// 取名確認視窗標題
+  ///
+  /// In zh, this message translates to:
+  /// **'確定叫「{name}」嗎？'**
+  String rename10(String name);
+
+  /// 取名確認視窗說明
+  ///
+  /// In zh, this message translates to:
+  /// **'定下來之後，想再改名要用招牌重置券。'**
+  String get rename11;
+
+  /// 取名確認視窗：回去改
+  ///
+  /// In zh, this message translates to:
+  /// **'再想想'**
+  String get rename12;
+
+  /// 取名確認視窗：確定
+  ///
+  /// In zh, this message translates to:
+  /// **'就叫這個'**
+  String get rename13;
 }
 
 class _AppLocalizationsDelegate

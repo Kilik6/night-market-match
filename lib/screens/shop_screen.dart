@@ -482,6 +482,22 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
     if (mounted) setState(() {});
   }
 
+  /// 招牌重置券：有開放內購用真錢買，沒開放的版本用金幣買。
+  Future<void> _buyRenameTicket() async {
+    if (_buying) return;
+    if (_open) {
+      final result = await _waitForStore(l10n.shop07, () => buyRenameTicket(widget.purchases, _store));
+      if (mounted) _report(result, l10n.rename08);
+      return;
+    }
+    if (!await _store.buyRenameTicketWithCoins()) {
+      if (mounted) _notEnough(ProgressStore.renameTicketCoins);
+      return;
+    }
+    widget.sounds.play(Sfx.coin);
+    if (mounted) setState(() {});
+  }
+
   Future<void> _buyFishItem(FishItem item) async {
     if (!await _store.buyFishItem(item)) {
       if (mounted) _notEnough(item.price);
@@ -675,6 +691,14 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
         _stallCard(ShopStall.cards, l10n.street04, l10n.shop54),
         const SizedBox(height: 12),
         _stallCard(ShopStall.goldfish, l10n.shop55, l10n.shop56),
+        const SizedBox(height: 12),
+        _row(
+          emoji: '🏷️',
+          title: l10n.shop36(l10n.rename06, _store.renameTickets),
+          subtitle: _open ? l10n.rename09 : l10n.rename07,
+          action: _buyButton(const ValueKey('buy_rename_ticket'), renameTicketPriceLabel(widget.purchases),
+              _buying ? null : _buyRenameTicket),
+        ),
       ],
     );
   }

@@ -6,7 +6,7 @@ import 'dart:math';
 /// 食材賣完就沒有生意（人氣也掉到冷清），玩一局翻牌補 [restockPerGame] 份。
 /// 離線收入最多累積 [maxHours] 小時，領走後重新累積。
 class StallStats {
-  const StallStats({required this.level, required this.dishes, required this.stock});
+  const StallStats({required this.level, required this.dishes, required this.stock, this.popularityPenalty = 0});
 
   static const maxLevel = 10;
   static const maxDishes = 5;
@@ -27,6 +27,12 @@ class StallStats {
   final int dishes;
   final int stock;
 
+  /// 客人點餐沒做、走掉了，人氣暫時扣這麼多（見 StallOrderRules）。
+  final int popularityPenalty;
+
+  /// 不扣人氣時的樣子（算結算時沒扣分的那段時間）。
+  StallStats get withoutPenalty => StallStats(level: level, dishes: dishes, stock: stock);
+
   /// 食材最多存幾份：攤車越大放越多。
   int get maxStock => 30 + 10 * level;
 
@@ -35,7 +41,8 @@ class StallStats {
 
   /// 人氣 0～100：招牌菜越多、攤車越大越熱鬧；食材賣完就冷清。
   int get popularity {
-    final base = min<int>(100, 20 + 14 * min<int>(dishes, maxDishes) + 3 * min<int>(level, maxLevel));
+    final base = max<int>(
+        0, min<int>(100, 20 + 14 * min<int>(dishes, maxDishes) + 3 * min<int>(level, maxLevel)) - popularityPenalty);
     return stock > 0 ? base : min(base, soldOutPopularity);
   }
 
@@ -55,7 +62,7 @@ class StallStats {
   int? get dishCost => dishes >= maxDishes ? null : 150 * dishes;
 
   /// 升一級後的每小時收入（給升級按鈕顯示）。
-  int get incomeAfterUpgrade => StallStats(level: level + 1, dishes: dishes, stock: max(stock, 1)).incomePerHour;
+  int get incomeAfterUpgrade => StallStats(level: level + 1, dishes: dishes, stock: max(stock, 1), popularityPenalty: popularityPenalty).incomePerHour;
 }
 
 /// 一段時間的生意結算結果。
@@ -77,6 +84,7 @@ class StallSales {
 ///
 /// [pausedMinutes] 是這段時間裡暫停營業（警察抓到）的分鐘數：不賣也不算進累積時間。
 /// [boostedMinutes] 是網紅加持的分鐘數：客人加倍。
+/// [penalizedMinutes] 是人氣被扣（客人點餐沒做）的分鐘數：這段時間照 [stats] 算，其他時間照不扣分的人氣算。
 StallSales settleSales({
   required StallStats stats,
   required double elapsedMinutes,
@@ -84,13 +92,16 @@ StallSales settleSales({
   required double carry,
   double pausedMinutes = 0,
   double boostedMinutes = 0,
+  double penalizedMinutes = 0,
 }) {
   final room = max(0.0, StallStats.maxHours * 60 - pendingMinutes);
   final open = max(0.0, elapsedMinutes - max(0.0, pausedMinutes));
   final minutes = min(open, room);
   if (stats.stock <= 0) return StallSales(minutes: minutes, portions: 0, coins: 0, carry: 0);
   final boosted = min(max(0.0, boostedMinutes), minutes);
-  final sales = stats.customersPerHour * (minutes + boosted) / 60 + carry;
+  final normal = stats.withoutPenalty.customersPerHour;
+  final penalized = min(max(0.0, penalizedMinutes), minutes);
+  final sales = (normal * (minutes - penalized + boosted) + stats.customersPerHour * penalized) / 60 + carry;
   final whole = sales.floor();
   final portions = min(whole, stats.stock);
   return StallSales(

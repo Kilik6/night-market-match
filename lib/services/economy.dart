@@ -23,6 +23,7 @@ enum CoinSource {
   coinPack,
   rival,
   stallEvent,
+  stallOrder,
 }
 
 /// 遊戲經濟統計：金幣怎麼賺、怎麼花，以及玩家目前的狀況，送到 Firebase Analytics。
@@ -123,6 +124,7 @@ class Economy {
         CoinSource.adFreeBonus => 'ad_free_bonus',
         CoinSource.coinPack => 'coin_pack',
         CoinSource.stallEvent => 'stall_event',
+        CoinSource.stallOrder => 'stall_order',
         _ => s.name,
       };
 

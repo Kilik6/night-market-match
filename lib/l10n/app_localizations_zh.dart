@@ -1747,7 +1747,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get shop48 =>
-      '購買的金幣和月卡存在這支手機裡，刪除 App 或換手機後不會保留。「永久移除廣告」換手機後可以按下面的「恢復購買」取回。';
+      '購買的金幣、月卡和招牌重置券存在這支手機裡，刪除 App 或換手機後不會保留。「永久移除廣告」換手機後可以按下面的「恢復購買」取回。';
 
   @override
   String get shop49 => '恢復購買';
@@ -2198,9 +2198,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get stall34 => '幫攤位取名字';
-
-  @override
-  String get stall35 => '會寫在夜市街的招牌上，留空就用「我的攤位」';
 
   @override
   String get stall36 => '取消';
@@ -3016,4 +3013,211 @@ class AppLocalizationsZh extends AppLocalizations {
   String guide27(String target) {
     return '累計賺到 🪙 $target 解鎖';
   }
+
+  @override
+  String cook01(String food) {
+    return '客人點了一份$food！';
+  }
+
+  @override
+  String cook02(String time, int tip) {
+    return '還剩 $time・完美出餐小費 🪙 $tip';
+  }
+
+  @override
+  String get cook03 => '去做菜';
+
+  @override
+  String cook04(String food) {
+    return '我要一份$food！';
+  }
+
+  @override
+  String cook05(int step) {
+    return '第 $step/2 步';
+  }
+
+  @override
+  String get cook06 => '按「下鍋」開始炸，炸到金黃酥脆就按「起鍋」！';
+
+  @override
+  String get cook07 => '下鍋';
+
+  @override
+  String get cook08 => '起鍋！';
+
+  @override
+  String cook09(int count) {
+    return '胡椒罐擺到雞排正上方時按「撒」，一共撒 $count 下！';
+  }
+
+  @override
+  String get cook10 => '撒！';
+
+  @override
+  String cook11(String food) {
+    return '按住倒$food，倒到紅線就放開！只能倒一次喔';
+  }
+
+  @override
+  String get cook12 => '按住倒';
+
+  @override
+  String get cook13 => '封好膜了！快點杯子搖一搖，把量表集滿！';
+
+  @override
+  String get cook14 => '點我搖！';
+
+  @override
+  String get cook15 => '完美！';
+
+  @override
+  String get cook16 => '還不錯';
+
+  @override
+  String get cook17 => '失手了…';
+
+  @override
+  String get cook18 => '還沒熟…';
+
+  @override
+  String get cook19 => '炸焦了！';
+
+  @override
+  String get cook20 => '滿出來了！';
+
+  @override
+  String get cook21 => '撒中！';
+
+  @override
+  String get cook22 => '沒撒到…';
+
+  @override
+  String get cook23 => '完美出餐！';
+
+  @override
+  String get cook24 => '出餐囉！';
+
+  @override
+  String get cook25 => '勉強出餐…';
+
+  @override
+  String get cook26 => '客人：「太好吃了吧！下次還來！」';
+
+  @override
+  String get cook27 => '客人：「還不錯，謝啦～」';
+
+  @override
+  String get cook28 => '客人：「呃…算了，還是謝謝你。」';
+
+  @override
+  String cook29(int tip) {
+    return '小費 🪙 $tip';
+  }
+
+  @override
+  String get cook31 => '回攤位';
+
+  @override
+  String get cook33 => '客人等不及先走了…';
+
+  @override
+  String get cook34 => '炸雞排';
+
+  @override
+  String get cook35 => '搖飲料';
+
+  @override
+  String cook36(int points, int minutes) {
+    return '客人沒等到菜走掉了，人氣 −$points（$minutes 分鐘後恢復）';
+  }
+
+  @override
+  String cook37(int cost) {
+    return '金幣不夠，做這道菜要 🪙 $cost';
+  }
+
+  @override
+  String get cook38 => '食材用完了，先去翻牌補貨！';
+
+  @override
+  String cook39(int cost) {
+    return '成本 🪙 $cost＋食材 1 份';
+  }
+
+  @override
+  String cook40(int cost) {
+    return '成本 −🪙 $cost（食材 1 份）';
+  }
+
+  @override
+  String cook41(int net) {
+    return '淨賺 🪙 $net';
+  }
+
+  @override
+  String get cook42 => '看廣告，小費 ×2';
+
+  @override
+  String cook43(int net) {
+    return '收下，淨賺 🪙 $net';
+  }
+
+  @override
+  String cook44(int net) {
+    return '出餐！淨賺 🪙 $net';
+  }
+
+  @override
+  String get cook45 => '謝謝老闆！好香～';
+
+  @override
+  String cook46(String food, String time) {
+    return '等$food中… $time';
+  }
+
+  @override
+  String get rename01 => '會寫在夜市街的招牌上。只能免費取名一次，之後要改得到商店買招牌重置券';
+
+  @override
+  String rename02(int count) {
+    return '改好會用掉 1 張招牌重置券（持有 $count 張）';
+  }
+
+  @override
+  String get rename03 => '需要招牌重置券';
+
+  @override
+  String rename04(String price) {
+    return '店名已經取好了，想改名要用招牌重置券。夜市商店有賣，一張 $price。';
+  }
+
+  @override
+  String get rename05 => '去商店';
+
+  @override
+  String get rename06 => '招牌重置券';
+
+  @override
+  String get rename07 => '幫攤位換一個新名字，改一次用掉一張';
+
+  @override
+  String get rename08 => '購買成功！點攤位名稱旁的鉛筆就能改名';
+
+  @override
+  String get rename09 => '幫攤位換一個新名字，改一次用掉一張。存在這支手機裡，刪除 App 後不會保留';
+
+  @override
+  String rename10(String name) {
+    return '確定叫「$name」嗎？';
+  }
+
+  @override
+  String get rename11 => '定下來之後，想再改名要用招牌重置券。';
+
+  @override
+  String get rename12 => '再想想';
+
+  @override
+  String get rename13 => '就叫這個';
 }

@@ -3,11 +3,13 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../game/cooking.dart';
 import '../game/night_market_data.dart';
 import '../game/stall.dart';
 import '../game/stall_decor.dart';
 import '../l10n/l10n.dart';
 import '../services/progress_store.dart';
+import '../services/purchase_service.dart';
 import '../services/sound_service.dart';
 import '../widgets/coin.dart';
 import '../widgets/home_buttons.dart';
@@ -18,7 +20,9 @@ import '../widgets/stall_decor_sheet.dart';
 import '../widgets/stall_party.dart';
 import '../widgets/street_art.dart';
 import '../services/leaderboard_service.dart';
+import 'cooking_screen.dart';
 import 'game_launcher.dart';
+import 'shop_screen.dart';
 
 /// 我的攤位：客人排隊（生意好）或冷冷清清、領離線收入（看廣告 2 倍）、升級攤車、上架招牌菜、看食材剩多少。
 /// 按「去翻牌補貨」回到夜市街（pop 回傳 true，夜市街走到翻牌攤）。
@@ -63,6 +67,15 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
   final List<Timer> _partyTimers = [];
   int _burstSeed = 0;
 
+  /// 出餐動畫：雞排從攤車飛到客人手上 → 客人開心跳一跳 → 拿著往左邊走掉 → 下一位客人補上。
+  late final _serveAnim = AnimationController(vsync: this, duration: const Duration(milliseconds: 3400));
+
+  /// 正在送出去的那道菜（動畫跑完變回 null）。
+  String? _servedFood;
+
+  /// 這次進攤位頁已經拿到菜走掉的客人數；走掉的不再回來，後面的往前補。
+  int _gone = 0;
+
   StallDecor? _decor(DecorSlot slot) => _trying?.slot == slot ? _trying!.decor : _store.decorOn(slot);
 
   @override
@@ -76,11 +89,76 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
     _orderTimer = Timer.periodic(_orderEvery, (_) {
       if (mounted) setState(() => _order++);
     });
+    // 點餐單倒數每秒更新；順便看要不要來新客人點餐、等太久的客人走掉
+    _clock = Timer.periodic(const Duration(seconds: 1), (_) => _checkOrder());
+  }
+
+  Timer? _clock;
+  bool _checkingOrder = false;
+
+  /// 看要不要來新的點餐單；等太久的客人走掉（扣人氣）。做菜畫面開著時不動，免得做到一半訂單被收掉。
+  Future<void> _checkOrder() async {
+    if (!mounted || _checkingOrder || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    _checkingOrder = true;
+    final hadOrder = _store.stallOrder != null || _store.stallFrown != null;
+    await _store.maybeNewStallOrder(widget.launcher.random ?? _random);
+    _checkingOrder = false;
+    if (!mounted) return;
+    // 有單才需要每秒重畫（倒數），單剛消失或扣分剛結束也重畫一次
+    if (hadOrder || _store.stallOrder != null) setState(() {});
+  }
+
+  static final _random = Random();
+
+  Future<void> _cook() async {
+    final order = _store.stallOrder;
+    if (order == null) {
+      _toast(l10n.cook33);
+      setState(() {});
+      return;
+    }
+    // 成本不夠：訂單照樣等，先去補
+    if (_store.stallOrderStockShort) {
+      _toast(l10n.cook38);
+      return;
+    }
+    if (_store.stallOrderCoinsShort) {
+      _toast(l10n.cook37(_store.stallOrderCost));
+      return;
+    }
+    final net = await Navigator.of(context).push<int>(
+      MaterialPageRoute(builder: (_) => CookingScreen(launcher: widget.launcher, order: order)),
+    );
+    if (!mounted) return;
+    setState(() {});
+    if (net != null) {
+      widget.launcher.sounds.play(Sfx.coin);
+      _toast(l10n.cook44(net));
+      _deliver(order.foodId);
+    }
+  }
+
+  /// 把做好的菜遞給客人（只是動畫，錢已經在做菜畫面結算好了）。
+  void _deliver(String foodId) {
+    _serveAnim.value = 0;
+    setState(() => _servedFood = foodId);
+    // 等做菜畫面滑走再開始飛，不然開頭會被轉場蓋住
+    _after(const Duration(milliseconds: 400), () {
+      _serveAnim.forward(from: 0).whenComplete(() {
+        if (mounted) {
+          setState(() {
+            _servedFood = null;
+            _gone++;
+          });
+        }
+      });
+    });
   }
 
   Future<void> _start() async {
     // 開張（付開張費）在夜市街做，這裡只結算
     await _store.settleStall();
+    await _store.maybeNewStallOrder(widget.launcher.random ?? _random);
     await _store.syncRival();
     if (!mounted) return;
     setState(() {});
@@ -106,9 +184,11 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
   void dispose() {
     _tick?.cancel();
     _orderTimer?.cancel();
+    _clock?.cancel();
     _scroll.dispose();
     _party.dispose();
     _entrance.dispose();
+    _serveAnim.dispose();
     for (final t in _partyTimers) {
       t.cancel();
     }
@@ -155,7 +235,8 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
 
   /// 幫攤位取名字（夜市街的木招牌也會換）。
   Future<void> _rename() async {
-    if (await renameStall(context, _store) && mounted) setState(() {});
+    await renameStall(context, widget.launcher);
+    if (mounted) setState(() {}); // 去商店買券回來，金幣也要更新
   }
 
   void _after(Duration wait, VoidCallback action) => _partyTimers.add(Timer(wait, () {
@@ -393,6 +474,10 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
                 children: [
                   _hero(stats),
                   const SizedBox(height: 10),
+                  if (_store.stallOrder case final order?) ...[
+                    _orderCard(order),
+                    const SizedBox(height: 10),
+                  ],
                   _popularity(stats),
                   const SizedBox(height: 10),
                   _income(stats),
@@ -707,6 +792,7 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
 
   /// 客人依序點菜單上的每一道；菜單未滿時，中間穿插問一道吃過但還沒上架的小吃。
   String _orderLine(List<Food> menu) {
+    if (_store.stallOrder case final order?) return l10n.cook04(_foodName(order.foodId));
     final wanted = menu.length < StallStats.maxDishes ? _store.stallDishCandidates : const <Food>[];
     if (wanted.isEmpty) return l10n.stall29(menu[_order % menu.length].name);
     final turn = _order ~/ 2;
@@ -761,26 +847,191 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
     // 冷清或暫停營業（沒有客人）：只有一個路人經過
     if (stats.quiet || customers <= 0) {
       final x = width - 62;
-      final line = stats.quiet ? (stats.stock <= 0 ? l10n.stall30 : l10n.stall31) : l10n.event16;
+      final order = _store.stallOrder;
+      final line = order != null && _store.stallPausedUntil == null
+          ? l10n.cook04(_foodName(order.foodId))
+          : stats.quiet
+              ? (stats.stock <= 0 ? l10n.stall30 : l10n.stall31)
+              : l10n.event16;
       return Stack(children: [
-        person(_passerby, x, facingLeft: false, key: const ValueKey('stall_passerby')),
-        above(x, SpeechBubble(line)),
+        // 路人拿到菜走掉了就不回來
+        if (_gone > 0 && _servedFood == null)
+          const SizedBox.shrink()
+        else if (_servedFood == null) ...[
+          person(_passerby, x, facingLeft: false, key: const ValueKey('stall_passerby')),
+          above(x, SpeechBubble(line)),
+        ] else
+          _serveLayer(_passerby, x, personH: personH, bottom: bottom, bubble: above),
       ]);
     }
     final step = min(58.0, (width - 34 - 206) / 2);
     double x(int i) => 206 + i * step;
+    // 拿到菜走掉的不再回來，排隊的只剩後面的人
+    final queue = [for (var i = _gone; i < customers; i++) _customers[i]];
+    if (queue.isEmpty) return const SizedBox.shrink();
+    // 出餐時整排由 [_serveLayer] 畫：最前面的拿著菜走掉，後面的往前補
+    if (_servedFood != null) {
+      return Stack(children: [
+        _serveLayer(queue.first, x(0),
+            personH: personH,
+            bottom: bottom,
+            bubble: above,
+            behind: [for (var j = 1; j < queue.length; j++) (image: queue[j], from: x(j), to: x(j - 1))]),
+      ]);
+    }
+    customers = queue.length;
     final speaker = _order % customers;
     return Stack(children: [
       for (var i = customers - 1; i >= 0; i--)
-        person(_customers[i], x(i), facingLeft: true, key: ValueKey('stall_customer_$i')),
+        person(queue[i], x(i), facingLeft: true, key: ValueKey('stall_customer_$i')),
       // 生意好：旁邊的客人剛付完錢
-      if (stats.busy && _newLook == null)
+      if (stats.busy && _newLook == null && customers > 1)
         above(x((speaker + 1) % customers),
             const CoinText('+🪙', style: TextStyle(color: StreetColors.gold, fontSize: 14)),
             lift: 22),
       // 慶祝時先不點餐，讓位給橫幅
-      if (menu.isNotEmpty && _newLook == null) above(x(speaker), SpeechBubble(_orderLine(menu))),
+      if (menu.isNotEmpty && _newLook == null)
+        above(x(speaker), SpeechBubble(_orderLine(menu))),
     ]);
+  }
+
+  /// 出餐動畫：菜從攤車飛到最前面的客人手上 → 接到、開心跳 → 往左走出畫面（不再回來），
+  /// [behind] 後面排隊的客人同時往前走一格補位。
+  Widget _serveLayer(String image, double x,
+      {required double personH,
+      required double bottom,
+      required Widget Function(double x, Widget child, {double lift}) bubble,
+      List<({String image, double from, double to})> behind = const []}) {
+    final food = foods.firstWhere((f) => f.id == _servedFood);
+    const foodSize = 38.0;
+    // 攤車檯面大約的位置（從場景左下角算）
+    const from = Offset(104, 96);
+    return AnimatedBuilder(
+      key: const ValueKey('stall_serving'),
+      animation: _serveAnim,
+      builder: (context, _) {
+        final t = _serveAnim.value;
+        double phase(double a, double b) => ((t - a) / (b - a)).clamp(0.0, 1.0);
+        final fly = Curves.easeOut.transform(phase(0, 0.2));
+        final joy = phase(0.2, 0.42);
+        final walk = Curves.easeIn.transform(phase(0.42, 0.85));
+        // 後面的客人在前一位走開後往前補
+        final shift = Curves.easeInOut.transform(phase(0.55, 0.95));
+        // 客人位置：跳兩下，再往左走到畫面外
+        final px = x + (-110 - x) * walk;
+        final hop = joy > 0 && joy < 1 ? 16 * sin(joy * 2 * pi).abs() : 0.0;
+        final step = walk > 0 && walk < 1 ? 4 * sin(walk * 26).abs() : 0.0;
+        final py = bottom + hop + step;
+        // 手的位置（面向左邊，手在身體前面偏左）
+        final hand = Offset(px - 22, py + personH * 0.42);
+        final foodAt = fly < 1
+            ? Offset.lerp(from, hand, fly)! + Offset(0, 70 * sin(fly * pi))
+            : hand;
+        Widget positioned(Offset bottomCenter, double w, Widget child) => Positioned(
+              left: bottomCenter.dx - w / 2,
+              bottom: bottomCenter.dy,
+              width: w,
+              child: child,
+            );
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            for (final (j, p) in behind.indexed.toList().reversed)
+              positioned(
+                Offset(p.from + (p.to - p.from) * shift, bottom + (shift > 0 && shift < 1 ? 3 * sin(shift * 18).abs() : 0)),
+                80,
+                Transform.flip(
+                    flipX: true,
+                    child: Image.asset(p.image,
+                        key: ValueKey('stall_customer_$j'), height: personH, excludeFromSemantics: true)),
+              ),
+            if (walk < 1)
+              positioned(
+                Offset(px, py),
+                80,
+                Transform.rotate(
+                  angle: walk > 0 ? 0.05 * sin(walk * 26) : 0,
+                  alignment: Alignment.bottomCenter,
+                  child: Transform.flip(
+                      flipX: true, child: Image.asset(image, height: personH, excludeFromSemantics: true)),
+                ),
+              ),
+            if (walk < 1)
+              positioned(
+                foodAt - const Offset(0, foodSize / 2),
+                foodSize,
+                Transform.rotate(
+                  angle: fly < 1 ? fly * 2 * pi : -0.2,
+                  child: Image.asset(food.image!,
+                      key: const ValueKey('stall_served_food'), height: foodSize, excludeFromSemantics: true),
+                ),
+              ),
+            // 接到菜之後說謝謝，走到一半就收起來
+            if (fly >= 1 && walk < 0.5)
+              bubble(px, SpeechBubble(l10n.cook45, key: const ValueKey('stall_thanks')), lift: hop + step),
+          ],
+        );
+      },
+    );
+  }
+
+  static String _foodName(String id) => foods.firstWhere((f) => f.id == id).name;
+
+  /// 客人點餐的卡片：要哪一道、還剩多久、完美出餐的小費，按「去做菜」進做菜畫面。
+  Widget _orderCard(StallOrder order) {
+    final food = foods.firstWhere((f) => f.id == order.foodId);
+    final left = order.left(_store.now);
+    final time = '${left.inMinutes}:${(left.inSeconds % 60).toString().padLeft(2, '0')}';
+    return Container(
+      key: const ValueKey('stall_order'),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFF4A3A1E),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: StreetColors.gold, width: 2),
+      ),
+      child: Row(
+        children: [
+          _foodImage(food, 44),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.cook01(food.name),
+                    style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 2),
+                CoinText(l10n.cook02(time, _store.stallOrderTip(CookGrade.perfect)),
+                    key: const ValueKey('stall_order_left'),
+                    style: const TextStyle(color: StreetColors.gold, fontSize: 12.5, fontWeight: FontWeight.w800)),
+                CoinText(l10n.cook39(_store.stallOrderCost),
+                    key: const ValueKey('stall_order_cost'),
+                    style: TextStyle(
+                        color: _store.stallOrderCoinsShort || _store.stallOrderStockShort
+                            ? const Color(0xFFFF9A8A)
+                            : StreetColors.mist,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 96,
+            child: _button(
+              key: 'stall_cook',
+              label: l10n.cook03,
+              color: StreetColors.gold,
+              edge: StreetColors.goldEdge,
+              textColor: StreetColors.goldInk,
+              onTap: _cook,
+              height: 40,
+              fontSize: 14,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _card({required Widget child, Key? key}) => Container(
@@ -798,7 +1049,7 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
     final p = stats.popularity;
     final label = stats.busy ? l10n.stall03 : (stats.quiet ? l10n.stall05 : l10n.stall04);
     final color = stats.busy ? const Color(0xFFF26A3A) : (stats.quiet ? StreetColors.shutter : StreetColors.gold);
-    return _card(
+    final bar = _card(
       child: Row(
         children: [
           Text(l10n.stall02, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900)),
@@ -820,6 +1071,20 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
           ),
           const SizedBox(width: 8),
           Text('$p%', style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w800)),
+        ],
+      ),
+    );
+    final frown = _store.stallFrown;
+    if (frown == null) return bar;
+    return _card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          (bar as Container).child!,
+          const SizedBox(height: 4),
+          Text(l10n.cook36(frown.points, _minutesUntil(frown.until)),
+              key: const ValueKey('stall_frown'),
+              style: const TextStyle(color: Color(0xFFFF9A8A), fontSize: 12.5, fontWeight: FontWeight.w800)),
         ],
       ),
     );
@@ -1002,21 +1267,57 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
   }
 }
 
-/// 跳出取名視窗；有按「好」存下來就回傳 true。我的攤位畫面和夜市街共用。
-Future<bool> renameStall(BuildContext context, ProgressStore store) async {
+/// 取名或改名；名字有換就回傳 true。我的攤位畫面和夜市街共用。
+/// 第一次免費；取過名字後要有招牌重置券，沒有就說明去哪裡買、可以直接去商店。
+/// [required] 時一定要取名：沒有取消、點旁邊和返回鍵都關不掉。
+Future<bool> renameStall(BuildContext context, GameLauncher launcher, {bool required = false}) async {
+  final store = launcher.store;
+  if (store.stallName != null && store.renameTickets <= 0) {
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        key: const ValueKey('rename_need_ticket'),
+        title: Text(l10n.rename03),
+        content: CoinText(l10n.rename04(renameTicketPriceLabel(launcher.purchases))),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.stall36)),
+          FilledButton(
+            key: const ValueKey('rename_go_shop'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.rename05),
+          ),
+        ],
+      ),
+    );
+    if (go != true || !context.mounted) return false;
+    await Navigator.of(context).push(MaterialPageRoute<Object?>(
+      builder: (_) =>
+          ShopScreen(store: store, sounds: launcher.sounds, purchases: launcher.purchases, ads: launcher.ads),
+    ));
+    return false;
+  }
   final name = await showDialog<String>(
     context: context,
-    builder: (context) => _RenameDialog(initial: store.stallName ?? ''),
+    barrierDismissible: !required,
+    builder: (context) => _RenameDialog(
+      initial: store.stallName ?? '',
+      note: store.stallName == null ? l10n.rename01 : l10n.rename02(store.renameTickets),
+      required: required,
+    ),
   );
-  if (name == null) return false;
-  await store.setStallName(name);
-  return true;
+  return name != null && await store.renameStall(name);
 }
 
 /// 幫攤位取名字的視窗。輸入框的控制器跟著視窗一起釋放（關閉動畫播完才釋放）。
 class _RenameDialog extends StatefulWidget {
-  const _RenameDialog({required this.initial});
+  const _RenameDialog({required this.initial, required this.note, this.required = false});
   final String initial;
+
+  /// 輸入框下面的說明。
+  final String note;
+
+  /// 一定要取名才能關掉。
+  final bool required;
 
   @override
   State<_RenameDialog> createState() => _RenameDialogState();
@@ -1031,23 +1332,61 @@ class _RenameDialogState extends State<_RenameDialog> {
     super.dispose();
   }
 
+  /// 空白或沒改就不能存，免得白白用掉一張券。
+  bool _canSave(String text) => text.trim().isNotEmpty && text.trim() != widget.initial;
+
+  /// 再問一次才定案：打錯字要花錢才能改。按「再想想」回到輸入框繼續改。
+  Future<void> _save() async {
+    if (!_canSave(_controller.text)) return;
+    final name = _controller.text.trim();
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        key: const ValueKey('stall_name_confirm'),
+        title: Text(l10n.rename10(name)),
+        content: Text(l10n.rename11),
+        actions: [
+          TextButton(
+              key: const ValueKey('stall_name_confirm_no'),
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(l10n.rename12)),
+          FilledButton(
+              key: const ValueKey('stall_name_confirm_yes'),
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(l10n.rename13)),
+        ],
+      ),
+    );
+    if (sure == true && mounted) Navigator.of(context).pop(name);
+  }
+
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => PopScope(canPop: !widget.required, child: _dialog(context));
+
+  Widget _dialog(BuildContext context) => AlertDialog(
         title: Text(l10n.stall34),
         content: TextField(
           key: const ValueKey('stall_name_field'),
           controller: _controller,
           autofocus: true,
           maxLength: ProgressStore.stallNameMaxLength,
-          decoration: InputDecoration(hintText: l10n.street03, helperText: l10n.stall35, helperMaxLines: 2),
-          onSubmitted: (v) => Navigator.of(context).pop(v),
+          decoration: InputDecoration(hintText: l10n.street03, helperText: widget.note, helperMaxLines: 3),
+          // 留著鍵盤：還沒打字就按完成時不收起來
+          onEditingComplete: _save,
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.stall36)),
-          FilledButton(
-            key: const ValueKey('stall_name_save'),
-            onPressed: () => Navigator.of(context).pop(_controller.text),
-            child: Text(l10n.stall37),
+          if (!widget.required)
+            TextButton(
+                key: const ValueKey('stall_name_cancel'),
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(l10n.stall36)),
+          ValueListenableBuilder(
+            valueListenable: _controller,
+            builder: (context, value, _) => FilledButton(
+              key: const ValueKey('stall_name_save'),
+              onPressed: _canSave(value.text) ? _save : null,
+              child: Text(l10n.stall37),
+            ),
           ),
         ],
       );
