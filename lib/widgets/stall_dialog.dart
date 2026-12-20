@@ -216,6 +216,38 @@ class TicketStrip extends StatelessWidget {
       );
 }
 
+/// 小張的金色票券（商店的商品圖示），和 [TicketStrip] 同一張；不用 🎫，iPhone 上那張印著英文演唱會。
+class TicketIcon extends StatelessWidget {
+  const TicketIcon({super.key, this.width = 40});
+  final double width;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+        child: Transform.rotate(
+          angle: -0.14,
+          child: SizedBox(
+            width: width,
+            child: const FittedBox(
+              child: CustomPaint(
+                painter: _TicketStripPainter(),
+                child: SizedBox(
+                  width: 92,
+                  height: 58,
+                  child: Align(
+                    alignment: Alignment(-0.5, 0),
+                    child: Text('招',
+                        textScaler: TextScaler.noScaling,
+                        style: TextStyle(
+                            color: StreetColors.goldInk, fontSize: 30, height: 1.1, fontWeight: FontWeight.w900)),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
 class _TicketStripPainter extends CustomPainter {
   const _TicketStripPainter();
 

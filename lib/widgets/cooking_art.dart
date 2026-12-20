@@ -127,9 +127,9 @@ Paint _outline([double width = 3]) => Paint()
   ..strokeJoin = StrokeJoin.round
   ..color = _ink;
 
-/// 從上方斜看的炸鍋：鐵鍋＋網籃＋油＋雞排。[frying] 時油冒泡、冒熱氣。
+/// 從上方斜看的炸鍋插圖，上面畫雞排。[frying] 時油冒泡、冒熱氣。
 class FryerPainter extends CustomPainter {
-  FryerPainter({required this.doneness, required this.frying, required this.time, required this.inPot, this.image});
+  FryerPainter({required this.doneness, required this.frying, required this.time, required this.inPot, this.image, this.wok});
 
   final double doneness;
   final bool frying;
@@ -141,91 +141,35 @@ class FryerPainter extends CustomPainter {
   /// 雞排插圖（還沒載入是 null，改用程式畫的）。
   final ui.Image? image;
 
+  /// 空炸鍋插圖 assets/street/wok.png（載入前先不畫鍋子）。
+  final ui.Image? wok;
+
+  /// 插圖的大小，和裡面油面的範圍。
+  static const _wokSize = Size(896, 568);
+  static const _oilInWok = Rect.fromLTRB(149, 90, 747, 470);
+
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
-    final rx = min(w * 0.42, h * 0.62);
-    final ry = rx * 0.66;
-    final c = Offset(w / 2, h * 0.56);
-    final rim = Rect.fromCenter(center: c, width: rx * 2, height: ry * 2);
+    // 上面留一點空間給懸著的雞排和熱氣
+    final k = min(w / _wokSize.width, h * 0.78 / _wokSize.height);
+    final pot = Rect.fromCenter(
+        center: Offset(w / 2, h * 0.56), width: _wokSize.width * k, height: _wokSize.height * k);
+    final oil = Rect.fromLTRB(_oilInWok.left * k, _oilInWok.top * k, _oilInWok.right * k, _oilInWok.bottom * k)
+        .shift(pot.topLeft);
 
     // 影子
-    canvas.drawOval(rim.translate(0, ry * 0.32).inflate(6),
+    canvas.drawOval(
+        Rect.fromCenter(
+            center: Offset(pot.center.dx, pot.bottom - pot.height * 0.06), width: pot.width * 0.62, height: pot.height * 0.2),
         Paint()
           ..color = Colors.black.withValues(alpha: 0.35)
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10));
-
-    // 鍋耳（兩側的環）
-    for (final side in [-1.0, 1.0]) {
-      final ear = RRect.fromRectAndRadius(
-          Rect.fromCenter(center: c + Offset(side * (rx + rx * 0.07), ry * 0.02), width: rx * 0.2, height: ry * 0.42),
-          Radius.circular(rx * 0.08));
-      canvas.drawRRect(ear, _outline(11));
-      canvas.drawRRect(
-          ear,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 6
-            ..color = const Color(0xFF5B6068));
+    if (wok case final wok?) {
+      canvas.drawImageRect(wok, Rect.fromLTWH(0, 0, wok.width.toDouble(), wok.height.toDouble()), pot,
+          Paint()..filterQuality = FilterQuality.medium);
     }
-
-    // 鍋身（露在鍋口下面的外壁）
-    final belly = rim.translate(0, ry * 0.2);
-    canvas.drawOval(
-        belly,
-        Paint()
-          ..shader = ui.Gradient.linear(belly.topCenter, belly.bottomCenter,
-              const [Color(0xFF555A62), Color(0xFF2A2C31)]));
-    canvas.drawOval(belly, _outline());
-    // 鍋口
-    canvas.drawOval(
-        rim,
-        Paint()
-          ..shader = ui.Gradient.linear(rim.topLeft, rim.bottomRight,
-              const [Color(0xFF9AA0A8), Color(0xFF5E636B), Color(0xFF8A9098)], const [0, 0.55, 1]));
-    canvas.drawOval(rim, _outline());
-    final bowl = rim.deflate(rx * 0.06);
-    canvas.drawOval(bowl, Paint()..color = const Color(0xFF2C2E33));
-
-    // 網籃
-    final basket = bowl.deflate(rx * 0.04);
-    final oil = Rect.fromLTRB(basket.left + 4, basket.top + basket.height * 0.12, basket.right - 4, basket.bottom - 4);
-    canvas.save();
-    canvas.clipPath(Path()..addOval(basket));
-    canvas.drawOval(basket, Paint()..color = const Color(0xFF6E5A3A));
-    _paintMesh(canvas, basket, 0.55);
-    // 油（半透明，看得到底下的網）
-    canvas.drawOval(
-        oil,
-        Paint()
-          ..shader = ui.Gradient.radial(oil.center - Offset(0, oil.height * 0.1), oil.width * 0.55, const [
-            Color(0xEEFFD45E),
-            Color(0xE6E9A632),
-            Color(0xDD9C5A12),
-          ], const [
-            0,
-            0.7,
-            1
-          ]));
-    canvas.restore();
-    canvas.drawOval(
-        basket,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 4
-          ..color = const Color(0xFFC9CED6));
-    // 油面反光
-    canvas.drawArc(
-        oil.deflate(oil.height * 0.12),
-        pi * 1.08,
-        pi * 0.3,
-        false,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 4
-          ..strokeCap = StrokeCap.round
-          ..color = Colors.white.withValues(alpha: 0.5));
 
     final r = Random(11);
     if (inPot) {
@@ -268,8 +212,8 @@ class FryerPainter extends CustomPainter {
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
         for (var i = 0; i < 4; i++) {
           final phase = (time * 0.6 + i / 4) % 1;
-          final x = rim.left + rx * 2 * (0.2 + 0.2 * i);
-          final y = rim.top + ry * 0.2 - 70 * phase;
+          final x = oil.left + oil.width * (0.2 + 0.2 * i);
+          final y = oil.top - 70 * phase;
           final path = Path()..moveTo(x, y + 40);
           path.cubicTo(x + 14 * sin(time * 2 + i), y + 28, x - 14 * sin(time * 2 + i), y + 12, x, y);
           canvas.drawPath(path, steam..color = Colors.white.withValues(alpha: 0.4 * (1 - phase)));
@@ -282,22 +226,8 @@ class FryerPainter extends CustomPainter {
           Paint()
             ..color = Colors.black.withValues(alpha: 0.22)
             ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8));
-      _paintCutlet(canvas, oil.center - Offset(0, ry * 0.75 + lift), oil.width * 0.55, 0,
+      _paintCutlet(canvas, oil.center - Offset(0, oil.height * 0.5 + lift), oil.width * 0.55, 0,
           image: image, squash: 0.72, angle: -0.06);
-    }
-  }
-
-  /// 網籃的鐵絲網。
-  static void _paintMesh(Canvas canvas, Rect area, double alpha) {
-    final wire = Paint()
-      ..strokeWidth = 1.2
-      ..color = const Color(0xFFD8DDE3).withValues(alpha: alpha);
-    const gap = 9.0;
-    for (var x = area.left; x <= area.right; x += gap) {
-      canvas.drawLine(Offset(x, area.top), Offset(x, area.bottom), wire);
-    }
-    for (var y = area.top; y <= area.bottom; y += gap * 0.7) {
-      canvas.drawLine(Offset(area.left, y), Offset(area.right, y), wire);
     }
   }
 
@@ -314,7 +244,7 @@ class FryerPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(FryerPainter old) =>
-      old.doneness != doneness || old.frying != frying || old.time != time || old.inPot != inPot || old.image != image;
+      old.doneness != doneness || old.frying != frying || old.time != time || old.inPot != inPot || old.image != image || old.wok != wok;
 }
 
 /// 木框量表：外面一圈木頭框，裡面是分格的色條，[zones] 是要發光的區間。

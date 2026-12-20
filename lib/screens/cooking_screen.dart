@@ -72,6 +72,9 @@ class CookingScreenState extends State<CookingScreen> with SingleTickerProviderS
   /// 雞排插圖（載入前用程式畫的）。
   ui.Image? _cutletImage;
 
+  /// 空炸鍋插圖。
+  ui.Image? _wokImage;
+
   CookDish get _dish => widget.order.dish;
   Food get _food => foods.firstWhere((f) => f.id == widget.order.foodId);
   SoundService get _sounds => widget.launcher.sounds;
@@ -80,20 +83,26 @@ class CookingScreenState extends State<CookingScreen> with SingleTickerProviderS
   void initState() {
     super.initState();
     _ticker.start();
-    if (_dish == CookDish.cutlet && _food.image != null) {
-      loadCookingImage(_food.image!).then((img) {
-        if (mounted) {
-          setState(() => _cutletImage = img);
-        } else {
-          img.dispose();
-        }
-      }, onError: (_) {});
+    if (_dish == CookDish.cutlet) {
+      if (_food.image case final path?) _loadArt(path, (img) => _cutletImage = img);
+      _loadArt('assets/street/wok.png', (img) => _wokImage = img);
     }
+  }
+
+  void _loadArt(String path, void Function(ui.Image) use) {
+    loadCookingImage(path).then((img) {
+      if (mounted) {
+        setState(() => use(img));
+      } else {
+        img.dispose();
+      }
+    }, onError: (_) {});
   }
 
   @override
   void dispose() {
     _cutletImage?.dispose();
+    _wokImage?.dispose();
     _pause?.cancel();
     _ticker.dispose();
     super.dispose();
@@ -365,7 +374,7 @@ class CookingScreenState extends State<CookingScreen> with SingleTickerProviderS
       (CookDish.cutlet, 0) => CustomPaint(
           key: const ValueKey('cook_fryer'),
           painter: FryerPainter(
-              doneness: _doneness, frying: _inPot && !_judging, time: _time, inPot: _inPot, image: _cutletImage)),
+              doneness: _doneness, frying: _inPot && !_judging, time: _time, inPot: _inPot, image: _cutletImage, wok: _wokImage)),
       (CookDish.cutlet, _) => CustomPaint(
           key: const ValueKey('cook_pepper'),
           painter: PepperPainter(

@@ -1167,9 +1167,10 @@ void main() {
     await settle(tester);
   }
 
-  /// 首頁按「開始遊戲」進夜市街（一進來站在記憶翻牌攤前），再點翻牌攤裡的玩法。
+  /// 首頁按「開始遊戲」進夜市街（一進來站在自己的攤位前），走到翻牌攤再點裡面的玩法。
   Future<void> openMode(WidgetTester tester, String key) async {
     await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+    await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_cards')));
     await tapAndSettle(tester, find.byKey(ValueKey(key)));
   }
 
@@ -1825,6 +1826,7 @@ void main() {
       expect(rich.text.toPlainText(), isNot(contains('🪙')), reason: '不再顯示 🪙 表情符號');
 
       await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_cards')));
       expect(find.text('第 2 攤'), findsOneWidget, reason: '夜市街的翻牌攤寫出走透透目前到哪一攤');
       await tapAndSettle(tester, find.byKey(const ValueKey('start')));
       expect(find.text('選擇夜市'), findsOneWidget, reason: '先進選擇夜市，不會直接開始');
@@ -2378,6 +2380,7 @@ void main() {
     testWidgets('首頁可以進入夜市大胃王：沒有時間那一格，開局只上 2 張，桌子 20 格', (tester) async {
       await pumpHome(tester);
       await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_cards')));
       expect(find.text('還沒挑戰過'), findsOneWidget, reason: '翻牌攤的大胃王還沒有最高分');
       await tapAndSettle(tester, find.byKey(const ValueKey('endless')));
       expect(textOf(tester, 'score'), '0', reason: '大大的分數');
@@ -4167,6 +4170,7 @@ void main() {
       await pumpHome(tester);
       expect(find.byKey(const ValueKey('play_dot')), findsOneWidget, reason: '今天還沒玩每日挑戰，開始遊戲亮紅點');
       await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_cards')));
       expect(find.text(store.dailyRule.title), findsOneWidget, reason: '還沒玩時顯示今日規則');
       expect(find.byKey(const ValueKey('daily_challenge_badge')), findsNothing, reason: '還沒有連續天數');
       expect(find.byKey(const ValueKey('daily_challenge_dot')), findsOneWidget, reason: '今天還沒玩，亮紅點');
@@ -4669,7 +4673,7 @@ void main() {
       await pumpHome(tester, saved: {'street_intro_seen': false, 'stall_last': DateTime.now().toIso8601String()});
       await tapAndSettle(tester, find.byKey(const ValueKey('play')));
       expect(find.byKey(const ValueKey('street_intro_skip')), findsNothing);
-      expect(find.byKey(const ValueKey('street_panel_cards')), findsOneWidget);
+      expect(find.byKey(const ValueKey('street_panel_mine')), findsOneWidget);
     });
 
     testWidgets('進場開場白在小螢幕上不跑版；播到一半離開不會出錯', (tester) async {
@@ -4772,6 +4776,7 @@ void main() {
       await pumpHome(tester, saved: {'coins': 250});
       expect(find.byKey(const ValueKey('play_dot')), findsOneWidget, reason: '首頁亮紅點');
       await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_cards')));
       await tapAndSettle(tester, find.byKey(const ValueKey('start')));
       await tapAndSettle(tester, find.byKey(const ValueKey('level_open_stall')));
       await settle(tester);
@@ -4783,6 +4788,7 @@ void main() {
     testWidgets('還沒存夠開張費時選擇夜市沒有橫幅', (tester) async {
       await pumpHome(tester, saved: {'coins': 199});
       await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_cards')));
       await tapAndSettle(tester, find.byKey(const ValueKey('start')));
       expect(find.byKey(const ValueKey('level_open_stall')), findsNothing);
     });
@@ -4808,7 +4814,8 @@ void main() {
 
       await tapAndSettle(tester, find.byKey(const ValueKey('play')));
       expect(find.byType(StreetScreen), findsOneWidget);
-      expect(find.byKey(const ValueKey('street_panel_cards')), findsOneWidget, reason: '一進來站在翻牌攤前');
+      expect(find.byKey(const ValueKey('street_panel_mine')), findsOneWidget, reason: '一進來站在自己的攤位前');
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_cards')));
       for (final key in ['endless', 'daily_challenge', 'start']) {
         expect(find.byKey(ValueKey(key)), findsOneWidget, reason: '翻牌攤裡有 $key');
       }
@@ -5951,8 +5958,8 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('street_dot_pinball')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
-      expect((playerX() - stallX('pinball')).abs(), greaterThan(50), reason: '走四攤要 1.5 秒，0.6 秒還沒到');
-      await tester.pump(const Duration(milliseconds: 1200));
+      expect((playerX() - stallX('pinball')).abs(), greaterThan(50), reason: '走六攤要 2.25 秒，0.6 秒還沒到');
+      await tester.pump(const Duration(milliseconds: 1900));
       await tester.pump(const Duration(milliseconds: 300));
       expect((playerX() - stallX('pinball')).abs(), lessThan(2), reason: '走到彈珠台前面');
       expect(tester.takeException(), isNull);
@@ -5961,6 +5968,7 @@ void main() {
     testWidgets('夜市街：走到哪一攤，那一攤就停在畫面正中間（下方視窗高度不同也不會跑掉）', (tester) async {
       await pumpHome(tester);
       await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_cards')));
       final mid = tester.getSize(find.byType(StreetScreen)).width / 2;
       double offset(String n) => tester.getCenter(find.byKey(ValueKey('street_stall_$n'))).dx - mid;
       Future<void> walk(String n) async {
@@ -6005,6 +6013,7 @@ void main() {
     testWidgets('夜市街：左右滑動放手後，小人走到畫面中間最近的那一攤；滑一點點就彈回原攤', (tester) async {
       await pumpHome(tester);
       await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_cards')));
       final mid = tester.getSize(find.byType(StreetScreen)).width / 2;
       double offset(String n) => tester.getCenter(find.byKey(ValueKey('street_stall_$n'))).dx - mid;
       Future<void> settleWalk() async {
@@ -6084,6 +6093,7 @@ void main() {
     testWidgets('夜市街下方視窗：攤位名稱置中，我的攤位可以直接點鉛筆改名', (tester) async {
       await pumpHome(tester, saved: {'stall_last': twoHoursAgo()}); // 已開張，招牌才會寫名字
       await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_cards')));
       final title = find.byKey(const ValueKey('street_panel_title'));
       final panel = find.byKey(const ValueKey('street_panel_cards'));
       expect((tester.getCenter(title).dx - tester.getCenter(panel).dx).abs(), lessThan(1), reason: '翻牌攤標題置中');
@@ -6150,6 +6160,7 @@ void main() {
     testWidgets('夜市街：點兩下記憶翻牌進選玩法頁，三種玩法都開得起來，玩完回到這頁', (tester) async {
       await pumpHome(tester, saved: {'endless_best': 12345});
       await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_cards')));
       await tapAndSettle(tester, find.byKey(const ValueKey('street_stall_cards')));
       expect(find.byType(CardModesScreen), findsOneWidget);
       for (final (key, screen) in [('mode_endless', EndlessScreen), ('mode_tour', LevelSelectScreen)]) {
@@ -6177,6 +6188,7 @@ void main() {
       await pumpHome(tester);
       await store.startDailyChallenge();
       await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_cards')));
       await tapAndSettle(tester, find.byKey(const ValueKey('street_stall_cards')));
       await tapAndSettle(tester, find.byKey(const ValueKey('mode_daily')));
       expect(find.byType(EndlessScreen), findsNothing);
@@ -6187,6 +6199,7 @@ void main() {
     testWidgets('夜市街：從隔壁攤快速點兩下我的攤位，第二下在走路途中也算數', (tester) async {
       await pumpHome(tester, saved: {'stall_last': twoHoursAgo()}); // 已開張（第一次開張會先演動畫）
       await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_cards')));
       expect(find.byKey(const ValueKey('street_panel_cards')), findsOneWidget);
       final mine = tester.getRect(find.byKey(const ValueKey('street_stall_mine')));
       final spot = Offset(mine.right - 12, mine.center.dy); // 避開左邊的箭頭

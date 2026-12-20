@@ -18,6 +18,7 @@ import '../widgets/lanterns.dart';
 import '../widgets/night_scaffold.dart';
 import '../widgets/q_home_art.dart';
 import '../widgets/restore_dialog.dart';
+import '../widgets/stall_dialog.dart' show TicketIcon;
 import '../widgets/street_art.dart';
 import '../l10n/l10n.dart';
 
@@ -672,7 +673,12 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
 
   /// 一件商品：木板，左邊圓盤放圖示，右邊按鈕。
   Widget _row(
-      {Key? key, required String emoji, required String title, required String subtitle, required Widget action}) {
+      {Key? key,
+      String emoji = '',
+      Widget? icon,
+      required String title,
+      required String subtitle,
+      required Widget action}) {
     return WoodPanel(
       key: key,
       seed: title.length * 7 + emoji.hashCode % 5,
@@ -690,10 +696,11 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
                 shape: BoxShape.circle,
                 border: Border.all(color: Wood.edge, width: 2),
               ),
-              // 🪙 用自己畫的黃色金幣，其他維持 emoji
-              child: emoji == CoinText.marker
-                  ? const CoinIcon(size: 30)
-                  : Text(emoji, style: const TextStyle(fontSize: 25)),
+              // 有自己畫的圖示用 [icon]；🪙 用黃色金幣，其他維持 emoji
+              child: icon ??
+                  (emoji == CoinText.marker
+                      ? const CoinIcon(size: 30)
+                      : Text(emoji, style: const TextStyle(fontSize: 25))),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -742,7 +749,7 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
         _stallCard(ShopStall.goldfish, l10n.shop55, l10n.shop56),
         const SizedBox(height: 12),
         _row(
-          emoji: '🎫',
+          icon: const TicketIcon(),
           title: l10n.shop36(l10n.rename06, _store.renameTickets),
           subtitle: _open ? l10n.rename09 : l10n.rename07,
           action: _buyButton(const ValueKey('buy_rename_ticket'), renameTicketPriceLabel(widget.purchases),

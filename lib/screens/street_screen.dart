@@ -31,16 +31,13 @@ enum StreetStall { mine, cards, fish, coins, balloons, rings, pinball }
 /// 夜市街：橫向的一條街，點攤位小人就走過去，下面跳出這攤的玩法。
 /// 記憶翻牌攤裡有夜市大胃王、每日挑戰、夜市走透透；我的攤位可以領收入、升級。
 class StreetScreen extends StatefulWidget {
-  const StreetScreen({super.key, required this.launcher, this.onTopUp, this.initial = StreetStall.cards});
+  const StreetScreen({super.key, required this.launcher, this.onTopUp});
 
   final GameLauncher launcher;
 
   /// 金幣旁的「＋」（打開商店儲值）。
   /// 金幣旁的綠色＋：打開商店的儲值分頁，回來後金幣會更新。
   final Future<void> Function()? onTopUp;
-
-  /// 一進來站在哪一攤。
-  final StreetStall initial;
 
   /// 測試用：指定進夜市街時發生的突發事件（跳過機率，開張天數和每天一次照樣檢查）。
   @visibleForTesting
@@ -235,7 +232,8 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
     _scroll.jumpTo(_followFrom + (_followTo - _followFrom) * t);
   }
 
-  late StreetStall _at = widget.initial;
+  /// 站在哪一攤。一進來在自己的攤位；新手導覽還沒走完的在翻牌攤（導覽指著那裡的「夜市走透透」）。
+  late StreetStall _at = _launcher.store.tutorialDone ? StreetStall.mine : StreetStall.cards;
   bool _facingLeft = false;
 
   /// 插畫原尺寸到畫面的比例（街景區高度 ÷ 576）。
@@ -450,6 +448,12 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
 
   Future<void> _wait(Duration d) => Future<void>.delayed(d);
 
+  /// 等「站在畫面外」那一格真的畫出來，接著改位置才會走進來，不會直接出現在攤位前。
+  Future<void> _placed() async {
+    await _wait(const Duration(milliseconds: 50));
+    await WidgetsBinding.instance.endOfFrame;
+  }
+
   /// 網紅從畫面右邊走到我的攤位旁，路人圍過來看，舉自拍棒「喀擦」拍照（閃光），主角得意；
   /// 跳出加持通知，網紅揮手往右走掉。
   Future<void> _influencerVisit() async {
@@ -469,7 +473,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
       _guestTime = Duration.zero;
       _guestLine = null;
     });
-    await _wait(const Duration(milliseconds: 50));
+    await _placed();
     if (!mounted) return;
     final walk = still ? const Duration(milliseconds: 1) : const Duration(milliseconds: 1800);
     setState(() {
@@ -584,7 +588,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
       _tourTalker = null;
       _tourLine = null;
     });
-    await _wait(const Duration(milliseconds: 50));
+    await _placed();
     if (!mounted) return;
     final walk = still ? const Duration(milliseconds: 1) : const Duration(milliseconds: 2600);
     setState(() {
@@ -750,7 +754,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
     });
     if (!still) _sirenAnim.repeat(reverse: true);
     sounds.play(Sfx.siren);
-    await _wait(const Duration(milliseconds: 50));
+    await _placed();
     if (!mounted) return;
     final run = still ? const Duration(milliseconds: 1) : const Duration(milliseconds: 1700);
     setState(() {
