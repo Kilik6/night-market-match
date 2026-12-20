@@ -13,10 +13,12 @@ import '../services/store_purchase_service.dart';
 import '../theme.dart';
 import '../widgets/card_widget.dart';
 import '../widgets/coin.dart';
+import '../widgets/home_buttons.dart';
 import '../widgets/lanterns.dart';
 import '../widgets/night_scaffold.dart';
 import '../widgets/q_home_art.dart';
 import '../widgets/restore_dialog.dart';
+import '../widgets/street_art.dart';
 import '../l10n/l10n.dart';
 
 /// 夜市商店分兩層：
@@ -85,6 +87,8 @@ class ShopScreen extends StatefulWidget {
 
 class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateMixin {
   ProgressStore get _store => widget.store;
+
+  static const _awningH = 30.0;
 
   /// 有沒有開放儲值。
   bool get _open => widget.purchases.open;
@@ -561,7 +565,12 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
               ShopStall.goldfish => l10n.shop55,
               null => l10n.shop30,
             },
-            style: TextStyle(fontWeight: FontWeight.w700)),
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 2,
+              shadows: outline(StreetColors.ink, width: 1.4),
+            )),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 16),
@@ -573,9 +582,13 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
             ? null
             : TabBar(
                 controller: _tabs,
-                labelColor: NightColors.glow,
+                labelColor: StreetColors.gold,
+                labelStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
+                unselectedLabelStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                dividerColor: Colors.transparent,
                 unselectedLabelColor: NightColors.mist,
-                indicatorColor: NightColors.glow,
+                indicatorColor: StreetColors.gold,
+                indicatorWeight: 4,
                 tabs: [
                   if (widget.stall == ShopStall.cards) ...[
                     Tab(text: l10n.shop31),
@@ -592,6 +605,8 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
         children: [
           const Positioned.fill(child: QGameBackdrop(lights: false)),
           SafeArea(
+            // 上緣的雨棚蓋在列表上面，往上捲時商品從雨棚底下收進去
+            minimum: const EdgeInsets.only(top: _awningH - 4),
             child: TabBarView(controller: _tabs, children: [
               if (widget.stall == ShopStall.cards) ...[
                 _itemsTab(),
@@ -605,6 +620,13 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
                   _open ? _topUpTab() : ListView(padding: const EdgeInsets.all(16), children: [_adCoinsCard()]),
               ],
             ]),
+          ),
+          const Positioned(
+            top: 0,
+            left: -2,
+            right: -2,
+            height: _awningH,
+            child: IgnorePointer(child: CustomPaint(painter: AwningPainter(stripes: 13))),
           ),
           if (_waitingText != null) Positioned.fill(child: _waitingOverlay(_waitingText!)),
         ],
@@ -636,50 +658,77 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
     );
   }
 
-  Widget _row({required String emoji, required String title, required String subtitle, required Widget action}) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-          color: NightColors.card,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: NightColors.cardBorder, width: 2),
-          boxShadow: const [BoxShadow(color: Color(0x59000000), blurRadius: 6, offset: Offset(0, 3))]),
-      child: Row(
-        children: [
-          // 🪙 用自己畫的黃色金幣，其他維持 emoji
-          emoji == CoinText.marker
-              ? const SizedBox(width: 38, child: Center(child: CoinIcon(size: 32)))
-              : Text(emoji, style: const TextStyle(fontSize: 30)),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title,
-                    style: const TextStyle(color: NightColors.paper, fontSize: 16, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 2),
-                CoinText(subtitle, style: const TextStyle(color: NightColors.mist, fontSize: 13)),
-              ],
+  /// 木板上的字：標題白字描邊、說明深褐色。
+  static final _woodTitle = TextStyle(
+      color: Colors.white,
+      fontSize: 17,
+      fontWeight: FontWeight.w900,
+      height: 1.25,
+      shadows: outline(Wood.outline, width: 1.3));
+  static const _woodBody = TextStyle(color: Wood.ink, fontSize: 13, fontWeight: FontWeight.w700, height: 1.4);
+
+  /// 「滿級」「已購買」這類不能按的狀態。
+  static const _woodDone = TextStyle(color: StreetColors.greenInk, fontSize: 15, fontWeight: FontWeight.w900);
+
+  /// 一件商品：木板，左邊圓盤放圖示，右邊按鈕。
+  Widget _row(
+      {Key? key, required String emoji, required String title, required String subtitle, required Widget action}) {
+    return WoodPanel(
+      key: key,
+      seed: title.length * 7 + emoji.hashCode % 5,
+      radius: 16,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        child: Row(
+          children: [
+            Container(
+              width: 50,
+              height: 50,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: Wood.plaque,
+                shape: BoxShape.circle,
+                border: Border.all(color: Wood.edge, width: 2),
+              ),
+              // 🪙 用自己畫的黃色金幣，其他維持 emoji
+              child: emoji == CoinText.marker
+                  ? const CoinIcon(size: 30)
+                  : Text(emoji, style: const TextStyle(fontSize: 25)),
             ),
-          ),
-          const SizedBox(width: 8),
-          action,
-        ],
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: _woodTitle),
+                  const SizedBox(height: 3),
+                  CoinText(subtitle, style: _woodBody),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            action,
+          ],
+        ),
       ),
     );
   }
 
+  /// 立體按鈕：用金幣買的是金色，其他（真錢、看廣告）是綠色。
   Widget _buyButton(Key key, String label, VoidCallback? onPressed) {
-    return FilledButton(
-      key: key,
-      onPressed: onPressed,
-      style: FilledButton.styleFrom(
-        backgroundColor: NightColors.glow,
-        foregroundColor: NightColors.ink,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+    final coins = label.contains(CoinText.marker);
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: 72, maxWidth: 112),
+      child: IntrinsicWidth(
+        child: StreetButton(
+          key: key,
+          label: label,
+          onTap: onPressed,
+          color: coins ? StreetColors.gold : StreetColors.green,
+          edge: coins ? StreetColors.goldEdge : StreetColors.greenInk,
+          textColor: coins ? StreetColors.goldInk : Colors.white,
+        ),
       ),
-      child: CoinText(label, style: const TextStyle(fontWeight: FontWeight.w700)),
     );
   }
 
@@ -693,7 +742,7 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
         _stallCard(ShopStall.goldfish, l10n.shop55, l10n.shop56),
         const SizedBox(height: 12),
         _row(
-          emoji: '🏷️',
+          emoji: '🎫',
           title: l10n.shop36(l10n.rename06, _store.renameTickets),
           subtitle: _open ? l10n.rename09 : l10n.rename07,
           action: _buyButton(const ValueKey('buy_rename_ticket'), renameTicketPriceLabel(widget.purchases),
@@ -704,34 +753,60 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
   }
 
   Widget _stallCard(ShopStall stall, String title, String subtitle) {
-    return Material(
-      color: NightColors.card,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: NightColors.cardBorder, width: 2),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        key: ValueKey('shop_${stall.name}_stall'),
-        onTap: () => _openStall(stall),
+    return PressScale(
+      key: ValueKey('shop_${stall.name}_stall'),
+      onTap: () => _openStall(stall),
+      child: WoodPanel(
+        seed: stall.index + 3,
+        radius: 18,
+        depth: 5,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
+          padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
           child: Row(
             children: [
-              _StreetStallPicture(stall),
+              DecoratedBox(
+                position: DecorationPosition.foreground,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Wood.outline, width: 2.5),
+                ),
+                child: _StreetStallPicture(stall),
+              ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title,
-                        style: const TextStyle(color: NightColors.paper, fontSize: 20, fontWeight: FontWeight.w900)),
-                    const SizedBox(height: 6),
-                    Text(subtitle, style: const TextStyle(color: NightColors.mist, fontSize: 14)),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(title, style: _woodTitle.copyWith(fontSize: 21)),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Wood.plaque,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Wood.plaqueEdge, width: 1.2),
+                      ),
+                      child: Text(subtitle, style: _woodBody),
+                    ),
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded, color: NightColors.glow, size: 32),
+              const SizedBox(width: 8),
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: StreetColors.gold,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: StreetColors.goldEdge, width: 2.2),
+                  boxShadow: const [BoxShadow(color: StreetColors.goldEdge, offset: Offset(0, 2.5))],
+                ),
+                child: const CustomPaint(painter: ChevronPainter(left: false, color: StreetColors.goldInk, width: 4)),
+              ),
             ],
           ),
         ),
@@ -789,7 +864,7 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
           title: '${type.label}${type.modeTag}  Lv.$level / ${type.maxLevel}',
           subtitle: level == 0 ? next : '${type.effect(level)}\n$next',
           action: cost == null
-              ? Text(l10n.shop39, style: TextStyle(color: NightColors.jade, fontWeight: FontWeight.w700))
+              ? Text(l10n.shop39, style: _woodDone)
               : _buyButton(ValueKey('upgrade_${type.name}'), '🪙 $cost', () => _upgrade(type)),
         );
       },
@@ -830,43 +905,52 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
           borderRadius: BorderRadius.circular(12),
           onTap: isEquipped ? null : () => _onSkin(skin),
           child: Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: NightColors.card,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: isEquipped ? NightColors.glow : NightColors.cardBorder,
-                width: 2,
-              ),
+            // 使用中的卡背外面一圈金框
+            foregroundDecoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: isEquipped ? Border.all(color: StreetColors.gold, width: 3) : null,
             ),
-            child: Column(
-              children: [
-                Expanded(
-                  child: LayoutBuilder(builder: (context, c) {
-                    final w = c.maxHeight * 3 / 4 < c.maxWidth ? c.maxHeight * 3 / 4 : c.maxWidth;
-                    return Center(
-                      child: SizedBox(
-                        width: w,
-                        height: w * 4 / 3,
-                        child: Opacity(
-                          opacity: isOwned ? 1 : 0.55,
-                          child: CardBack(skin: skin, width: w),
-                        ),
+            child: WoodPanel(
+              seed: i,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: LayoutBuilder(builder: (context, c) {
+                        final w = c.maxHeight * 3 / 4 < c.maxWidth ? c.maxHeight * 3 / 4 : c.maxWidth;
+                        return Center(
+                          child: SizedBox(
+                            width: w,
+                            height: w * 4 / 3,
+                            // 還沒有的卡背變淡，底下墊深色才不會透出木紋
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: NightColors.card,
+                                borderRadius: BorderRadius.circular(w * 0.08),
+                              ),
+                              child: Opacity(
+                                opacity: isOwned ? 1 : 0.55,
+                                child: CardBack(skin: skin, width: w),
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(skin.name, style: _woodTitle.copyWith(fontSize: 15)),
+                    const SizedBox(height: 4),
+                    CoinText(
+                      label,
+                      style: TextStyle(
+                        color: isEquipped ? StreetColors.greenInk : Wood.ink,
+                        fontWeight: FontWeight.w900,
                       ),
-                    );
-                  }),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 10),
-                Text(skin.name, style: const TextStyle(color: NightColors.paper, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 4),
-                CoinText(
-                  label,
-                  style: TextStyle(
-                    color: isEquipped ? NightColors.jade : NightColors.glow,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         );
@@ -890,40 +974,15 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
         ],
         _monthCardCard(),
         const SizedBox(height: 12),
-        Container(
+        _row(
           key: const ValueKey('remove_ads_card'),
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: NightColors.card,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: NightColors.glow, width: 2),
-            boxShadow: [BoxShadow(color: NightColors.glow.withValues(alpha: 0.2), blurRadius: 16)],
-          ),
-          child: Row(
-            children: [
-              const Text('🚫', style: TextStyle(fontSize: 30)),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(l10n.shop44,
-                        style: TextStyle(color: NightColors.glow, fontSize: 17, fontWeight: FontWeight.w800)),
-                    SizedBox(height: 2),
-                    CoinText(l10n.shop50(removeAdsDailyCoins),
-                        style: const TextStyle(color: NightColors.mist, fontSize: 13, height: 1.4)),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              removed
-                  ? Text(l10n.shop46,
-                      key: ValueKey('remove_ads_owned'),
-                      style: TextStyle(color: NightColors.jade, fontWeight: FontWeight.w700))
-                  : _buyButton(
-                      const ValueKey('buy_remove_ads'), _price(removeAdsProductId), _buying ? null : _buyRemoveAds),
-            ],
-          ),
+          emoji: '🚫',
+          title: l10n.shop44,
+          subtitle: l10n.shop50(removeAdsDailyCoins),
+          action: removed
+              ? Text(l10n.shop46, key: const ValueKey('remove_ads_owned'), style: _woodDone)
+              : _buyButton(
+                  const ValueKey('buy_remove_ads'), _price(removeAdsProductId), _buying ? null : _buyRemoveAds),
         ),
         const SizedBox(height: 18),
         Padding(

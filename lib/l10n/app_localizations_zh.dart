@@ -3188,9 +3188,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rename03 => '需要招牌重置券';
 
   @override
-  String rename04(String price) {
-    return '店名已經取好了，想改名要用招牌重置券。夜市商店有賣，一張 $price。';
-  }
+  String get rename04 => '招牌已經寫好囉！想換新店名，到夜市商店買這張券就可以。';
 
   @override
   String get rename05 => '去商店';
@@ -3208,9 +3206,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rename09 => '幫攤位換一個新名字，改一次用掉一張。存在這支手機裡，刪除 App 後不會保留';
 
   @override
-  String rename10(String name) {
-    return '確定叫「$name」嗎？';
-  }
+  String get rename10 => '招牌就這樣寫囉？';
 
   @override
   String get rename11 => '定下來之後，想再改名要用招牌重置券。';

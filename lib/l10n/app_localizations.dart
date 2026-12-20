@@ -5449,8 +5449,8 @@ abstract class AppLocalizations {
   /// 沒有招牌重置券時的說明
   ///
   /// In zh, this message translates to:
-  /// **'店名已經取好了，想改名要用招牌重置券。夜市商店有賣，一張 {price}。'**
-  String rename04(String price);
+  /// **'招牌已經寫好囉！想換新店名，到夜市商店買這張券就可以。'**
+  String get rename04;
 
   /// 沒有招牌重置券時：去商店按鈕
   ///
@@ -5482,11 +5482,11 @@ abstract class AppLocalizations {
   /// **'幫攤位換一個新名字，改一次用掉一張。存在這支手機裡，刪除 App 後不會保留'**
   String get rename09;
 
-  /// 取名確認視窗標題
+  /// 取名確認視窗標題，下面的招牌會寫上新名字
   ///
   /// In zh, this message translates to:
-  /// **'確定叫「{name}」嗎？'**
-  String rename10(String name);
+  /// **'招牌就這樣寫囉？'**
+  String get rename10;
 
   /// 取名確認視窗說明
   ///

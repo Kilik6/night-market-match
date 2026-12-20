@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:night_market_match/game/achievements.dart';
@@ -20,6 +21,7 @@ import 'package:night_market_match/game/stall.dart';
 import 'package:night_market_match/game/cooking.dart';
 import 'package:night_market_match/game/stall_decor.dart';
 import 'package:night_market_match/game/stall_event.dart';
+import 'package:night_market_match/widgets/stall_dialog.dart';
 import 'package:night_market_match/widgets/stall_event_dialogs.dart';
 import 'package:night_market_match/screens/level_select_screen.dart';
 import 'package:night_market_match/services/economy.dart';
@@ -1142,6 +1144,12 @@ void main() {
   Future<void> tapAndSettle(WidgetTester tester, Finder finder) async {
     await tester.tap(finder);
     await settle(tester);
+  }
+
+  /// 攤位頁：往下滑到升級攤車的按鈕（多了店名招牌，一開始在畫面外）。
+  Future<void> showUpgrade(WidgetTester tester) async {
+    await tester.ensureVisible(find.byKey(const ValueKey('stall_upgrade')));
+    await tester.pump();
   }
 
   /// 取名視窗：按「好」，再按確認視窗的「就叫這個」。
@@ -3039,7 +3047,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('buy_month_card')));
       await tester.pump();
       expect(store.monthCardDaysLeft, monthCardDays * 2);
-      expect(tester.widget<FilledButton>(find.byKey(const ValueKey('buy_month_card'))).onPressed, isNull);
+      expect(tester.widget<StreetButton>(find.byKey(const ValueKey('buy_month_card'))).onTap, isNull);
       await tester.pump(const Duration(seconds: 4));
 
       // 每日任務最上面可以領，領完顯示今天已領
@@ -3574,7 +3582,7 @@ void main() {
         await tester.pump();
       }
       expect(store.coins, shopAdCoins * shopAdCoinsPerDay);
-      expect(tester.widget<FilledButton>(find.byKey(const ValueKey('ad_coins'))).onPressed, isNull, reason: '次數用完');
+      expect(tester.widget<StreetButton>(find.byKey(const ValueKey('ad_coins'))).onTap, isNull, reason: '次數用完');
       expect(find.textContaining('今天的次數用完了'), findsOneWidget);
       await tester.pump(const Duration(seconds: 4));
     });
@@ -4508,7 +4516,7 @@ void main() {
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await run(tester, 400);
       expect(field, findsOneWidget, reason: '只有空白不算');
-      expect(tester.widget<FilledButton>(save).onPressed, isNull);
+      expect(tester.widget<StallDialogButton>(save).onTap, isNull);
       expect(store.mustNameStall, isTrue);
 
       // 取名途中關掉 App，再打開
@@ -4536,7 +4544,7 @@ void main() {
 
       await tapAndSettle(tester, find.byKey(const ValueKey('street_rename')));
       expect(find.byKey(const ValueKey('stall_name_field')), findsNothing);
-      expect(findCoinText('店名已經取好了，想改名要用招牌重置券。夜市商店有賣，一張 NT\$30。'), findsOneWidget);
+      expect(findCoinText('NT\$30'), findsOneWidget, reason: '票券上寫價格');
       await tapAndSettle(tester, find.byKey(const ValueKey('rename_go_shop')));
       await settle(tester);
       await tapAndSettle(tester, find.byKey(const ValueKey('buy_rename_ticket')));
@@ -4548,8 +4556,8 @@ void main() {
 
       // 取消、沒改都不扣券
       await tapAndSettle(tester, find.byKey(const ValueKey('street_rename')));
-      expect(find.text('改好會用掉 1 張招牌重置券（持有 1 張）'), findsOneWidget);
-      expect(tester.widget<FilledButton>(find.byKey(const ValueKey('stall_name_save'))).onPressed, isNull);
+      expect(findCoinText('改好會用掉 1 張招牌重置券（持有 1 張）'), findsOneWidget);
+      expect(tester.widget<StallDialogButton>(find.byKey(const ValueKey('stall_name_save'))).onTap, isNull);
       await tapAndSettle(tester, find.byKey(const ValueKey('stall_name_cancel')));
       expect(store.renameTickets, 1);
 
@@ -4558,7 +4566,10 @@ void main() {
       await tester.enterText(find.byKey(const ValueKey('stall_name_field')), '夜市第一攤');
       await tester.pump();
       await tapAndSettle(tester, find.byKey(const ValueKey('stall_name_save')));
-      expect(find.text('確定叫「夜市第一攤」嗎？'), findsOneWidget);
+      expect(
+          find.descendant(of: find.byKey(const ValueKey('stall_name_preview')), matching: find.text('夜市第一攤')),
+          findsOneWidget,
+          reason: '招牌先寫上新名字給玩家看');
       await tapAndSettle(tester, find.byKey(const ValueKey('stall_name_confirm_no')));
       expect(find.text('夜市第一攤'), findsOneWidget);
       expect(store.stallName, '阿嬤的雞排');
@@ -5477,7 +5488,7 @@ void main() {
       await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_mine')));
       await tapAndSettle(tester, find.byKey(const ValueKey('open_stall')));
       expect(find.byKey(const ValueKey(StallLook.cart)), findsOneWidget);
-      await tester.ensureVisible(find.byKey(const ValueKey('stall_upgrade')));
+      await showUpgrade(tester);
       await tapAndSettle(tester, find.byKey(const ValueKey('stall_upgrade')));
       // 先搖晃舊攤車，冒煙後才換成新的，放彩帶、跳橫幅
       expect(store.stallLevel, 4);
@@ -5494,7 +5505,8 @@ void main() {
       expect(find.byType(MatchBurst), findsNothing);
       expect(find.byKey(const ValueKey(StallLook.bigCart)), findsOneWidget);
       expect(find.byKey(const ValueKey(StallLook.cart)), findsNothing);
-      expect(find.widgetWithText(StallSignText, '阿嬤雞排'), findsOneWidget);
+      expect(find.widgetWithText(StallSignText, '阿嬤雞排'), findsNWidgets(2), reason: '上面的店名招牌和大攤車上的招牌');
+      expect(tester.widget<Text>(find.byKey(const ValueKey('stall_title'))).data, '阿嬤雞排');
 
       await tapAndSettle(tester, find.byKey(const ValueKey('back')));
       expect(find.byKey(const ValueKey('street_look_bigCart')), findsOneWidget);
@@ -5788,7 +5800,7 @@ void main() {
       await tapAndSettle(tester, find.byKey(const ValueKey('play')));
       await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_mine')));
       await tapAndSettle(tester, find.byKey(const ValueKey('open_stall')));
-      await tester.ensureVisible(find.byKey(const ValueKey('stall_upgrade')));
+      await showUpgrade(tester);
       await tester.tap(find.byKey(const ValueKey('stall_upgrade')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
@@ -5799,6 +5811,7 @@ void main() {
           const FakeAccessibilityFeatures(disableAnimations: true);
       addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
       await tester.pump();
+      await showUpgrade(tester);
       await tester.tap(find.byKey(const ValueKey('stall_upgrade')));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
@@ -5885,6 +5898,7 @@ void main() {
       await openStall(tester);
       expect(store.stallMenu, ['bubble_tea']);
 
+      await showUpgrade(tester);
       await tapAndSettle(tester, find.byKey(const ValueKey('stall_upgrade')));
       expect(store.stallLevel, 2);
       expect(store.coins, 300);
@@ -6043,6 +6057,28 @@ void main() {
       expect(store.stallName, isNull, reason: '空的回到預設');
       await store.setStallName('一二三四五六七八九十');
       expect(store.stallName, '一二三四五六七八', reason: '最多 8 個字');
+    });
+
+    testWidgets('攤位頁：最長 8 個字的店名在木招牌上完整顯示，最小的螢幕也不截斷', (tester) async {
+      await pumpHome(tester, saved: {'stall_last': twoHoursAgo(), 'stall_name': '夜市第一好吃雞排'});
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_mine')));
+      await tapOpenStall(tester);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 568);
+      addTearDown(tester.view.reset);
+      await settle(tester);
+
+      final title = find.byKey(const ValueKey('stall_title'));
+      expect(tester.widget<Text>(title).data, '夜市第一好吃雞排');
+      final text = tester.renderObject<RenderParagraph>(find.descendant(of: title, matching: find.byType(RichText)));
+      expect(text.didExceedMaxLines, isFalse, reason: '沒有被截斷');
+      final sign = tester.getRect(find.byKey(const ValueKey('stall_rename')));
+      final name = tester.getRect(title);
+      expect(name.left, greaterThan(sign.left));
+      expect(name.right, lessThan(sign.right - 34), reason: '不壓到鉛筆');
+      expect(name.width / text.size.width * 40, greaterThan(18), reason: '字不會縮得太小');
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('夜市街下方視窗：攤位名稱置中，我的攤位可以直接點鉛筆改名', (tester) async {

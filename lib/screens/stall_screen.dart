@@ -18,6 +18,7 @@ import '../widgets/night_scaffold.dart';
 import '../widgets/rival_card.dart';
 import '../widgets/stall_decor_sheet.dart';
 import '../widgets/stall_party.dart';
+import '../widgets/stall_dialog.dart';
 import '../widgets/street_art.dart';
 import '../services/leaderboard_service.dart';
 import 'cooking_screen.dart';
@@ -427,32 +428,19 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
                     onPressed: () => Navigator.of(context).maybePop(),
                     icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
                   ),
-                  // 名稱和改名按鈕一起佔滿剩下的寬度（名稱太長才截斷），右邊的排行榜和金幣靠右
+                  // 店名寫在下面的木招牌上（[_nameSign]），這裡放不下 8 個字
                   Expanded(
-                    child: Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            _store.stallName ?? l10n.street03,
-                            key: const ValueKey('stall_title'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 22,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 3,
-                              shadows: outline(StreetColors.ink, width: 1.4),
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          key: const ValueKey('stall_rename'),
-                          tooltip: l10n.stall34,
-                          onPressed: _rename,
-                          icon: const Icon(Icons.edit_rounded, color: StreetColors.gold, size: 20),
-                        ),
-                      ],
+                    child: Text(
+                      l10n.street03,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 3,
+                        shadows: outline(StreetColors.ink, width: 1.4),
+                      ),
                     ),
                   ),
                   if (widget.launcher.leaderboards.available)
@@ -472,6 +460,8 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
                 controller: _scroll,
                 padding: const EdgeInsets.fromLTRB(14, 6, 14, 16),
                 children: [
+                  _nameSign(),
+                  const SizedBox(height: 10),
                   _hero(stats),
                   const SizedBox(height: 10),
                   if (_store.stallOrder case final order?) ...[
@@ -497,6 +487,49 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// 店名的木招牌：整塊都可以點來改名，右邊的鉛筆提示可以改。還沒取名就寫「幫攤位取名字」。
+  Widget _nameSign() {
+    const pencil = 34.0;
+    return Semantics(
+      label: l10n.stall34,
+      child: PressScale(
+        key: const ValueKey('stall_rename'),
+        onTap: _rename,
+        child: WoodPanel(
+          seed: 17,
+          child: SizedBox(
+            height: 54,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Row(
+                children: [
+                  const SizedBox(width: pencil), // 跟鉛筆同寬，店名才會在正中間
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                      child: StallSignText(_store.stallName ?? l10n.stall34, textKey: const ValueKey('stall_title')),
+                    ),
+                  ),
+                  Container(
+                    width: pencil,
+                    height: pencil,
+                    decoration: BoxDecoration(
+                      color: StreetColors.gold,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: StreetColors.goldEdge, width: 2),
+                      boxShadow: const [BoxShadow(color: StreetColors.goldEdge, offset: Offset(0, 2))],
+                    ),
+                    child: const Icon(Icons.edit_rounded, color: StreetColors.goldInk, size: 18),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -1275,17 +1308,22 @@ Future<bool> renameStall(BuildContext context, GameLauncher launcher, {bool requ
   if (store.stallName != null && store.renameTickets <= 0) {
     final go = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => StallDialog(
         key: const ValueKey('rename_need_ticket'),
-        title: Text(l10n.rename03),
-        content: CoinText(l10n.rename04(renameTicketPriceLabel(launcher.purchases))),
+        title: l10n.rename03,
+        face: 'assets/street/player.png',
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.stall36)),
-          FilledButton(
+          StallDialogButton(label: l10n.stall36, primary: false, onTap: () => Navigator.of(context).pop()),
+          StallDialogButton(
             key: const ValueKey('rename_go_shop'),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.rename05),
+            label: l10n.rename05,
+            onTap: () => Navigator.of(context).pop(true),
           ),
+        ],
+        children: [
+          TicketStrip(label: l10n.rename06, price: renameTicketPriceLabel(launcher.purchases)),
+          const SizedBox(height: 12),
+          StallDialogNote(l10n.rename04),
         ],
       ),
     );
@@ -1326,6 +1364,9 @@ class _RenameDialog extends StatefulWidget {
 class _RenameDialogState extends State<_RenameDialog> {
   late final _controller = TextEditingController(text: widget.initial);
 
+  /// 確認視窗開著時先藏起來，兩個小攤車才不會疊在一起。
+  bool _confirming = false;
+
   @override
   void dispose() {
     _controller.dispose();
@@ -1339,55 +1380,92 @@ class _RenameDialogState extends State<_RenameDialog> {
   Future<void> _save() async {
     if (!_canSave(_controller.text)) return;
     final name = _controller.text.trim();
+    setState(() => _confirming = true);
     final sure = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => StallDialog(
         key: const ValueKey('stall_name_confirm'),
-        title: Text(l10n.rename10(name)),
-        content: Text(l10n.rename11),
+        title: l10n.rename10,
+        face: 'assets/street/player_smug.png',
         actions: [
-          TextButton(
+          StallDialogButton(
               key: const ValueKey('stall_name_confirm_no'),
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(l10n.rename12)),
-          FilledButton(
+              label: l10n.rename12,
+              primary: false,
+              onTap: () => Navigator.of(context).pop()),
+          StallDialogButton(
               key: const ValueKey('stall_name_confirm_yes'),
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(l10n.rename13)),
+              label: l10n.rename13,
+              onTap: () => Navigator.of(context).pop(true)),
+        ],
+        children: [
+          StallNamePreview(name, key: const ValueKey('stall_name_preview')),
+          const SizedBox(height: 12),
+          StallDialogNote(l10n.rename11),
         ],
       ),
     );
-    if (sure == true && mounted) Navigator.of(context).pop(name);
+    if (!mounted) return;
+    if (sure == true) {
+      Navigator.of(context).pop(name);
+    } else {
+      setState(() => _confirming = false);
+    }
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(canPop: !widget.required, child: _dialog(context));
+  Widget build(BuildContext context) => PopScope(
+        canPop: !widget.required,
+        child: Opacity(opacity: _confirming ? 0 : 1, child: _dialog(context)),
+      );
 
-  Widget _dialog(BuildContext context) => AlertDialog(
-        title: Text(l10n.stall34),
-        content: TextField(
+  Widget _dialog(BuildContext context) {
+    OutlineInputBorder border(Color color) =>
+        OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: color, width: 2.2));
+    return StallDialog(
+      title: l10n.stall34,
+      face: 'assets/street/player.png',
+      actions: [
+        if (!widget.required)
+          StallDialogButton(
+              key: const ValueKey('stall_name_cancel'),
+              label: l10n.stall36,
+              primary: false,
+              onTap: () => Navigator.of(context).pop()),
+        ValueListenableBuilder(
+          valueListenable: _controller,
+          builder: (context, value, _) => StallDialogButton(
+            key: const ValueKey('stall_name_save'),
+            label: l10n.stall37,
+            onTap: _canSave(value.text) ? _save : null,
+          ),
+        ),
+      ],
+      children: [
+        TextField(
           key: const ValueKey('stall_name_field'),
           controller: _controller,
           autofocus: true,
           maxLength: ProgressStore.stallNameMaxLength,
-          decoration: InputDecoration(hintText: l10n.street03, helperText: widget.note, helperMaxLines: 3),
+          textAlign: TextAlign.center,
+          cursorColor: StreetColors.red,
+          style: const TextStyle(color: Wood.ink, fontSize: 20, fontWeight: FontWeight.w900),
+          decoration: InputDecoration(
+            isDense: true,
+            filled: true,
+            fillColor: const Color(0xFFFFFAEE),
+            hintText: l10n.street03,
+            hintStyle: TextStyle(color: Wood.ink.withValues(alpha: 0.35), fontWeight: FontWeight.w800),
+            counterStyle: const TextStyle(color: Wood.ink, fontSize: 12, fontWeight: FontWeight.w800),
+            enabledBorder: border(Wood.edge),
+            focusedBorder: border(StreetColors.gold),
+          ),
           // 留著鍵盤：還沒打字就按完成時不收起來
           onEditingComplete: _save,
         ),
-        actions: [
-          if (!widget.required)
-            TextButton(
-                key: const ValueKey('stall_name_cancel'),
-                onPressed: () => Navigator.of(context).pop(),
-                child: Text(l10n.stall36)),
-          ValueListenableBuilder(
-            valueListenable: _controller,
-            builder: (context, value, _) => FilledButton(
-              key: const ValueKey('stall_name_save'),
-              onPressed: _canSave(value.text) ? _save : null,
-              child: Text(l10n.stall37),
-            ),
-          ),
-        ],
-      );
+        const SizedBox(height: 6),
+        StallDialogNote(widget.note),
+      ],
+    );
+  }
 }
