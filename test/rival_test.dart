@@ -52,11 +52,11 @@ void main() {
       expect(late.rivalEarned(DateTime(2026, 12, 17, 12)), 0, reason: '從開始比的時候算起');
     });
 
-    test('再翻幾局到下一級：每局補 15 份', () {
-      expect(week(earned: 0).gamesToNext(), 12, reason: '雖敗猶榮要 720，每局 60');
-      expect(week(earned: 710).gamesToNext(), 1);
-      expect(week(earned: 720).gamesToNext(), 12, reason: '下一級是小贏 1440');
-      expect(week(earned: 2160).gamesToNext(), isNull);
+    test('再賣幾份雞排到下一級', () {
+      expect(week(earned: 0).portionsToNext(), 180, reason: '雖敗猶榮要 720，每份 4');
+      expect(week(earned: 718).portionsToNext(), 1);
+      expect(week(earned: 720).portionsToNext(), 180, reason: '下一級是小贏 1440');
+      expect(week(earned: 2160).portionsToNext(), isNull);
     });
 
     test('每週輪流換對手', () {

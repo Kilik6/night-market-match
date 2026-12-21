@@ -6,17 +6,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../game/cooking.dart';
+import '../game/cutlet_flavor.dart';
 import '../game/night_market_data.dart';
 import '../l10n/l10n.dart';
 import '../services/sound_service.dart';
 import '../widgets/cooking_art.dart';
+import '../widgets/flavor_cutlet.dart';
 import '../widgets/game_widgets.dart';
 import '../widgets/home_buttons.dart';
 import '../widgets/street_art.dart';
 import 'game_launcher.dart';
 
 /// 客人點餐：親手做一道菜，兩個步驟各自評分，做完端出去拿小費。
-/// 中途按返回不算、不扣成本，訂單還在。做完 pop 回傳淨賺多少（小費扣掉金幣成本；沒做完是 null）。
+/// 點好幾份就一份一份炸，口味可以不同。
+/// 中途按返回：做到一半的那份不算，炸好的留著，回來接著做；成本出餐時才扣。做完 pop 回傳淨賺多少（小費扣掉金幣成本；沒做完是 null）。
 class CookingScreen extends StatefulWidget {
   const CookingScreen({super.key, required this.launcher, required this.order});
 
@@ -44,9 +47,18 @@ class CookingScreenState extends State<CookingScreen> with SingleTickerProviderS
   /// 畫面動畫用的時間（秒）。
   double _time = 0;
 
+  /// 正在做第幾份（0 開始）；上次做到一半離開的接著做。
+  late int portion = widget.launcher.store.stallOrderGrades.length;
+
   /// 第幾步（0、1）。
   int step = 0;
+
+  /// 這一份兩步的評分。
   final List<CookGrade> grades = [];
+
+  /// 這一份的口味；飲料沒有口味。
+  CutletFlavor get _flavor =>
+      widget.order.flavors.isEmpty ? CutletFlavor.original : widget.order.flavors[min(portion, widget.order.count - 1)];
 
   /// 剛評完分、停一下給玩家看結果。
   String? _verdict;
@@ -61,6 +73,12 @@ class CookingScreenState extends State<CookingScreen> with SingleTickerProviderS
   double _pepperTime = 0;
   final List<({double at, bool hit})> _spots = [];
   double _puff = 0;
+
+  /// 拿了哪一罐粉；只有一種口味時不用選。
+  CutletFlavor? _can;
+
+  /// 正在選粉罐：還沒選以前罐子不會動。
+  bool get _pickingCan => _dish == CookDish.cutlet && step == 1 && _can == null;
 
   // 飲料
   bool _holding = false;
@@ -83,6 +101,16 @@ class CookingScreenState extends State<CookingScreen> with SingleTickerProviderS
   void initState() {
     super.initState();
     _ticker.start();
+    final flavors = widget.launcher.store.stallFlavors;
+    if (flavors.length <= 1) _can = CutletFlavor.original;
+    // 全部炸好、還沒端出去就離開了：回來直接結算
+    if (portion >= widget.order.count) {
+      _finished = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _ticker.stop();
+        _serve();
+      });
+    }
     if (_dish == CookDish.cutlet) {
       if (_food.image case final path?) _loadArt(path, (img) => _cutletImage = img);
       _loadArt('assets/street/wok.png', (img) => _wokImage = img);
@@ -124,7 +152,7 @@ class CookingScreenState extends State<CookingScreen> with SingleTickerProviderS
             if (_doneness >= CookingScreen.burnOut) _judge(CookGrade.poor, l10n.cook19);
           }
         case (CookDish.cutlet, _):
-          _pepperTime += dt;
+          if (!_pickingCan) _pepperTime += dt;
         case (CookDish.drink, 0):
           if (_holding) {
             _level += dt / PourRules.secondsToFull;
@@ -161,9 +189,7 @@ class CookingScreenState extends State<CookingScreen> with SingleTickerProviderS
     _pause = Timer(CookingScreen.judgePause, () {
       if (!mounted) return;
       if (grades.length >= 2) {
-        _ticker.stop(); // 做完了，動畫停在最後一格
-        setState(() => _finished = true);
-        _serve();
+        _portionDone();
         return;
       }
       setState(() {
@@ -171,6 +197,35 @@ class CookingScreenState extends State<CookingScreen> with SingleTickerProviderS
         _judging = false;
         _verdict = null;
       });
+    });
+  }
+
+  /// 一份做好了：還有下一份就重新下鍋，都好了就端出去。
+  Future<void> _portionDone() async {
+    final last = portion + 1 >= widget.order.count;
+    if (last) {
+      _ticker.stop(); // 做完了，動畫停在最後一格
+      setState(() => _finished = true);
+    }
+    await widget.launcher.store.addStallOrderGrade(overallGrade(grades[0], grades[1]));
+    if (!mounted) return;
+    if (last) {
+      await _serve();
+      return;
+    }
+    setState(() {
+      portion++;
+      step = 0;
+      grades.clear();
+      _judging = false;
+      _verdict = null;
+      _inPot = false;
+      _fried = 0;
+      _doneness = 0;
+      _pepperTime = 0;
+      _spots.clear();
+      _puff = 0;
+      if (widget.launcher.store.stallFlavors.length > 1) _can = null;
     });
   }
 
@@ -185,6 +240,17 @@ class CookingScreenState extends State<CookingScreen> with SingleTickerProviderS
     }
     final grade = FryRules.grade(_doneness);
     setState(() => _judge(grade, grade == CookGrade.poor ? (_doneness < FryRules.goodFrom ? l10n.cook18 : l10n.cook19) : null));
+  }
+
+  /// 拿粉罐：拿對了開始撒，拿錯這一步就算失手。
+  void _pickCan(CutletFlavor flavor) {
+    if (_judging || !_pickingCan) return;
+    final right = flavor == _flavor;
+    if (right) _sounds.play(Sfx.flip);
+    setState(() {
+      _can = flavor;
+      if (!right) _judge(CookGrade.poor, l10n.cookWrongCan(_flavor.label));
+    });
   }
 
   void _shakePepper() {
@@ -230,9 +296,12 @@ class CookingScreenState extends State<CookingScreen> with SingleTickerProviderS
 
   Future<void> _serve() async {
     final store = widget.launcher.store;
-    final grade = overallGrade(grades[0], grades[1]);
-    final tip = store.stallOrderTip(grade);
+    final all = store.stallOrderGrades;
+    final grade = orderGrade(all);
+    final tip = store.stallOrderTip(all);
     final cost = store.stallOrderCost;
+    final streak = store.stallStreakAfter(all);
+    final popularity = all.fold(0, (sum, g) => sum + StallOrderRules.popularityGain(g)) + StallOrderRules.orderPopularity;
     _sounds.play(grade == CookGrade.poor ? Sfx.lose : Sfx.win);
     final choice = await showDialog<ResultChoice>(
       context: context,
@@ -243,16 +312,21 @@ class CookingScreenState extends State<CookingScreen> with SingleTickerProviderS
           CookGrade.good => l10n.cook24,
           CookGrade.poor => l10n.cook25,
         },
-        emphasisLine: 3,
+        emphasisLine: all.length > 1 ? 4 : 3,
         lines: [
           switch (grade) {
             CookGrade.perfect => l10n.cook26,
             CookGrade.good => l10n.cook27,
             CookGrade.poor => l10n.cook28,
           },
+          if (all.length > 1)
+            l10n.cookGrades(all.where((g) => g == CookGrade.perfect).length, all.where((g) => g == CookGrade.good).length,
+                all.where((g) => g == CookGrade.poor).length),
           l10n.cook29(tip),
-          l10n.cook40(cost),
+          l10n.cook40(cost, store.stallOrderStock),
           l10n.cook41(tip - cost),
+          l10n.cookPopularity(popularity),
+          if (StallOrderRules.streakBonusPercent(streak) > 0) l10n.cookStreak(streak, StallOrderRules.streakBonusPercent(streak)),
         ],
         adLabel: l10n.cook42,
         primaryLabel: l10n.cook43(tip - cost),
@@ -269,7 +343,7 @@ class CookingScreenState extends State<CookingScreen> with SingleTickerProviderS
       doubled = await widget.launcher.ads.showRewarded();
       _sounds.resumeMusic();
     }
-    final served = await store.serveStallOrder(widget.order.foodId, grade, doubled: doubled);
+    final served = await store.serveStallOrder(widget.order.foodId, all, doubled: doubled);
     if (!mounted) return;
     Navigator.of(context).pop(served == null ? null : served.tip - served.cost);
   }
@@ -281,7 +355,7 @@ class CookingScreenState extends State<CookingScreen> with SingleTickerProviderS
     final cutlet = _dish == CookDish.cutlet;
     final instruction = switch ((_dish, step)) {
       (CookDish.cutlet, 0) => l10n.cook06,
-      (CookDish.cutlet, _) => l10n.cook09(PepperRules.shakes),
+      (CookDish.cutlet, _) => _pickingCan ? l10n.cookPickCan(_flavor.dishName) : l10n.cook09(PepperRules.shakes),
       (CookDish.drink, 0) => l10n.cook11(_food.name),
       (CookDish.drink, _) => l10n.cook13,
     };
@@ -301,12 +375,14 @@ class CookingScreenState extends State<CookingScreen> with SingleTickerProviderS
                     onPressed: _finished ? null : () => Navigator.of(context).maybePop(),
                     icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
                   ),
-                  if (_food.image != null)
+                  if (cutlet)
+                    FlavorCutlet(_flavor, size: 42)
+                  else if (_food.image != null)
                     Image.asset(_food.image!, width: 40, height: 40, excludeFromSemantics: true),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      cutlet ? l10n.cook34 : _food.name,
+                      cutlet ? _flavor.dishName : widget.order.name,
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 26,
@@ -324,7 +400,11 @@ class CookingScreenState extends State<CookingScreen> with SingleTickerProviderS
               ),
             ),
             const SizedBox(height: 6),
-            Text(l10n.cook05(step + 1),
+            if (widget.order.count > 1) ...[_portions(), const SizedBox(height: 4)],
+            Text(
+                widget.order.count > 1
+                    ? l10n.cookPortion(min(portion + 1, widget.order.count), widget.order.count, step + 1)
+                    : l10n.cook05(step + 1),
                 key: const ValueKey('cook_step'),
                 style: const TextStyle(color: StreetColors.mist, fontSize: 14, fontWeight: FontWeight.w800)),
             Padding(
@@ -369,6 +449,37 @@ class CookingScreenState extends State<CookingScreen> with SingleTickerProviderS
     );
   }
 
+  /// 這張單每一份的口味：做好的打勾，正在做的有金框。
+  Widget _portions() => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            key: const ValueKey('cook_portions'),
+            children: [
+              for (final (i, f) in widget.order.flavors.indexed)
+                Container(
+                  width: 38,
+                  height: 38,
+                  margin: const EdgeInsets.symmetric(horizontal: 2),
+                  decoration: BoxDecoration(
+                    color: i == portion ? const Color(0x33FFD35A) : const Color(0x1FFFFFFF),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: i == portion ? StreetColors.gold : Colors.transparent, width: 2),
+                  ),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Opacity(opacity: i < portion ? 0.45 : 1, child: FlavorCutlet(f, size: 30)),
+                      if (i < portion) const Icon(Icons.check_circle_rounded, color: StreetColors.green, size: 22),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+
   Widget _art() {
     return switch ((_dish, step)) {
       (CookDish.cutlet, 0) => CustomPaint(
@@ -383,6 +494,8 @@ class CookingScreenState extends State<CookingScreen> with SingleTickerProviderS
             position: _judging ? (_spots.isEmpty ? 0 : _spots.last.at) : PepperRules.position(_pepperTime),
             spots: _spots,
             puff: _puff,
+            flavor: _can ?? CutletFlavor.original,
+            showCan: !_pickingCan,
             image: _cutletImage,
           )),
       (CookDish.drink, 0) => CustomPaint(
@@ -416,6 +529,35 @@ class CookingScreenState extends State<CookingScreen> with SingleTickerProviderS
     };
   }
 
+  /// 一罐粉：瓶身和口味名。
+  Widget _canButton(CutletFlavor flavor, VoidCallback? onTap) => PressScale(
+        key: ValueKey('cook_can_${flavor.name}'),
+        onTap: onTap ?? () {},
+        child: Semantics(
+          button: true,
+          child: Container(
+            height: 112,
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),
+            decoration: BoxDecoration(
+              color: Wood.plaque,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: Wood.outline, width: 2),
+            ),
+            child: Column(
+              children: [
+                Expanded(child: CustomPaint(size: const Size(44, 70), painter: PowderCanPainter(flavor))),
+                const SizedBox(height: 4),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(flavor.label,
+                      style: const TextStyle(color: Wood.ink, fontSize: 16, fontWeight: FontWeight.w900)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
   bool get _pearls => widget.order.foodId == 'bubble_tea';
   Color get _drinkColor => _pearls ? const Color(0xFFC8915A) : const Color(0xFFF7B267);
 
@@ -435,6 +577,14 @@ class CookingScreenState extends State<CookingScreen> with SingleTickerProviderS
       (CookDish.cutlet, 0) => _inPot
           ? button('cook_lift', l10n.cook08, _fryOrLift, color: StreetColors.red)
           : button('cook_fry', l10n.cook07, _fryOrLift),
+      (CookDish.cutlet, _) when _pickingCan => Row(
+          children: [
+            for (final (i, f) in widget.launcher.store.stallFlavors.indexed) ...[
+              if (i > 0) const SizedBox(width: 8),
+              Expanded(child: _canButton(f, enabled ? () => _pickCan(f) : null)),
+            ],
+          ],
+        ),
       (CookDish.cutlet, _) => Row(
           children: [
             Expanded(child: button('cook_shake_pepper', l10n.cook10, _shakePepper)),

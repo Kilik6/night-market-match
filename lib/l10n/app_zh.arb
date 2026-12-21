@@ -30,7 +30,7 @@
   "@achievement03": {
     "description": "achievements.dart"
   },
-  "achievement04": "達成 5 連擊",
+  "achievement04": "在大胃王達成 5 連擊",
   "@achievement04": {
     "description": "achievements.dart"
   },
@@ -186,7 +186,7 @@
   "@achievement42": {
     "description": "achievements.dart"
   },
-  "achievement43": "達成 1 次 5 連擊",
+  "achievement43": "在大胃王達成 1 次 5 連擊",
   "@achievement43": {
     "description": "achievements.dart"
   },
@@ -472,7 +472,7 @@
   "@item05": {
     "description": "items.dart"
   },
-  "item06": "下一次翻錯不會中斷連擊",
+  "item06": "大胃王用：下一次翻錯不會中斷連擊",
   "@item06": {
     "description": "items.dart"
   },
@@ -945,9 +945,21 @@
   "@endless06": {
     "description": "endless_screen.dart"
   },
-  "endless07": "這一輪的分數和金幣不會保存。",
+  "endless07": "這一輪 {score} 分、🪙 {coins} 會幫你存好。",
   "@endless07": {
-    "description": "endless_screen.dart"
+    "description": "endless_screen.dart：中途離開或重新開始的確認視窗",
+    "placeholders": {
+      "score": {},
+      "coins": {}
+    }
+  },
+  "endless79": "🎉 破紀錄了！{score} 分、🪙 {coins} 會幫你存好。",
+  "@endless79": {
+    "description": "endless_screen.dart：中途離開或重新開始的確認視窗，這一輪破紀錄",
+    "placeholders": {
+      "score": {},
+      "coins": {}
+    }
   },
   "endless08": "繼續吃",
   "@endless08": {
@@ -1395,29 +1407,19 @@
   "@game09": {
     "description": "game_screen.dart"
   },
-  "game10": "護身符保住了連擊！",
-  "@game10": {
-    "description": "game_screen.dart"
-  },
-  "game11": "不一樣，連擊中斷",
+  "game11": "不一樣，記住位置再試試",
   "@game11": {
     "description": "game_screen.dart"
   },
-  "game12": "{foodName}！{lastCombo} 連擊 +{lastPoints}",
+  "game12": "已滿星",
   "@game12": {
-    "description": "game_screen.dart",
-    "placeholders": {
-      "foodName": {},
-      "lastCombo": {},
-      "lastPoints": {}
-    }
+    "description": "game_screen.dart"
   },
-  "game13": "{foodName}，配對成功 +{lastPoints}",
+  "game13": "{foodName}，配對成功",
   "@game13": {
     "description": "game_screen.dart",
     "placeholders": {
-      "foodName": {},
-      "lastPoints": {}
+      "foodName": {}
     }
   },
   "game14": "{head}・收錄圖鑑",
@@ -1427,23 +1429,12 @@
       "head": {}
     }
   },
-  "game15": "{combo} 連擊",
-  "@game15": {
-    "description": "game_screen.dart",
-    "placeholders": {
-      "combo": {}
-    }
-  },
   "game16": "時間 +{hourglassSeconds} 秒",
   "@game16": {
     "description": "game_screen.dart",
     "placeholders": {
       "hourglassSeconds": {}
     }
-  },
-  "game17": "護身符生效：下一次翻錯不會中斷連擊",
-  "@game17": {
-    "description": "game_screen.dart"
   },
   "game18": "招財貓生效：這一局金幣 ×1.5",
   "@game18": {
@@ -1483,40 +1474,36 @@
       "levelName": {}
     }
   },
-  "game25": "剩餘 {timeLeft} 秒，時間獎勵 +{timeBonus}",
+  "game25": "剩餘 {timeLeft} 秒，用了 {steps} 步",
   "@game25": {
     "description": "game_screen.dart",
     "placeholders": {
       "timeLeft": {},
-      "timeBonus": {}
+      "steps": {}
     }
   },
-  "game26": "總分 {score}，獲得 🪙 {earned}",
+  "game26": "獲得 🪙 {earned}",
   "@game26": {
     "description": "game_screen.dart",
     "placeholders": {
-      "score": {},
       "earned": {}
     }
   },
-  "game27": "新紀錄！總分 {score}（比之前多 {gained} 分），獲得 🪙 {earned}",
+  "game27": "星數進步了！獲得 🪙 {earned}",
   "@game27": {
     "description": "game_screen.dart",
     "placeholders": {
-      "score": {},
-      "gained": {},
       "earned": {}
     }
   },
-  "game28": "總分 {score}，沒有破紀錄（最高 {previousBest} 分），這次沒有金幣",
+  "game28": "星數沒有超過之前的 {stars} 顆，這次沒有金幣",
   "@game28": {
     "description": "game_screen.dart",
     "placeholders": {
-      "score": {},
-      "previousBest": {}
+      "stars": {}
     }
   },
-  "game29": "刷新這一攤的最佳紀錄！",
+  "game29": "這一攤已經拿滿 3 顆星，重玩沒有金幣",
   "@game29": {
     "description": "game_screen.dart"
   },
@@ -1618,11 +1605,11 @@
   "@game48": {
     "description": "game_screen.dart"
   },
-  "game49": "分數",
+  "game49": "已用步數",
   "@game49": {
     "description": "game_screen.dart"
   },
-  "game50": "連擊",
+  "game50": "大胃王用",
   "@game50": {
     "description": "game_screen.dart"
   },
@@ -1764,16 +1751,18 @@
   "@howTo09": {
     "description": "how_to_play_screen.dart"
   },
-  "howTo10": "剩下的時間每秒再加 {bonusPerSecond} 分。剩下超過一半的時間拿 3 顆星、超過 1/4 拿 2 顆星，其餘 1 顆星。",
+  "howTo10": "剩下超過一半的時間拿 3 顆星、超過 1/4 拿 2 顆星，其餘 1 顆星。翻兩張算 1 步，步數沒有上限，可以挑戰用最少步過關。",
   "@howTo10": {
+    "description": "how_to_play_screen.dart"
+  },
+  "howTo11": "過關金幣是每組 {one}／{two}／{three} 枚（1／2／3 顆星）。重玩同一攤時，星數進步才有金幣，而且只補差額。",
+  "@howTo11": {
     "description": "how_to_play_screen.dart",
     "placeholders": {
-      "bonusPerSecond": {}
+      "one": {},
+      "two": {},
+      "three": {}
     }
-  },
-  "howTo11": "過關金幣是分數 ÷ 10。重玩同一攤時，要分數破紀錄才有金幣，而且只算比之前多出來的分數。",
-  "@howTo11": {
-    "description": "how_to_play_screen.dart"
   },
   "howTo12": "夜市大胃王",
   "@howTo12": {
@@ -1797,11 +1786,10 @@
       "missesPerPenalty": {}
     }
   },
-  "howTo16": "每組得分 {pointsPerMatch} × 連擊。連續配對 {feverAt} 組進入「大胃王時間」，接下來 {feverMatches} 組分數 ×{feverMultiplier}，翻錯就結束。",
+  "howTo16": "連續配對 {feverAt} 組進入「大胃王時間」，接下來 {feverMatches} 組分數 ×{feverMultiplier}，翻錯就結束。",
   "@howTo16": {
     "description": "how_to_play_screen.dart",
     "placeholders": {
-      "pointsPerMatch": {},
       "feverAt": {},
       "feverMatches": {},
       "feverMultiplier": {}
@@ -1829,7 +1817,7 @@
       "endlessGameValue": {}
     }
   },
-  "howTo20": "金幣是分數 ÷ {scorePerCoin}。",
+  "howTo20": "金幣是分數 ÷ {scorePerCoin}；超過 10 萬分的部分 ÷ 400、超過 30 萬分的部分 ÷ 1000。",
   "@howTo20": {
     "description": "how_to_play_screen.dart",
     "placeholders": {
@@ -1849,7 +1837,7 @@
       "description": {}
     }
   },
-  "howTo23": "每一局每種道具只能用一次。用完了可以在商店買，或在遊戲中看廣告免費領 1 個。沙漏是加時間的，只能在夜市走透透用。",
+  "howTo23": "每一局每種道具只能用一次。用完了可以在商店買，或在遊戲中看廣告免費領 1 個。沙漏是加時間的，只能在夜市走透透用；護身符是保住連擊的，只能在大胃王用。",
   "@howTo23": {
     "description": "how_to_play_screen.dart"
   },
@@ -1880,7 +1868,7 @@
       "coinMultiplierValue": {}
     }
   },
-  "howTo28": "{emoji} {label}：每升一級，連擊上限 +{gearEffectsValue}。",
+  "howTo28": "{emoji} {label}（大胃王限定）：每升一級，連擊上限 +{gearEffectsValue}。",
   "@howTo28": {
     "description": "how_to_play_screen.dart",
     "placeholders": {
@@ -1898,7 +1886,7 @@
       "gearEffectsValue": {}
     }
   },
-  "howTo30": "{emoji} {label}：Lv.1 翻錯時連擊只少 1 段、不會歸零；Lv.2 每局第一次翻錯完全不扣。",
+  "howTo30": "{emoji} {label}（大胃王限定）：Lv.1 翻錯時連擊只少 1 段、不會歸零；Lv.2 每局第一次翻錯完全不扣。",
   "@howTo30": {
     "description": "how_to_play_screen.dart",
     "placeholders": {
@@ -2784,7 +2772,7 @@
   "@street29": {
     "description": "street_screen.dart：小地圖：彈珠台"
   },
-  "street30": "擺一攤自己的小吃攤！開張費 🪙 {cost}，客人上門就有金幣，翻牌可以補食材。",
+  "street30": "開一間自己的雞排店！開張費 🪙 {cost}，客人上門就有金幣，翻牌翻到雞排可以補食材。",
   "@street30": {
     "description": "street_screen.dart：夜市街我的攤位還沒開張的說明",
     "placeholders": {
@@ -2923,7 +2911,7 @@
   "@stall16": {
     "description": "stall_screen.dart：升級按鈕：滿級"
   },
-  "stall17": "招牌菜 {count}/{max}",
+  "stall17": "雞排口味 {count}/{max}",
   "@stall17": {
     "description": "stall_screen.dart：招牌菜數量",
     "placeholders": {
@@ -2935,7 +2923,7 @@
       }
     }
   },
-  "stall18": "招牌菜越多，客人越多",
+  "stall18": "口味越多，客人越多",
   "@stall18": {
     "description": "stall_screen.dart：招牌菜說明"
   },
@@ -2964,15 +2952,14 @@
       }
     }
   },
-  "stall22": "玩一局翻牌補 {count} 份",
+  "stall22": "翻牌翻到一對雞排補 {match} 份",
   "@stall22": {
-    "description": "stall_screen.dart：補貨說明",
+    "description": "stall_screen.dart：食材那一列",
     "placeholders": {
-      "count": {
-        "type": "int"
-      }
+      "match": {}
     }
   },
+
   "stall23": "去翻牌補貨",
   "@stall23": {
     "description": "stall_screen.dart：補貨按鈕"
@@ -2981,11 +2968,11 @@
   "@stall24": {
     "description": "stall_screen.dart：金幣不夠"
   },
-  "stall25": "選一道招牌菜上架",
+  "stall25": "選一種新口味上架",
   "@stall25": {
     "description": "stall_screen.dart：上架視窗標題"
   },
-  "stall26": "沒有可以上架的小吃了，去翻牌吃到新的小吃吧！",
+  "stall26": "所有口味都上架了！",
   "@stall26": {
     "description": "stall_screen.dart：沒有候選小吃"
   },
@@ -3006,13 +2993,6 @@
       "price": {
         "type": "int"
       }
-    }
-  },
-  "stall29": "一份{name}！",
-  "@stall29": {
-    "description": "stall_screen.dart：客人的對話泡泡",
-    "placeholders": {
-      "name": {}
     }
   },
   "stall30": "沒東西吃…",
@@ -3043,16 +3023,96 @@
   "@stall37": {
     "description": "stall_screen.dart：改名視窗：確定"
   },
-  "stall38": "有賣{name}嗎？",
-  "@stall38": {
-    "description": "stall_screen.dart：菜單未滿時，客人問吃過但還沒上架的小吃",
-    "placeholders": {
-      "name": {}
-    }
-  },
   "stallTabManage": "經營",
   "stallTabRival": "擂台",
   "stallTabDecor": "裝潢",
+  "flavorName": "{id, select, original{原味} saltPepper{椒鹽} spicy{香辣} plum{梅子} cheese{起司} other{}}",
+  "@flavorName": {
+    "description": "雞排口味，id 是 cutlet_flavor.dart 的 CutletFlavor.name",
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "flavorDish": "{flavor}雞排",
+  "@flavorDish": {
+    "description": "口味加上雞排，例如「香辣雞排」",
+    "placeholders": {
+      "flavor": {}
+    }
+  },
+  "cookPickCan": "客人要「{food}」，拿哪一罐？",
+  "@cookPickCan": {
+    "description": "cooking_screen.dart：選粉罐",
+    "placeholders": {
+      "food": {}
+    }
+  },
+  "cookWrongCan": "拿錯了！客人要的是{flavor}",
+  "@cookWrongCan": {
+    "description": "cooking_screen.dart：拿錯粉罐",
+    "placeholders": {
+      "flavor": {}
+    }
+  },
+  "stallRestocked": "{head}・雞排食材 +{count}",
+  "@stallRestocked": {
+    "description": "翻牌配對到雞排，接在配對訊息後面",
+    "placeholders": {
+      "head": {},
+      "count": {}
+    }
+  },
+  "portions": "{count, select, 1{一份} 2{兩份} 3{三份} 4{四份} 5{五份} 6{六份} 7{七份} 8{八份} 9{九份} 10{十份} other{{count} 份}}",
+  "@portions": {
+    "description": "客人點幾份",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "stallNextCustomer": "下一位客人 {time} 後上門",
+  "@stallNextCustomer": {
+    "description": "stall_screen.dart：這一批客人都招呼完了",
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "cookPortion": "第 {portion}/{count} 份・第 {step}/2 步",
+  "@cookPortion": {
+    "description": "cooking_screen.dart：一次點好幾份時的進度",
+    "placeholders": {
+      "portion": {},
+      "count": {},
+      "step": {}
+    }
+  },
+  "cookGrades": "完美 {perfect} 份・不錯 {good} 份・失手 {poor} 份",
+  "@cookGrades": {
+    "description": "cooking_screen.dart：好幾份的結算",
+    "placeholders": {
+      "perfect": {},
+      "good": {},
+      "poor": {}
+    }
+  },
+  "cookDone": "已炸好 {done}/{count} 份",
+  "@cookDone": {
+    "description": "stall_screen.dart：做到一半離開的訂單",
+    "placeholders": {
+      "done": {},
+      "count": {}
+    }
+  },
+  "orderMixed": "我要{list}！",
+  "@orderMixed": {
+    "description": "客人點不同口味，list 是「香辣兩份、起司一份」",
+    "placeholders": {
+      "list": {}
+    }
+  },
   "stall39": "裝潢攤位",
   "@stall39": {
     "description": "stall_screen.dart：裝潢列的標題"
@@ -3603,10 +3663,10 @@
   },
   "rival11": "剩不到 1 小時",
   "rival12": "你",
-  "rival13": "再翻 {games} 局就能拿{medal}（🪙 {coins}）",
+  "rival13": "再賣 {portions} 份雞排就能拿{medal}（🪙 {coins}）",
   "@rival13": {
     "placeholders": {
-      "games": {
+      "portions": {
         "type": "int"
       },
       "medal": {
@@ -3739,7 +3799,9 @@
   "event28": "排隊也值得！",
   "event29": "夜市現場直擊！",
   "street72": "好香喔～",
-  "street73": "老闆再來一份！",
+  "seatLine1": "外酥內嫩！",
+  "seatLine2": "呼～好燙好燙！",
+  "seatLine3": "這家真的好吃～",
   "street74": "趁熱吃～",
   "street75": "下次還要來！",
   "event30": "各位團員，這攤超有名喔！",
@@ -3800,14 +3862,32 @@
   "@guide26": {"placeholders": {"earned": {"type": "String"}}},
   "guide27": "累計賺到 🪙 {target} 解鎖",
   "@guide27": {"placeholders": {"target": {"type": "String"}}},
-  "cook01": "客人點了一份{food}！",
-  "@cook01": {"description": "cooking：客人點餐", "placeholders": {"food": {"type": "String"}}},
-  "cook02": "還剩 {time}・完美出餐小費 🪙 {tip}",
-  "@cook02": {"description": "cooking：客人點餐", "placeholders": {"time": {"type": "String"}, "tip": {"type": "int"}}},
-  "cook03": "去做菜",
+  "cook01": "客人點了{count}{food}！",
+  "@cook01": {
+    "description": "stall_screen.dart：點餐卡片，count 是「兩份」",
+    "placeholders": {
+      "count": {},
+      "food": {}
+    }
+  },
+  "cook02": "還剩 {time}・完美小費 🪙 {tip}",
+  "@cook02": {
+    "description": "stall_screen.dart：點餐卡片",
+    "placeholders": {
+      "time": {},
+      "tip": {}
+    }
+  },
+  "cook03": "炸雞排",
   "@cook03": {"description": "cooking：客人點餐"},
-  "cook04": "我要一份{food}！",
-  "@cook04": {"description": "cooking：客人點餐", "placeholders": {"food": {"type": "String"}}},
+  "cook04": "我要{count}{food}！",
+  "@cook04": {
+    "description": "stall_screen.dart：客人說的話，count 是「兩份」",
+    "placeholders": {
+      "count": {},
+      "food": {}
+    }
+  },
   "cook05": "第 {step}/2 步",
   "@cook05": {"description": "cooking：客人點餐", "placeholders": {"step": {"type": "int"}}},
   "cook06": "按「下鍋」開始炸，炸到金黃酥脆就按「起鍋」！",
@@ -3816,7 +3896,7 @@
   "@cook07": {"description": "cooking：客人點餐"},
   "cook08": "起鍋！",
   "@cook08": {"description": "cooking：客人點餐"},
-  "cook09": "胡椒罐擺到雞排正上方時按「撒」，一共撒 {count} 下！",
+  "cook09": "粉罐擺到雞排正上方時按「撒」，一共撒 {count} 下！",
   "@cook09": {"description": "cooking：客人點餐", "placeholders": {"count": {"type": "int"}}},
   "cook10": "撒！",
   "@cook10": {"description": "cooking：客人點餐"},
@@ -3862,20 +3942,33 @@
   "@cook31": {"description": "cooking：客人點餐"},
   "cook33": "客人等不及先走了…",
   "@cook33": {"description": "cooking：客人點餐"},
-  "cook34": "炸雞排",
-  "@cook34": {"description": "cooking：客人點餐"},
   "cook35": "搖飲料",
   "@cook35": {"description": "cooking：客人點餐"},
-  "cook36": "客人沒等到菜走掉了，人氣 −{points}（{minutes} 分鐘後恢復）",
-  "@cook36": {"description": "cooking：訂單過期扣人氣", "placeholders": {"points": {"type": "int"}, "minutes": {"type": "int"}}},
   "cook37": "金幣不夠，做這道菜要 🪙 {cost}",
   "@cook37": {"description": "cooking：做菜成本", "placeholders": {"cost": {"type": "int"}}},
-  "cook38": "食材用完了，先去翻牌補貨！",
-  "@cook38": {"description": "cooking：做菜成本"},
-  "cook39": "成本 🪙 {cost}＋食材 1 份",
-  "@cook39": {"description": "cooking：做菜成本", "placeholders": {"cost": {"type": "int"}}},
-  "cook40": "成本 −🪙 {cost}（食材 1 份）",
-  "@cook40": {"description": "cooking：做菜成本", "placeholders": {"cost": {"type": "int"}}},
+  "cook38": "食材不夠，還差 {count} 份，先去翻牌補貨！",
+  "@cook38": {
+    "description": "stall_screen.dart：做菜的食材不夠",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "cook39": "成本 🪙 {cost}＋食材 {count} 份",
+  "@cook39": {
+    "description": "stall_screen.dart：點餐卡片",
+    "placeholders": {
+      "cost": {},
+      "count": {}
+    }
+  },
+  "cook40": "成本 −🪙 {cost}（食材 {count} 份）",
+  "@cook40": {
+    "description": "cooking_screen.dart：結算",
+    "placeholders": {
+      "cost": {},
+      "count": {}
+    }
+  },
   "cook41": "淨賺 🪙 {net}",
   "@cook41": {"description": "cooking：做菜成本", "placeholders": {"net": {"type": "int"}}},
   "cook42": "看廣告，小費 ×2",
@@ -3913,5 +4006,29 @@
   "rename12": "再想想",
   "@rename12": {"description": "取名確認視窗：回去改"},
   "rename13": "就叫這個",
-  "@rename13": {"description": "取名確認視窗：確定"}
+  "@rename13": {"description": "取名確認視窗：確定"},
+  "ticket01": "遊戲券用完了",
+  "ticket02": "先不要",
+  "ticket03": "買一張 🪙 {coins}",
+  "@ticket03": {"placeholders": {"coins": {"type": "int"}}},
+  "ticket04": "遊戲券",
+  "ticket05": "大胃王、撈金魚一局用一張\n每天送 {free} 張，明天再來領\n持有 🪙 {coins}",
+  "@ticket05": {"placeholders": {"free": {"type": "int"}, "coins": {"type": "int"}}},
+  "ticket06": "金幣不夠，可以看廣告換一張",
+  "ticket07": "看廣告換一張（今天還有 {count} 次）",
+  "@ticket07": {"placeholders": {"count": {"type": "int"}}},
+  "ticket08": "今天的廣告換券用完了",
+  "ticket09": "遊戲券 ×{count}",
+  "@ticket09": {"placeholders": {"count": {"type": "int"}}},
+  "stallBusy": "生意熱鬧",
+  "stallPopularityPerk": "{mood}：客人一批 {group} 位，一張最多點 {count} 份",
+  "@stallPopularityPerk": {"placeholders": {"mood": {"type": "String"}, "group": {"type": "String"}, "count": {"type": "int"}}},
+  "stallSoldOutHint": "食材賣光了！翻牌翻到雞排就能補貨",
+  "@stallSoldOutHint": {"description": "stall_screen.dart：人氣條下面，食材賣光時"},
+  "stallPopularityHint": "做點單人氣會上升，太久沒顧攤會慢慢下降（最低 {floor}%）",
+  "@stallPopularityHint": {"placeholders": {"floor": {"type": "int"}}},
+  "cookPopularity": "人氣 +{points}",
+  "@cookPopularity": {"placeholders": {"points": {"type": "int"}}},
+  "cookStreak": "生意興隆！連續 {count} 張完美，小費 +{percent}%",
+  "@cookStreak": {"placeholders": {"count": {"type": "int"}, "percent": {"type": "int"}}}
 }

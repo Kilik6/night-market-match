@@ -1,0 +1,82 @@
+import 'package:flutter/material.dart';
+
+import '../l10n/l10n.dart';
+import '../services/ad_service.dart';
+import '../services/progress_store.dart';
+import '../services/sound_service.dart';
+import 'stall_dialog.dart';
+import 'street_art.dart';
+
+/// 開一局大胃王或撈金魚要用一張遊戲券：有券直接用掉；沒有就問要花金幣買還是看廣告換。
+/// 拿到券並用掉回傳 true；玩家取消、金幣不夠又不看廣告回傳 false。
+Future<bool> usePlayTicket(BuildContext context, ProgressStore store, AdService ads, SoundService sounds) async {
+  if (await store.usePlayTicket()) return true;
+  if (!context.mounted) return false;
+  final choice = await showDialog<_TicketChoice>(
+    context: context,
+    builder: (context) => PlayTicketDialog(store: store),
+  );
+  switch (choice) {
+    case _TicketChoice.buy:
+      if (!await store.buyPlayTicket()) return false;
+      sounds.play(Sfx.coin);
+    case _TicketChoice.ad:
+      sounds.pauseMusic();
+      final bool earned;
+      try {
+        earned = await ads.showRewarded();
+      } finally {
+        sounds.resumeMusic();
+      }
+      if (!earned || !await store.addPlayTicketByAd()) return false;
+    case null:
+      return false;
+  }
+  return store.usePlayTicket();
+}
+
+enum _TicketChoice { buy, ad }
+
+/// 遊戲券用完時跳出來的小視窗。
+class PlayTicketDialog extends StatelessWidget {
+  const PlayTicketDialog({super.key, required this.store});
+  final ProgressStore store;
+
+  @override
+  Widget build(BuildContext context) {
+    final canBuy = store.coins >= ProgressStore.playTicketCoins;
+    final adsLeft = store.adPlayTicketsLeft;
+    return StallDialog(
+      title: l10n.ticket01,
+      face: 'assets/street/player_panic.png',
+      actions: [
+        StallDialogButton(
+            key: const ValueKey('ticket_cancel'),
+            label: l10n.ticket02,
+            primary: false,
+            onTap: () => Navigator.of(context).pop()),
+        StallDialogButton(
+          key: const ValueKey('ticket_buy'),
+          label: l10n.ticket03(ProgressStore.playTicketCoins),
+          onTap: canBuy ? () => Navigator.of(context).pop(_TicketChoice.buy) : null,
+        ),
+      ],
+      children: [
+        TicketStrip(label: l10n.ticket04, price: '🪙 ${ProgressStore.playTicketCoins}'),
+        const SizedBox(height: 14),
+        StallDialogNote(l10n.ticket05(ProgressStore.freePlayTicketsPerDay, store.coins) +
+            (canBuy || adsLeft <= 0 ? '' : '\n${l10n.ticket06}')),
+        const SizedBox(height: 12),
+        StreetButton(
+          key: const ValueKey('ticket_ad'),
+          label: adsLeft > 0 ? l10n.ticket07(adsLeft) : l10n.ticket08,
+          color: const Color(0xFFF2A53A),
+          edge: const Color(0xFF8A4F0A),
+          height: 46,
+          fontSize: 17,
+          onTap: adsLeft > 0 ? () => Navigator.of(context).pop(_TicketChoice.ad) : null,
+        ),
+      ],
+    );
+  }
+}

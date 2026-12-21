@@ -1,3 +1,4 @@
+import 'package:night_market_match/game/cutlet_flavor.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:night_market_match/game/items.dart';
 import 'package:night_market_match/game/stall.dart';
@@ -66,7 +67,7 @@ void main() {
     await store.openStall();
     expect(await store.buyItem(ItemType.hourglass), isTrue);
     expect(await store.upgradeStall(), isTrue);
-    expect(await store.addStallDish('grilled_squid'), isTrue);
+    expect(await store.addStallFlavor(CutletFlavor.spicy), isTrue);
     expect(await store.upgradeGear(GearType.abacus), isTrue);
     expect(await store.upgradeGear(GearType.abacus), isFalse, reason: '買不起');
     final spent = [

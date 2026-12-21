@@ -218,8 +218,11 @@ class TicketStrip extends StatelessWidget {
 
 /// 小張的金色票券（商店的商品圖示），和 [TicketStrip] 同一張；不用 🎫，iPhone 上那張印著英文演唱會。
 class TicketIcon extends StatelessWidget {
-  const TicketIcon({super.key, this.width = 40});
+  const TicketIcon({super.key, this.width = 40, this.mark = '招'});
   final double width;
+
+  /// 票上印的字：招牌重置券「招」、遊戲券「玩」。
+  final String mark;
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
@@ -227,17 +230,17 @@ class TicketIcon extends StatelessWidget {
           angle: -0.14,
           child: SizedBox(
             width: width,
-            child: const FittedBox(
+            child: FittedBox(
               child: CustomPaint(
-                painter: _TicketStripPainter(),
+                painter: const _TicketStripPainter(),
                 child: SizedBox(
                   width: 92,
                   height: 58,
                   child: Align(
-                    alignment: Alignment(-0.5, 0),
-                    child: Text('招',
+                    alignment: const Alignment(-0.5, 0),
+                    child: Text(mark,
                         textScaler: TextScaler.noScaling,
-                        style: TextStyle(
+                        style: const TextStyle(
                             color: StreetColors.goldInk, fontSize: 30, height: 1.1, fontWeight: FontWeight.w900)),
                   ),
                 ),

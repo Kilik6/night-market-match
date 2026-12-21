@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'stall.dart';
 
 /// 隔壁攤每週擂台：每週一換一位隔壁攤老闆，比這週領走的攤位收入。
 ///
@@ -104,12 +103,11 @@ class RivalWeek {
     return (goal(RivalTier.silver) * done).round();
   }
 
-  /// 到下一級還要翻幾局（每局補 [StallStats.restockPerGame] 份）；已經大勝回傳 null。
-  int? gamesToNext() {
+  /// 到下一級還要賣幾份雞排；已經大勝回傳 null。
+  int? portionsToNext() {
     final next = nextTier;
     if (next == null) return null;
-    final perGame = StallStats.restockPerGame * price;
-    return max(1, ((goal(next) - earned) / perGame).ceil());
+    return max(1, ((goal(next) - earned) / price).ceil());
   }
 
   /// 這週還剩多久。

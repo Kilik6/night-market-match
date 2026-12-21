@@ -54,7 +54,7 @@ GearAdvice? adviseGear({
             GearType.favor,
             GearType.abacus,
           ]
-        : const [GearType.hat, GearType.glasses, GearType.cart, GearType.lunchBag, GearType.abacus],
+        : const [GearType.hat, GearType.glasses, GearType.abacus],
   ];
   final candidates = order.where(usable);
   if (candidates.isEmpty) return null;
@@ -75,8 +75,7 @@ GearAdvice? adviseGear({
     GearType.cart => l10n.gear06(GearEffects.comboCap(next)),
     GearType.abacus =>
       l10n.gear07(((GearEffects.coinMultiplier(next) - GearEffects.coinMultiplier(current)) * 100).round()),
-    GearType.glasses =>
-      l10n.gear08(GearEffects.previewBonusSeconds(next) - GearEffects.previewBonusSeconds(current)),
+    GearType.glasses => l10n.gear08(GearEffects.previewBonusSeconds(next) - GearEffects.previewBonusSeconds(current)),
     GearType.lunchBag => next >= 2 ? l10n.gear09 : l10n.gear10,
     GearType.backpack =>
       l10n.gear11(((GearEffects.clearBonusMultiplier(next) - GearEffects.clearBonusMultiplier(current)) * 100).round()),

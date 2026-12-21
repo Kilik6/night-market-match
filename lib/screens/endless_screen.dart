@@ -21,11 +21,14 @@ import '../services/purchase_service.dart';
 import '../services/sound_service.dart';
 import '../services/review_service.dart';
 import '../theme.dart';
+import '../widgets/play_ticket.dart';
 import '../widgets/card_widget.dart';
+import '../widgets/flavor_cutlet.dart';
 import '../widgets/game_widgets.dart';
 import '../widgets/match_effects.dart';
 import '../widgets/night_scaffold.dart';
 import '../widgets/rolling_number.dart';
+import '../widgets/stall_dialog.dart';
 import '../l10n/l10n.dart';
 
 /// 「夜市大胃王」無盡模式：沒有時間限制，老闆一直上菜，桌子塞滿就收攤，挑戰最高分。
@@ -282,6 +285,7 @@ class EndlessScreenState extends State<EndlessScreen> {
     _bursts.clear();
     _merges.clear();
     _scoreFlies.clear();
+    _restock = null;
     _shownScore = 0;
     _bossHint = const [];
     final cart = _store.gearLevel(GearType.cart);
@@ -362,85 +366,85 @@ class EndlessScreenState extends State<EndlessScreen> {
 
   void _leave() => Navigator.of(context).pop();
 
-  /// 按重新開始：先確認，確認後從頭開始。
+  /// 按重新開始：先確認，這一輪的分數和金幣存好再從頭開始。
   Future<void> _onRestart() async {
-    setState(() => _paused = true);
-    final restart = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: NightColors.paper,
-        title: Text(l10n.endless06, style: TextStyle(color: NightColors.ink, fontWeight: FontWeight.w800)),
-        content: Text(l10n.endless07, style: TextStyle(color: NightColors.ink)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.endless08, style: TextStyle(color: NightColors.ink)),
-          ),
-          TextButton(
-            key: const ValueKey('confirm_restart'),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.endless09, style: TextStyle(color: Color(0xFFC0392B), fontWeight: FontWeight.w700)),
-          ),
-        ],
-      ),
-    );
+    if (_game.isEnded) return;
+    if (_game.score > 0 && !await _confirm(title: l10n.endless06, ok: l10n.endless09, okKey: 'confirm_restart')) return;
     if (!mounted) return;
-    if (restart == true) {
-      _sounds.play(Sfx.flip);
-      setState(_startRound);
-    } else {
-      setState(() => _paused = false);
-    }
+    // 新的一局要再用一張遊戲券；沒拿到券就繼續玩這一局
+    setState(() => _paused = true);
+    final ticket = await usePlayTicket(context, _store, widget.ads, _sounds);
+    if (!mounted) return;
+    setState(() => _paused = false);
+    if (!ticket) return;
+    await _settleEarly();
+    if (!mounted) return;
+    _sounds.play(Sfx.flip);
+    setState(_startRound);
   }
 
-  /// 按返回鍵：還在吃就先問一下，避免誤觸。
+  /// 按返回鍵：問一下避免誤觸，離開時分數和金幣照樣存。還沒有分數就直接離開。
   Future<void> _onBack() async {
-    if (_game.isEnded) {
-      _leave();
-      return;
+    if (!_game.isEnded) {
+      final ask = widget.dailyChallenge || _game.score > 0;
+      if (ask && !await _confirm(title: l10n.endless10, ok: l10n.endless12, okKey: 'confirm_leave')) return;
+      _cancelTimers();
+      widget.dailyChallenge ? await _settleDaily() : await _settleEarly();
+      if (!mounted) return;
     }
+    _leave();
+  }
+
+  /// 中途離開、重新開始的確認視窗；開著時遊戲暫停。
+  Future<bool> _confirm({required String title, required String ok, required String okKey}) async {
     setState(() => _paused = true);
-    final leave = await showDialog<bool>(
+    final score = _game.score;
+    final yes = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: NightColors.paper,
-        title: Text(l10n.endless10, style: TextStyle(color: NightColors.ink, fontWeight: FontWeight.w800)),
-        content: Text(
-          widget.dailyChallenge ? l10n.endless11(_game.score) : l10n.endless07,
-          style: const TextStyle(color: NightColors.ink),
-        ),
+      builder: (context) => StallDialog(
+        title: title,
+        face: 'assets/street/player.png',
         actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.endless08, style: TextStyle(color: NightColors.ink)),
-          ),
-          TextButton(
-            key: const ValueKey('confirm_leave'),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.endless12, style: TextStyle(color: Color(0xFFC0392B), fontWeight: FontWeight.w700)),
-          ),
+          StallDialogButton(label: l10n.endless08, primary: false, onTap: () => Navigator.of(context).pop(false)),
+          StallDialogButton(key: ValueKey(okKey), label: ok, onTap: () => Navigator.of(context).pop(true)),
+        ],
+        children: [
+          StallDialogNote(widget.dailyChallenge
+              ? l10n.endless11(score)
+              : score > _bestAtStart
+                  ? l10n.endless79(score, _game.coinsSoFar)
+                  : l10n.endless07(score, _game.coinsSoFar)),
         ],
       ),
     );
-    if (!mounted) return;
-    if (leave == true) {
-      _cancelTimers();
-      if (widget.dailyChallenge) await _settleDaily();
-      if (!mounted) return;
-      _leave();
-    } else {
-      setState(() => _paused = false);
+    if (!mounted) return false;
+    if (yes != true) setState(() => _paused = false);
+    return yes == true;
+  }
+
+  /// 至少吃幾組才算玩過一輪（每日任務、雞排店補貨），不然進來吃一組就走可以一直刷。
+  static const _roundMatches = 5;
+
+  /// 大胃王還沒結束就離開或重來：最高分、金幣照目前的算，存好。
+  Future<void> _settleEarly() async {
+    if (_game.isEnded || _game.score <= 0) return;
+    _game.isEnded = true;
+    await _store.recordEndlessScore(_game.score, matches: _game.matches);
+    if (!_roundCounted && _game.matches >= _roundMatches) {
+      _roundCounted = true;
+      await _store.recordEndlessRound();
     }
+    await _store.addCoins(_game.coinsEarned, source: _coinSource);
+    // 沒有網路時排行榜可能要等很久，不要卡住離開
+    if (widget.leaderboards.available) unawaited(widget.leaderboards.submit(_board, _game.score));
+    if (_game.coinsEarned > 0) _sounds.play(Sfx.coin);
   }
 
   /// 每日挑戰中途離開：今天的機會已經用掉，照目前的分數記錄、發金幣。
   Future<void> _settleDaily() async {
     _game.isEnded = true; // 金幣要結束後才算得出來
     await _store.recordDailyChallenge(_game.score);
-    if (!_roundCounted) {
-      _roundCounted = true;
-      await _store.restockStall();
-    }
+    _roundCounted = true;
     if (widget.leaderboards.available) await widget.leaderboards.submit(_board, _game.score);
     await _store.addCoins(_game.coinsEarned, source: _coinSource);
   }
@@ -524,6 +528,20 @@ class EndlessScreenState extends State<EndlessScreen> {
     });
   }
 
+  /// 翻到雞排補了食材，從哪張牌跳出「+1」。
+  ({int card, int amount, int id})? _restock;
+  int _restockCount = 0;
+
+  /// 配對到雞排：幫雞排店補食材，飄出補了幾份；已經滿了就不顯示。
+  Future<void> _restockFrom(Food food, int card) async {
+    final added = await _store.restockFromMatch(food);
+    if (added <= 0 || !mounted) return;
+    setState(() {
+      _message = l10n.stallRestocked(_message, added);
+      if (!MediaQuery.of(context).disableAnimations) _restock = (card: card, amount: added, id: _restockCount++);
+    });
+  }
+
   /// 配對成功（翻牌或放大鏡）：特效、音效、震動、提示、圖鑑紀錄；吃光的話放慶祝動畫再上下一波。
   ///
   /// [opened] 是配對前已經翻開的那張（沒有就是 null），其餘的牌在飛行動畫裡先翻開。
@@ -559,6 +577,7 @@ class EndlessScreenState extends State<EndlessScreen> {
         _message = l10n.endless24(EndlessGame.feverMatches, EndlessGame.feverMultiplier);
       }
     });
+    _restockFrom(food, _game.lastMatchedCards[1]);
     if (_game.boardCleared) _store.recordAllClear();
     Diagnostics.roundProgress(mode: _diagMode, score: _game.score, matches: _game.matches);
     if (_game.isEnded) {
@@ -751,8 +770,6 @@ class EndlessScreenState extends State<EndlessScreen> {
       _roundCounted = true;
       if (widget.dailyChallenge) {
         await _store.bumpToday('challenge_rounds');
-        // 我的攤位補貨（大胃王在 recordEndlessRound 裡補）
-        await _store.restockStall();
       } else {
         await _store.recordEndlessRound();
       }
@@ -1288,6 +1305,18 @@ class EndlessScreenState extends State<EndlessScreen> {
                           if (mounted) setState(() => _bursts.remove(burst));
                         },
                       ),
+                    ),
+                  ),
+                if (_restock case final restock?)
+                  Positioned(
+                    key: ValueKey('restock_${restock.id}'),
+                    left: cardCenter(restock.card).dx - RestockFloat.width / 2,
+                    top: cardCenter(restock.card).dy - RestockFloat.height / 2,
+                    child: RestockFloat(
+                      amount: restock.amount,
+                      onDone: () {
+                        if (mounted && _restock?.id == restock.id) setState(() => _restock = null);
+                      },
                     ),
                   ),
               ],

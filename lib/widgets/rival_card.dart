@@ -70,10 +70,10 @@ class RivalCard extends StatelessWidget {
     final left = week.left(now);
     const sub = WoodText.body;
     final next = week.nextTier;
-    final games = week.gamesToNext();
-    final hint = next == null || games == null
+    final portions = week.portionsToNext();
+    final hint = next == null || portions == null
         ? l10n.rival14(week.reward)
-        : l10n.rival13(games, rivalTierLabel(next), RivalWeek.rewards[next]!);
+        : l10n.rival13(portions, rivalTierLabel(next), RivalWeek.rewards[next]!);
     return PaperCard(
       key: const ValueKey('rival_card'),
       child: Column(

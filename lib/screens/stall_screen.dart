@@ -4,14 +4,17 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../game/cooking.dart';
+import '../game/cutlet_flavor.dart';
 import '../game/night_market_data.dart';
 import '../game/stall.dart';
+import '../game/stall_customers.dart';
 import '../game/stall_decor.dart';
 import '../l10n/l10n.dart';
 import '../services/progress_store.dart';
 import '../services/purchase_service.dart';
 import '../services/sound_service.dart';
 import '../widgets/coin.dart';
+import '../widgets/flavor_cutlet.dart';
 import '../widgets/home_buttons.dart';
 import '../widgets/match_effects.dart';
 import '../widgets/lanterns.dart';
@@ -51,10 +54,6 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
   ProgressStore get _store => widget.launcher.store;
   Timer? _tick;
 
-  /// 每隔幾秒換一位客人說話（台詞見 [_orderLine]）。
-  Timer? _orderTimer;
-  int _order = 0;
-  static const _orderEvery = Duration(seconds: 3);
   bool _busy = false;
   _StallTab _tab = _StallTab.manage;
 
@@ -83,8 +82,16 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
   /// 正在送出去的那道菜（動畫跑完變回 null）。
   String? _servedFood;
 
-  /// 這次進攤位頁已經拿到菜走掉的客人數；走掉的不再回來，後面的往前補。
-  int _gone = 0;
+  /// 新的一批客人從右邊走進來，走到攤位前才開口點餐。
+  late final _arriveAnim = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600), value: 1);
+  bool get _arriving => _arriveAnim.value < 1;
+
+  void _customersArrive() {
+    if (MediaQuery.of(context).disableAnimations) return;
+    _arriveAnim.forward(from: 0).whenComplete(() {
+      if (mounted) setState(() {});
+    });
+  }
 
   StallDecor? _decor(DecorSlot slot) => _trying?.slot == slot ? _trying!.decor : _store.decorOn(slot);
 
@@ -96,9 +103,6 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
     _tick = Timer.periodic(const Duration(seconds: 30), (_) {
       if (mounted) setState(() {});
     });
-    _orderTimer = Timer.periodic(_orderEvery, (_) {
-      if (mounted) setState(() => _order++);
-    });
     // 點餐單倒數每秒更新；順便看要不要來新客人點餐、等太久的客人走掉
     _clock = Timer.periodic(const Duration(seconds: 1), (_) => _checkOrder());
   }
@@ -106,16 +110,19 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
   Timer? _clock;
   bool _checkingOrder = false;
 
-  /// 看要不要來新的點餐單；等太久的客人走掉（扣人氣）。做菜畫面開著時不動，免得做到一半訂單被收掉。
+  /// 看要不要來新的點餐單；等太久的客人走掉（扣人氣）。做菜畫面開著時不動，免得做到一半訂單被收掉；
+  /// 正在把菜遞給客人時也先不動，等後面的客人補上來再點。
   Future<void> _checkOrder() async {
-    if (!mounted || _checkingOrder || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    if (!mounted || _checkingOrder || _servedFood != null || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
     _checkingOrder = true;
-    final hadOrder = _store.stallOrder != null || _store.stallFrown != null;
+    final hadOrder = _store.stallOrder != null;
+    final before = _store.stallQueue;
     await _store.maybeNewStallOrder(widget.launcher.random ?? _random);
     _checkingOrder = false;
     if (!mounted) return;
-    // 有單才需要每秒重畫（倒數），單剛消失或扣分剛結束也重畫一次
-    if (hadOrder || _store.stallOrder != null) setState(() {});
+    if (before == 0 && _store.stallQueue > 0) _customersArrive();
+    // 有單才需要每秒重畫（倒數），單剛消失也重畫一次
+    if (hadOrder || _store.stallOrder != null || _store.stallNextCustomerAt != null) setState(() {});
   }
 
   static final _random = Random();
@@ -129,7 +136,7 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
     }
     // 成本不夠：訂單照樣等，先去補
     if (_store.stallOrderStockShort) {
-      _toast(l10n.cook38);
+      _toast(l10n.cook38(_store.stallOrderStock - _store.stallStock));
       return;
     }
     if (_store.stallOrderCoinsShort) {
@@ -159,8 +166,9 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
         if (mounted) {
           setState(() {
             _servedFood = null;
-            _gone++;
           });
+          // 後面的客人補上來了，馬上點他的單
+          _checkOrder();
         }
       });
     });
@@ -169,9 +177,11 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
   Future<void> _start() async {
     // 開張（付開張費）在夜市街做，這裡只結算
     await _store.settleStall();
+    final before = _store.stallQueue;
     await _store.maybeNewStallOrder(widget.launcher.random ?? _random);
     await _store.syncRival();
     if (!mounted) return;
+    if (before == 0 && _store.stallQueue > 0) _customersArrive();
     setState(() {});
     await _showRivalResult();
   }
@@ -194,11 +204,11 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
   @override
   void dispose() {
     _tick?.cancel();
-    _orderTimer?.cancel();
     _clock?.cancel();
     _party.dispose();
     _entrance.dispose();
     _serveAnim.dispose();
+    _arriveAnim.dispose();
     for (final t in _partyTimers) {
       t.cancel();
     }
@@ -319,10 +329,11 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
     });
   }
 
-  Future<void> _addDish() async {
+  /// 選一種新口味上架。
+  Future<void> _addFlavor() async {
     final cost = _store.stallStats.dishCost;
     if (cost == null) return;
-    final candidates = _store.stallDishCandidates;
+    final candidates = _store.stallFlavorCandidates;
     if (candidates.isEmpty) {
       _toast(l10n.stall26);
       return;
@@ -331,7 +342,7 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
       _toast(l10n.stall24);
       return;
     }
-    final food = await showModalBottomSheet<Food>(
+    final flavor = await showModalBottomSheet<CutletFlavor>(
       context: context,
       backgroundColor: Wood.mid,
       shape: woodSheetShape,
@@ -351,7 +362,7 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
                 children: [
                   for (final f in candidates)
                     InkWell(
-                      key: ValueKey('dish_${f.id}'),
+                      key: ValueKey('flavor_${f.name}'),
                       borderRadius: BorderRadius.circular(12),
                       onTap: () => Navigator.of(context).pop(f),
                       child: Container(
@@ -364,11 +375,11 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
                         ),
                         child: Column(
                           children: [
-                            _foodImage(f, 48),
+                            FlavorCutlet(f, size: 52),
                             const SizedBox(height: 2),
                             FittedBox(
                               fit: BoxFit.scaleDown,
-                              child: Text(f.name,
+                              child: Text(f.label,
                                   maxLines: 1,
                                   style: const TextStyle(color: Wood.ink, fontSize: 13, fontWeight: FontWeight.w800)),
                             ),
@@ -383,26 +394,21 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
         ),
       ),
     );
-    if (food == null || !mounted) return;
-    if (!await _store.addStallDish(food.id)) {
+    if (flavor == null || !mounted) return;
+    if (!await _store.addStallFlavor(flavor)) {
       _toast(l10n.stall24);
       return;
     }
     if (!mounted) return;
     widget.launcher.sounds.play(Sfx.coin);
     setState(() {});
-    _toast(l10n.stall27(food.name));
+    _toast(l10n.stall27(flavor.dishName));
   }
 
   static Widget _foodImage(Food f, double size) => f.image != null
       ? Image.asset(f.image!, width: size, height: size, excludeFromSemantics: true)
       : SizedBox(
           width: size, height: size, child: Center(child: Text(f.emoji, style: TextStyle(fontSize: size * 0.7))));
-
-  List<Food> get _menu {
-    final ids = _store.stallMenu;
-    return [for (final id in ids) ...foods.where((f) => f.id == id)];
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -487,7 +493,16 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
             _scene(stats, sceneH),
             _inset(_popularity(stats)),
             const SizedBox(height: 8),
-            if (_store.stallOrder case final order?) ...[_inset(_orderCard(order)), const SizedBox(height: 8)],
+            if (_store.stallOrder case final order? when !_arriving) ...[
+              _inset(_orderCard(order)),
+              const SizedBox(height: 8),
+            ] else if (_store.stallNextCustomerAt case final next? when _store.stallPausedUntil == null) ...[
+              Center(
+                child: Text(l10n.stallNextCustomer(_clockText(next.difference(_store.now))),
+                    key: const ValueKey('stall_next_customer'), style: _night.copyWith(fontSize: 14)),
+              ),
+              const SizedBox(height: 8),
+            ],
             _inset(_income(stats)),
             const SizedBox(height: 8),
             _inset(PaperCard(
@@ -677,11 +692,10 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
   bool get _showcase => _tab == _StallTab.decor;
 
   Widget _hero(StallStats stats) {
-    final menu = _menu;
-    final quiet = stats.quiet && !_showcase;
+    final menu = _store.stallFlavors;
+    final quiet = stats.deserted && !_showcase;
     final soldOut = stats.stock <= 0 && !_showcase;
     final pausedUntil = _showcase ? null : _store.stallPausedUntil;
-    final customers = pausedUntil != null ? 0 : (stats.busy ? 3 : (quiet ? 0 : 2));
     final look = _oldLook ?? StallLook.of(stats.level);
     // 沒有外框：天空是透明的，直接融進夜市背景
     return ClipRect(
@@ -793,15 +807,14 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
                                   ),
                                 if (!_showcase)
                                   Positioned.fill(
-                                      child: LayoutBuilder(
-                                          builder: (context, c) => _people(stats, c.maxWidth, customers))),
-                                // 上架的招牌菜
+                                      child: LayoutBuilder(builder: (context, c) => _people(stats, c.maxWidth))),
+                                // 上架的口味
                                 if (menu.isNotEmpty && !_showcase)
                                   Positioned(
                                     right: 10,
                                     top: _decor(DecorSlot.lights) == null ? 38 : 48,
                                     child: Row(
-                                      children: [for (final f in menu.take(StallStats.maxDishes)) _foodImage(f, 26)],
+                                      children: [for (final f in menu) FlavorCutlet(f, size: 28)],
                                     ),
                                   ),
                                 ..._partyLayers(look),
@@ -992,25 +1005,15 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
   }
 
   /// 排隊的客人（和夜市街櫃台前排隊的是同一批人）、冷清時路過的人。
-  static const _customers = ['assets/street/walker_8.png', 'assets/street/walker_6.png', 'assets/street/walker_1.png'];
+  /// 畫面上最多排幾位（和夜市街一樣）。
+  static const _maxCustomers = StallOrderRules.maxGroup;
   static const _passerby = 'assets/street/walker_2.png';
 
-  /// 客人依序點菜單上的每一道；菜單未滿時，中間穿插問一道吃過但還沒上架的小吃。
-  String _orderLine(List<Food> menu) {
-    if (_store.stallOrder case final order?) return l10n.cook04(_foodName(order.foodId));
-    final wanted = menu.length < StallStats.maxDishes ? _store.stallDishCandidates : const <Food>[];
-    if (wanted.isEmpty) return l10n.stall29(menu[_order % menu.length].name);
-    final turn = _order ~/ 2;
-    return _order.isEven
-        ? l10n.stall29(menu[turn % menu.length].name)
-        : l10n.stall38(wanted[turn % wanted.length].name);
-  }
-
-  Widget _people(StallStats stats, double width, int customers) {
+  /// 畫面上的客人就是這一批還沒拿到菜的（[ProgressStore.stallQueue]），最前面那位說的就是正在等的單。
+  Widget _people(StallStats stats, double width) {
     const personH = 100.0;
     const bottom = 14.0;
     const bubbleW = 130.0;
-    final menu = _menu;
 
     // 圖片預設面向右邊；客人面向左邊的攤車
     Widget person(String image, double x, {required bool facingLeft, Key? key}) => Positioned(
@@ -1049,63 +1052,65 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
       );
     }
 
-    // 冷清或暫停營業（沒有客人）：只有一個路人經過
-    if (stats.quiet || customers <= 0) {
+    final paused = _store.stallPausedUntil != null;
+    final serving = _servedFood != null;
+    // 正在遞菜的那位已經從隊伍裡扣掉了，畫面上還要算他
+    final count = min(_maxCustomers, (paused ? 0 : _store.stallQueue) + (serving ? 1 : 0));
+    // 冷清或暫停營業、沒有客人：只有一個路人經過
+    if (count == 0) {
+      if (!paused && !stats.deserted) return const SizedBox.shrink();
       final x = width - 62;
-      final order = _store.stallOrder;
-      final line = order != null && _store.stallPausedUntil == null
-          ? l10n.cook04(_foodName(order.foodId))
-          : stats.quiet
-              ? (stats.stock <= 0 ? l10n.stall30 : l10n.stall31)
-              : l10n.event16;
+      final line = paused ? l10n.event16 : (stats.stock <= 0 ? l10n.stall30 : l10n.stall31);
       return Stack(children: [
-        // 路人拿到菜走掉了就不回來
-        if (_gone > 0 && _servedFood == null)
-          const SizedBox.shrink()
-        else if (_servedFood == null) ...[
-          person(_passerby, x, facingLeft: false, key: const ValueKey('stall_passerby')),
-          above(x, SpeechBubble(line)),
-        ] else
-          _serveLayer(_passerby, x, personH: personH, bottom: bottom, bubble: above),
+        person(_passerby, x, facingLeft: false, key: const ValueKey('stall_passerby')),
+        above(x, SpeechBubble(line)),
       ]);
     }
-    final step = min(58.0, (width - 34 - 206) / 2);
+    final step = min(68.0, (width - 34 - 206) / max(2, count - 1));
     double x(int i) => 206 + i * step;
-    // 拿到菜走掉的不再回來，排隊的只剩後面的人
-    final queue = [for (var i = _gone; i < customers; i++) _customers[i]];
-    if (queue.isEmpty) return const SizedBox.shrink();
+    final first = _store.stallCustomer - (serving ? 1 : 0);
+    final queue = [for (var i = 0; i < count; i++) StallCustomers.of(first + i)];
     // 出餐時整排由 [_serveLayer] 畫：最前面的拿著菜走掉，後面的往前補
-    if (_servedFood != null) {
-      return Stack(children: [
+    if (serving) {
+      return Stack(clipBehavior: Clip.none, children: [
         _serveLayer(queue.first, x(0),
             personH: personH,
             bottom: bottom,
             bubble: above,
-            behind: [for (var j = 1; j < queue.length; j++) (image: queue[j], from: x(j), to: x(j - 1))]),
+            behind: [for (var j = 1; j < queue.length; j++) (who: queue[j], from: x(j), to: x(j - 1))]),
       ]);
     }
-    customers = queue.length;
-    final speaker = _order % customers;
-    return Stack(children: [
-      for (var i = customers - 1; i >= 0; i--)
-        person(queue[i], x(i), facingLeft: true, key: ValueKey('stall_customer_$i')),
-      // 生意好：旁邊的客人剛付完錢
-      if (stats.busy && _newLook == null && customers > 1)
-        above(x((speaker + 1) % customers),
-            const CoinText('+🪙', style: TextStyle(color: StreetColors.gold, fontSize: 14)),
-            lift: 22),
-      // 慶祝時先不點餐，讓位給橫幅
-      if (menu.isNotEmpty && _newLook == null) above(x(speaker), SpeechBubble(_orderLine(menu))),
+    // 從畫面右邊外面走到自己的位置，後面的晚一點到
+    Widget walkIn(int i, Widget child) => Positioned.fill(
+          child: AnimatedBuilder(
+            animation: _arriveAnim,
+            builder: (context, child) {
+              final p = ((_arriveAnim.value - i * 0.12) / 0.76).clamp(0.0, 1.0);
+              final away = 1 - Curves.easeOutSine.transform(p);
+              return Transform.translate(
+                offset: Offset(away * (width + 120 - x(0)), p > 0 && p < 1 ? -4 * sin(p * 34).abs() : 0),
+                child: child,
+              );
+            },
+            child: Stack(clipBehavior: Clip.none, children: [child]),
+          ),
+        );
+    return Stack(clipBehavior: Clip.none, children: [
+      for (var i = count - 1; i >= 0; i--)
+        walkIn(i, person(queue[i].image, x(i), facingLeft: !queue[i].facesLeft, key: ValueKey('stall_customer_$i'))),
+      // 慶祝時先不說話，讓位給橫幅
+      if (_store.stallOrder case final order? when _newLook == null && !_arriving)
+        above(x(0), SpeechBubble(order.speech)),
     ]);
   }
 
   /// 出餐動畫：菜從攤車飛到最前面的客人手上 → 接到、開心跳 → 往左走出畫面（不再回來），
   /// [behind] 後面排隊的客人同時往前走一格補位。
-  Widget _serveLayer(String image, double x,
+  Widget _serveLayer(StallCustomer who, double x,
       {required double personH,
       required double bottom,
       required Widget Function(double x, Widget child, {double lift}) bubble,
-      List<({String image, double from, double to})> behind = const []}) {
+      List<({StallCustomer who, double from, double to})> behind = const []}) {
     final food = foods.firstWhere((f) => f.id == _servedFood);
     const foodSize = 46.0;
     // 攤車檯面大約的位置（從場景左下角算）
@@ -1144,8 +1149,8 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
                     bottom + (shift > 0 && shift < 1 ? 3 * sin(shift * 18).abs() : 0)),
                 80,
                 Transform.flip(
-                    flipX: true,
-                    child: Image.asset(p.image,
+                    flipX: !p.who.facesLeft,
+                    child: Image.asset(p.who.image,
                         key: ValueKey('stall_customer_$j'), height: personH, excludeFromSemantics: true)),
               ),
             if (walk < 1)
@@ -1156,7 +1161,8 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
                   angle: walk > 0 ? 0.05 * sin(walk * 26) : 0,
                   alignment: Alignment.bottomCenter,
                   child: Transform.flip(
-                      flipX: true, child: Image.asset(image, height: personH, excludeFromSemantics: true)),
+                      flipX: !who.facesLeft,
+                      child: Image.asset(who.image, height: personH, excludeFromSemantics: true)),
                 ),
               ),
             if (walk < 1)
@@ -1170,57 +1176,87 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
               ),
             // 接到菜之後說謝謝，走到一半就收起來
             if (fly >= 1 && walk < 0.5)
-              bubble(px, SpeechBubble(l10n.cook45, key: const ValueKey('stall_thanks')), lift: hop + step),
+              bubble(px,
+                  SpeechBubble(StallCustomers.thanksOf(_store.stallCustomer - 1), key: const ValueKey('stall_thanks')),
+                  lift: hop + step),
           ],
         );
       },
     );
   }
 
-  static String _foodName(String id) => foods.firstWhere((f) => f.id == id).name;
+  static String _clockText(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
 
-  /// 客人點餐的卡片：要哪一道、還剩多久、完美出餐的小費，按「去做菜」進做菜畫面。
+  /// 客人點餐的卡片：要哪一道、還剩多久、完美出餐的小費，按「炸雞排」進做菜畫面。
   Widget _orderCard(StallOrder order) {
     final food = foods.firstWhere((f) => f.id == order.foodId);
     final left = order.left(_store.now);
-    final time = '${left.inMinutes}:${(left.inSeconds % 60).toString().padLeft(2, '0')}';
+    final time = _clockText(left);
     final short = _store.stallOrderCoinsShort || _store.stallOrderStockShort;
     return PaperCard(
       key: const ValueKey('stall_order'),
       glow: true,
       padding: const EdgeInsets.fromLTRB(10, 7, 10, 7),
-      child: Row(
-        children: [
-          _foodImage(food, 40),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(l10n.cook01(food.name), style: _rowTitle),
-                CoinText(l10n.cook02(time, _store.stallOrderTip(CookGrade.perfect)),
-                    key: const ValueKey('stall_order_left'), style: _sub),
-                CoinText(l10n.cook39(_store.stallOrderCost),
-                    key: const ValueKey('stall_order_cost'), style: short ? _warn : _sub),
-              ],
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(
+          children: [
+            if (order.flavor case final flavor?) FlavorCutlet(flavor, size: 44) else _foodImage(food, 40),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l10n.cook01(order.portions, order.name), style: _rowTitle),
+                  if (_store.stallOrderGrades.length case final done when done > 0)
+                    Text(l10n.cookDone(done, order.count),
+                        key: const ValueKey('stall_order_done'),
+                        style: _sub.copyWith(color: StreetColors.greenInk, fontWeight: FontWeight.w900)),
+                  CoinText(l10n.cook02(time, _store.stallOrderBestTip),
+                      key: const ValueKey('stall_order_left'), style: _sub),
+                  CoinText(l10n.cook39(_store.stallOrderCost, _store.stallOrderStock),
+                      key: const ValueKey('stall_order_cost'), style: short ? _warn : _sub),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
-          SizedBox(
-            width: 88,
-            child: _button(
-              key: 'stall_cook',
-              label: l10n.cook03,
-              color: StreetColors.gold,
-              edge: StreetColors.goldEdge,
-              textColor: StreetColors.goldInk,
-              onTap: _cook,
+            const SizedBox(width: 8),
+            SizedBox(
+              width: 88,
+              child: _button(
+                key: 'stall_cook',
+                label: l10n.cook03,
+                color: StreetColors.gold,
+                edge: StreetColors.goldEdge,
+                textColor: StreetColors.goldInk,
+                onTap: _cook,
+              ),
             ),
-          ),
-        ],
-      ),
+          ],
+        ),
+        // 口味明細放整行，小螢幕才不會一種一行
+        if (order.byFlavor.length > 1) _flavorChips(order),
+      ]),
     );
   }
+
+  /// 混著點時，每種口味各幾份。
+  Widget _flavorChips(StallOrder order) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Wrap(
+          key: const ValueKey('stall_order_flavors'),
+          spacing: 8,
+          children: [
+            for (final MapEntry(:key, :value) in order.byFlavor.entries)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  FlavorCutlet(key, size: 20),
+                  const SizedBox(width: 2),
+                  Text('${key.label}×$value', style: _sub.copyWith(fontWeight: FontWeight.w900)),
+                ],
+              ),
+          ],
+        ),
+      );
 
   static const _rowTitle = TextStyle(color: Wood.ink, fontSize: 16, fontWeight: FontWeight.w900);
   static const _sub = TextStyle(color: Wood.ink, fontSize: 12.5, fontWeight: FontWeight.w700, height: 1.3);
@@ -1230,9 +1266,13 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
 
   Widget _popularity(StallStats stats) {
     final p = stats.popularity;
-    final label = stats.busy ? l10n.stall03 : (stats.quiet ? l10n.stall05 : l10n.stall04);
+    final label = stats.packed
+        ? l10n.stall03
+        : stats.busy
+            ? l10n.stallBusy
+            : (stats.quiet ? l10n.stall05 : l10n.stall04);
     final color = stats.busy ? const Color(0xFFF26A3A) : (stats.quiet ? StreetColors.shutter : StreetColors.gold);
-    final frown = _store.stallFrown;
+    final group = stats.packed ? '4～5' : '${StallOrderRules.groupSize(p, _random)}';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1248,9 +1288,18 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
             Text('$p%', style: _night),
           ],
         ),
-        if (frown != null)
-          Text(l10n.cook36(frown.points, _minutesUntil(frown.until)),
-              key: const ValueKey('stall_frown'), style: _night.copyWith(color: const Color(0xFFFFB0A3), fontSize: 13)),
+        const SizedBox(height: 2),
+        // 賣光時沒生意，這行改提醒補貨
+        if (stats.soldOut)
+          Text(l10n.stallSoldOutHint,
+              key: const ValueKey('stall_sold_out_hint'),
+              style: _night.copyWith(color: const Color(0xFFFFB3A0), fontSize: 13))
+        else
+          Text(l10n.stallPopularityPerk(label, group, StallOrderRules.maxCountFor(p)),
+              key: const ValueKey('stall_popularity_perk'), style: _night.copyWith(fontSize: 13)),
+        Text(l10n.stallPopularityHint(stats.popularityFloor),
+            key: const ValueKey('stall_popularity_hint'),
+            style: _night.copyWith(color: const Color(0xFFFFE2A8), fontSize: 12)),
       ],
     );
   }
@@ -1379,14 +1428,14 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
 
   Widget _dishRow(StallStats stats) {
     final cost = stats.dishCost;
-    final menu = _menu;
+    final menu = _store.stallFlavors;
     return _row(
       key: 'stall_add_dish',
-      icon: menu.isEmpty ? const Text('🍽️', style: TextStyle(fontSize: 25)) : _foodImage(menu.last, 36),
+      icon: FlavorCutlet(menu.lastOrNull ?? CutletFlavor.original, size: 40),
       title: l10n.stall17(stats.dishes, StallStats.maxDishes),
       subtitle: l10n.stall18,
       action: cost == null ? l10n.stall20 : l10n.stall19(cost),
-      onTap: cost == null ? null : _addDish,
+      onTap: cost == null ? null : _addFlavor,
     );
   }
 
@@ -1394,7 +1443,7 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
         key: 'stall_restock',
         icon: const Text('🧺', style: TextStyle(fontSize: 25)),
         title: l10n.stall21(stats.stock, stats.maxStock),
-        subtitle: l10n.stall22(StallStats.restockPerGame),
+        subtitle: l10n.stall22(StallStats.restockPerMatch),
         action: l10n.stall23,
         color: const Color(0xFF3F8FD6),
         edge: const Color(0xFF1E4F86),

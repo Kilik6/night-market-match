@@ -80,7 +80,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get achievement03 => '連擊高手';
 
   @override
-  String get achievement04 => '達成 5 連擊';
+  String get achievement04 => '在大胃王達成 5 連擊';
 
   @override
   String get achievement05 => '零失誤';
@@ -197,7 +197,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get achievement42 => '配對 100 組小吃';
 
   @override
-  String get achievement43 => '達成 1 次 5 連擊';
+  String get achievement43 => '在大胃王達成 1 次 5 連擊';
 
   @override
   String get achievement44 => '使用 2 次道具';
@@ -408,7 +408,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get item05 => '護身符';
 
   @override
-  String get item06 => '下一次翻錯不會中斷連擊';
+  String get item06 => '大胃王用：下一次翻錯不會中斷連擊';
 
   @override
   String get item07 => '招財貓';
@@ -748,7 +748,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get endless06 => '重新開始這一輪？';
 
   @override
-  String get endless07 => '這一輪的分數和金幣不會保存。';
+  String endless07(Object score, Object coins) {
+    return '這一輪 $score 分、🪙 $coins 會幫你存好。';
+  }
+
+  @override
+  String endless79(Object score, Object coins) {
+    return '🎉 破紀錄了！$score 分、🪙 $coins 會幫你存好。';
+  }
 
   @override
   String get endless08 => '繼續吃';
@@ -1069,19 +1076,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get game09 => '廣告目前無法播放，請稍後再試';
 
   @override
-  String get game10 => '護身符保住了連擊！';
+  String get game11 => '不一樣，記住位置再試試';
 
   @override
-  String get game11 => '不一樣，連擊中斷';
+  String get game12 => '已滿星';
 
   @override
-  String game12(Object foodName, Object lastCombo, Object lastPoints) {
-    return '$foodName！$lastCombo 連擊 +$lastPoints';
-  }
-
-  @override
-  String game13(Object foodName, Object lastPoints) {
-    return '$foodName，配對成功 +$lastPoints';
+  String game13(Object foodName) {
+    return '$foodName，配對成功';
   }
 
   @override
@@ -1090,17 +1092,9 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String game15(Object combo) {
-    return '$combo 連擊';
-  }
-
-  @override
   String game16(Object hourglassSeconds) {
     return '時間 +$hourglassSeconds 秒';
   }
-
-  @override
-  String get game17 => '護身符生效：下一次翻錯不會中斷連擊';
 
   @override
   String get game18 => '招財貓生效：這一局金幣 ×1.5';
@@ -1130,27 +1124,27 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String game25(Object timeLeft, Object timeBonus) {
-    return '剩餘 $timeLeft 秒，時間獎勵 +$timeBonus';
+  String game25(Object timeLeft, Object steps) {
+    return '剩餘 $timeLeft 秒，用了 $steps 步';
   }
 
   @override
-  String game26(Object score, Object earned) {
-    return '總分 $score，獲得 🪙 $earned';
+  String game26(Object earned) {
+    return '獲得 🪙 $earned';
   }
 
   @override
-  String game27(Object score, Object gained, Object earned) {
-    return '新紀錄！總分 $score（比之前多 $gained 分），獲得 🪙 $earned';
+  String game27(Object earned) {
+    return '星數進步了！獲得 🪙 $earned';
   }
 
   @override
-  String game28(Object score, Object previousBest) {
-    return '總分 $score，沒有破紀錄（最高 $previousBest 分），這次沒有金幣';
+  String game28(Object stars) {
+    return '星數沒有超過之前的 $stars 顆，這次沒有金幣';
   }
 
   @override
-  String get game29 => '刷新這一攤的最佳紀錄！';
+  String get game29 => '這一攤已經拿滿 3 顆星，重玩沒有金幣';
 
   @override
   String get game30 => '恭喜逛完所有夜市！';
@@ -1224,10 +1218,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get game48 => '時間';
 
   @override
-  String get game49 => '分數';
+  String get game49 => '已用步數';
 
   @override
-  String get game50 => '連擊';
+  String get game50 => '大胃王用';
 
   @override
   String game51(Object coins) {
@@ -1330,12 +1324,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get howTo09 => '在時間內把牌全部配完就過關，並解鎖下一攤。';
 
   @override
-  String howTo10(Object bonusPerSecond) {
-    return '剩下的時間每秒再加 $bonusPerSecond 分。剩下超過一半的時間拿 3 顆星、超過 1/4 拿 2 顆星，其餘 1 顆星。';
-  }
+  String get howTo10 =>
+      '剩下超過一半的時間拿 3 顆星、超過 1/4 拿 2 顆星，其餘 1 顆星。翻兩張算 1 步，步數沒有上限，可以挑戰用最少步過關。';
 
   @override
-  String get howTo11 => '過關金幣是分數 ÷ 10。重玩同一攤時，要分數破紀錄才有金幣，而且只算比之前多出來的分數。';
+  String howTo11(Object one, Object two, Object three) {
+    return '過關金幣是每組 $one／$two／$three 枚（1／2／3 顆星）。重玩同一攤時，星數進步才有金幣，而且只補差額。';
+  }
 
   @override
   String get howTo12 => '夜市大胃王';
@@ -1354,9 +1349,8 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String howTo16(Object pointsPerMatch, Object feverAt, Object feverMatches,
-      Object feverMultiplier) {
-    return '每組得分 $pointsPerMatch × 連擊。連續配對 $feverAt 組進入「大胃王時間」，接下來 $feverMatches 組分數 ×$feverMultiplier，翻錯就結束。';
+  String howTo16(Object feverAt, Object feverMatches, Object feverMultiplier) {
+    return '連續配對 $feverAt 組進入「大胃王時間」，接下來 $feverMatches 組分數 ×$feverMultiplier，翻錯就結束。';
   }
 
   @override
@@ -1376,7 +1370,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String howTo20(Object scorePerCoin) {
-    return '金幣是分數 ÷ $scorePerCoin。';
+    return '金幣是分數 ÷ $scorePerCoin；超過 10 萬分的部分 ÷ 400、超過 30 萬分的部分 ÷ 1000。';
   }
 
   @override
@@ -1389,7 +1383,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get howTo23 =>
-      '每一局每種道具只能用一次。用完了可以在商店買，或在遊戲中看廣告免費領 1 個。沙漏是加時間的，只能在夜市走透透用。';
+      '每一局每種道具只能用一次。用完了可以在商店買，或在遊戲中看廣告免費領 1 個。沙漏是加時間的，只能在夜市走透透用；護身符是保住連擊的，只能在大胃王用。';
 
   @override
   String get howTo24 => '裝備';
@@ -1410,7 +1404,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String howTo28(Object emoji, Object label, Object gearEffectsValue) {
-    return '$emoji $label：每升一級，連擊上限 +$gearEffectsValue。';
+    return '$emoji $label（大胃王限定）：每升一級，連擊上限 +$gearEffectsValue。';
   }
 
   @override
@@ -1420,7 +1414,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String howTo30(Object emoji, Object label) {
-    return '$emoji $label：Lv.1 翻錯時連擊只少 1 段、不會歸零；Lv.2 每局第一次翻錯完全不扣。';
+    return '$emoji $label（大胃王限定）：Lv.1 翻錯時連擊只少 1 段、不會歸零；Lv.2 每局第一次翻錯完全不扣。';
   }
 
   @override
@@ -2053,7 +2047,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String street30(int cost) {
-    return '擺一攤自己的小吃攤！開張費 🪙 $cost，客人上門就有金幣，翻牌可以補食材。';
+    return '開一間自己的雞排店！開張費 🪙 $cost，客人上門就有金幣，翻牌翻到雞排可以補食材。';
   }
 
   @override
@@ -2133,11 +2127,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String stall17(int count, int max) {
-    return '招牌菜 $count/$max';
+    return '雞排口味 $count/$max';
   }
 
   @override
-  String get stall18 => '招牌菜越多，客人越多';
+  String get stall18 => '口味越多，客人越多';
 
   @override
   String stall19(int cost) {
@@ -2153,8 +2147,8 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String stall22(int count) {
-    return '玩一局翻牌補 $count 份';
+  String stall22(Object match) {
+    return '翻牌翻到一對雞排補 $match 份';
   }
 
   @override
@@ -2164,10 +2158,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get stall24 => '金幣不夠，去翻牌賺金幣吧！';
 
   @override
-  String get stall25 => '選一道招牌菜上架';
+  String get stall25 => '選一種新口味上架';
 
   @override
-  String get stall26 => '沒有可以上架的小吃了，去翻牌吃到新的小吃吧！';
+  String get stall26 => '所有口味都上架了！';
 
   @override
   String stall27(Object name) {
@@ -2177,11 +2171,6 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String stall28(int level, int price) {
     return '升到 Lv.$level！每份賣 🪙 $price';
-  }
-
-  @override
-  String stall29(Object name) {
-    return '一份$name！';
   }
 
   @override
@@ -2206,11 +2195,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get stall37 => '好';
 
   @override
-  String stall38(Object name) {
-    return '有賣$name嗎？';
-  }
-
-  @override
   String get stallTabManage => '經營';
 
   @override
@@ -2218,6 +2202,88 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get stallTabDecor => '裝潢';
+
+  @override
+  String flavorName(String id) {
+    String _temp0 = intl.Intl.selectLogic(
+      id,
+      {
+        'original': '原味',
+        'saltPepper': '椒鹽',
+        'spicy': '香辣',
+        'plum': '梅子',
+        'cheese': '起司',
+        'other': '',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String flavorDish(Object flavor) {
+    return '$flavor雞排';
+  }
+
+  @override
+  String cookPickCan(Object food) {
+    return '客人要「$food」，拿哪一罐？';
+  }
+
+  @override
+  String cookWrongCan(Object flavor) {
+    return '拿錯了！客人要的是$flavor';
+  }
+
+  @override
+  String stallRestocked(Object head, Object count) {
+    return '$head・雞排食材 +$count';
+  }
+
+  @override
+  String portions(String count) {
+    String _temp0 = intl.Intl.selectLogic(
+      count,
+      {
+        '1': '一份',
+        '2': '兩份',
+        '3': '三份',
+        '4': '四份',
+        '5': '五份',
+        '6': '六份',
+        '7': '七份',
+        '8': '八份',
+        '9': '九份',
+        '10': '十份',
+        'other': '$count 份',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String stallNextCustomer(Object time) {
+    return '下一位客人 $time 後上門';
+  }
+
+  @override
+  String cookPortion(Object portion, Object count, Object step) {
+    return '第 $portion/$count 份・第 $step/2 步';
+  }
+
+  @override
+  String cookGrades(Object perfect, Object good, Object poor) {
+    return '完美 $perfect 份・不錯 $good 份・失手 $poor 份';
+  }
+
+  @override
+  String cookDone(Object done, Object count) {
+    return '已炸好 $done/$count 份';
+  }
+
+  @override
+  String orderMixed(Object list) {
+    return '我要$list！';
+  }
 
   @override
   String get stall39 => '裝潢攤位';
@@ -2692,8 +2758,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rival12 => '你';
 
   @override
-  String rival13(int games, String medal, int coins) {
-    return '再翻 $games 局就能拿$medal（🪙 $coins）';
+  String rival13(int portions, String medal, int coins) {
+    return '再賣 $portions 份雞排就能拿$medal（🪙 $coins）';
   }
 
   @override
@@ -2855,7 +2921,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get street72 => '好香喔～';
 
   @override
-  String get street73 => '老闆再來一份！';
+  String get seatLine1 => '外酥內嫩！';
+
+  @override
+  String get seatLine2 => '呼～好燙好燙！';
+
+  @override
+  String get seatLine3 => '這家真的好吃～';
 
   @override
   String get street74 => '趁熱吃～';
@@ -3029,21 +3101,21 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String cook01(String food) {
-    return '客人點了一份$food！';
+  String cook01(Object count, Object food) {
+    return '客人點了$count$food！';
   }
 
   @override
-  String cook02(String time, int tip) {
-    return '還剩 $time・完美出餐小費 🪙 $tip';
+  String cook02(Object time, Object tip) {
+    return '還剩 $time・完美小費 🪙 $tip';
   }
 
   @override
-  String get cook03 => '去做菜';
+  String get cook03 => '炸雞排';
 
   @override
-  String cook04(String food) {
-    return '我要一份$food！';
+  String cook04(Object count, Object food) {
+    return '我要$count$food！';
   }
 
   @override
@@ -3062,7 +3134,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String cook09(int count) {
-    return '胡椒罐擺到雞排正上方時按「撒」，一共撒 $count 下！';
+    return '粉罐擺到雞排正上方時按「撒」，一共撒 $count 下！';
   }
 
   @override
@@ -3136,15 +3208,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get cook33 => '客人等不及先走了…';
 
   @override
-  String get cook34 => '炸雞排';
-
-  @override
   String get cook35 => '搖飲料';
-
-  @override
-  String cook36(int points, int minutes) {
-    return '客人沒等到菜走掉了，人氣 −$points（$minutes 分鐘後恢復）';
-  }
 
   @override
   String cook37(int cost) {
@@ -3152,16 +3216,18 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get cook38 => '食材用完了，先去翻牌補貨！';
-
-  @override
-  String cook39(int cost) {
-    return '成本 🪙 $cost＋食材 1 份';
+  String cook38(Object count) {
+    return '食材不夠，還差 $count 份，先去翻牌補貨！';
   }
 
   @override
-  String cook40(int cost) {
-    return '成本 −🪙 $cost（食材 1 份）';
+  String cook39(Object cost, Object count) {
+    return '成本 🪙 $cost＋食材 $count 份';
+  }
+
+  @override
+  String cook40(Object cost, Object count) {
+    return '成本 −🪙 $cost（食材 $count 份）';
   }
 
   @override
@@ -3230,4 +3296,65 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get rename13 => '就叫這個';
+
+  @override
+  String get ticket01 => '遊戲券用完了';
+
+  @override
+  String get ticket02 => '先不要';
+
+  @override
+  String ticket03(int coins) {
+    return '買一張 🪙 $coins';
+  }
+
+  @override
+  String get ticket04 => '遊戲券';
+
+  @override
+  String ticket05(int free, int coins) {
+    return '大胃王、撈金魚一局用一張\n每天送 $free 張，明天再來領\n持有 🪙 $coins';
+  }
+
+  @override
+  String get ticket06 => '金幣不夠，可以看廣告換一張';
+
+  @override
+  String ticket07(int count) {
+    return '看廣告換一張（今天還有 $count 次）';
+  }
+
+  @override
+  String get ticket08 => '今天的廣告換券用完了';
+
+  @override
+  String ticket09(int count) {
+    return '遊戲券 ×$count';
+  }
+
+  @override
+  String get stallBusy => '生意熱鬧';
+
+  @override
+  String stallPopularityPerk(String mood, String group, int count) {
+    return '$mood：客人一批 $group 位，一張最多點 $count 份';
+  }
+
+  @override
+  String get stallSoldOutHint => '食材賣光了！翻牌翻到雞排就能補貨';
+
+  @override
+  String stallPopularityHint(int floor) {
+    return '做點單人氣會上升，太久沒顧攤會慢慢下降（最低 $floor%）';
+  }
+
+  @override
+  String cookPopularity(int points) {
+    return '人氣 +$points';
+  }
+
+  @override
+  String cookStreak(int count, int percent) {
+    return '生意興隆！連續 $count 張完美，小費 +$percent%';
+  }
 }

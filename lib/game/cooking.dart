@@ -1,5 +1,10 @@
 import 'dart:math';
 
+import 'cutlet_flavor.dart';
+import 'night_market_data.dart';
+import 'stall.dart';
+import '../l10n/l10n.dart';
+
 /// 客人點餐要玩家親手做的菜：每種菜兩個步驟，各自評分。
 enum CookDish {
   /// 炸雞排：下鍋炸到金黃起鍋 → 撒胡椒粉。
@@ -26,18 +31,30 @@ CookGrade overallGrade(CookGrade a, CookGrade b) {
   return points >= 2 ? CookGrade.good : CookGrade.poor;
 }
 
+/// 整張單的表現（好幾份合起來）：全部完美才算完美，平均有不錯就算不錯。
+CookGrade orderGrade(List<CookGrade> grades) {
+  if (grades.every((g) => g == CookGrade.perfect)) return CookGrade.perfect;
+  final points = grades.fold(0, (sum, g) => sum + g.index);
+  return points >= grades.length ? CookGrade.good : CookGrade.poor;
+}
+
 abstract final class StallOrderRules {
   /// 客人等多久，過了就走掉、人氣下降。
   static const lifetime = Duration(minutes: 30);
 
-  /// 客人沒等到菜走掉：人氣扣多少、扣多久（從客人走掉時算起）。
-  /// 期間又走掉一位就再扣一次、重新計時，最多扣到 [missPenaltyMax]。
-  static const missPenalty = 10;
-  static const missPenaltyMax = 30;
-  static const missDuration = Duration(hours: 2);
+  /// 客人沒等到菜走掉：人氣扣多少。沒顧攤時一直有客人走掉，也只扣一次，做好下一張單才會再算。
+  static const missPenalty = 5;
 
-  /// 做完或過期後，下一位點餐的客人多久後出現。
-  static const gap = Duration(minutes: 2);
+  /// 做好一份人氣加多少：完美 3、不錯 2、失手 1；整張單做完再加 [orderPopularity]。
+  static int popularityGain(CookGrade grade) => grade.index + 1;
+  static const orderPopularity = 2;
+
+  /// 一批客人都走了以後，下一批多久後來：越熱鬧來得越快。
+  static Duration gap(int popularity) => popularity >= StallStats.packedFrom
+      ? const Duration(seconds: 30)
+      : popularity >= StallStats.busyFrom
+          ? const Duration(minutes: 1)
+          : const Duration(minutes: 2);
 
   /// 一天最多幾張訂單。
   static const perDay = 200;
@@ -51,10 +68,39 @@ abstract final class StallOrderRules {
 
   static int tip(CookGrade grade, int price) => tipFactor(grade) * price;
 
-  /// 做一道菜的成本：金幣是每份售價的 2 倍（失手的小費剛好打平），另外用掉攤位食材 1 份。
+  /// 一張單最多幾份。
+  static const maxCount = 10;
+
+  /// 現在的人氣一張單最多點幾份：冷清 2、普通 4、熱鬧 6、熱鬧滾滾 10。
+  static int maxCountFor(int popularity) => popularity >= StallStats.packedFrom
+      ? maxCount
+      : popularity >= StallStats.busyFrom
+          ? 6
+          : popularity >= StallStats.quietBelow
+              ? 4
+              : 2;
+
+  /// 這張單要幾份：1～[most] 隨機，份數多的比較少見。
+  static int rollCount(Random random, int most) => 1 + min(random.nextInt(most), random.nextInt(most));
+
+  /// 一批來幾位客人：冷清 1、普通 2、熱鬧 3、熱鬧滾滾 4～5。每位都會點一張單，拿到就走，下一位馬上接著點；
+  /// 整批都走了，隔 [gap] 再來下一批。
+  static const maxGroup = 5;
+  static int groupSize(int popularity, Random random) => popularity >= StallStats.packedFrom
+      ? 4 + random.nextInt(2)
+      : popularity >= StallStats.busyFrom
+          ? 3
+          : popularity >= StallStats.quietBelow
+              ? 2
+              : 1;
+
+  /// 同一批連續幾張都完美：第 2 張起小費多 10%，第 3 張起多 20%。
+  static int streakBonusPercent(int streak) => streak >= 3 ? 20 : (streak == 2 ? 10 : 0);
+
+  /// 每份的成本：金幣是售價的 2 倍（失手的小費剛好打平），另外用掉攤位食材 1 份。
   static const costFactor = 2;
   static const stockCost = 1;
-  static int cost(int price) => costFactor * price;
+  static int cost(int price, [int count = 1]) => costFactor * price * count;
 }
 
 /// 炸雞排：熟度隨油炸時間從 0 往上加，1 以上就焦了。
@@ -144,12 +190,39 @@ abstract final class ShakeRules {
           : CookGrade.poor;
 }
 
-/// 一張點餐單：客人要哪一道招牌菜、等到什麼時候。
+/// 一張點餐單：客人要什麼、等到什麼時候。
 class StallOrder {
-  const StallOrder({required this.foodId, required this.until});
+  const StallOrder({required this.foodId, required this.until, this.flavors = const []});
 
   final String foodId;
   final DateTime until;
+
+  /// 每一份雞排要的口味，一份炸一次；其他菜是空的（只點一份）。
+  final List<CutletFlavor> flavors;
+
+  /// 要幾份（1～[StallOrderRules.maxCount]）。
+  int get count => max(1, flavors.length);
+
+  /// 全部同一種口味時是那個口味；混著點或不是雞排是 null。
+  CutletFlavor? get flavor => flavors.toSet().length == 1 ? flavors.first : null;
+
+  /// 每種口味各幾份。
+  Map<CutletFlavor, int> get byFlavor =>
+      {for (final f in flavors.toSet()) f: flavors.where((x) => x == f).length};
+
+  /// 「兩份」這樣的寫法。
+  String get portions => l10n.portions('$count');
+
+  /// 客人點的菜名，例如「香辣雞排」；混著點就是「雞排」。
+  String get name => flavor?.dishName ?? foods.firstWhere((f) => f.id == foodId).name;
+
+  /// 菜名加份數，例如「香辣雞排 ×3」；一份就只有菜名。
+  String get nameWithCount => count > 1 ? '$name ×$count' : name;
+
+  /// 客人開口說的話：兩種口味會分開講，三種以上太長了只說總共幾份（卡片上有明細）。
+  String get speech => byFlavor.length == 2
+      ? l10n.orderMixed([for (final MapEntry(:key, :value) in byFlavor.entries) '${key.label}${l10n.portions('$value')}'].join('、'))
+      : l10n.cook04(portions, name);
 
   CookDish get dish => cookDishFor(foodId)!;
 

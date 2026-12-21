@@ -369,6 +369,15 @@ void main() {
       expect(g.coinsEarned, (10000 / 200 * 1.2 * 1.5).round());
     });
 
+    test('越高分換得越少：前 10 萬每 200 分、10～30 萬每 400 分、再上去每 1000 分 1 枚', () {
+      expect(EndlessGame.coinsForScore(0), 0);
+      expect(EndlessGame.coinsForScore(40000), 200);
+      expect(EndlessGame.coinsForScore(100000), 500);
+      expect(EndlessGame.coinsForScore(200000), 750);
+      expect(EndlessGame.coinsForScore(300000), 1000);
+      expect(EndlessGame.coinsForScore(1551100), 2251.1);
+    });
+
     test('沙漏不能在大胃王用（沒有時間限制）', () {
       final g = EndlessGame(random: Random(20));
       expect(g.canUseItem(ItemType.hourglass), isFalse);

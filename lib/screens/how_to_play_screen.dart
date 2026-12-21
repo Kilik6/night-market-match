@@ -21,8 +21,6 @@ class HowToPlayScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const combo = MatchingGame.defaultComboCap;
-    const points = MatchingGame.pointsPerMatch;
     return NightScaffold(
       title: l10n.howTo01,
       titleStyle: WoodText.page,
@@ -38,7 +36,6 @@ class HowToPlayScreen extends StatelessWidget {
               l10n.howTo03(previewMemorizeSeconds),
               l10n.howTo04,
               l10n.howTo05,
-              l10n.howTo06(points, combo),
             ],
           ),
           _Section(
@@ -48,8 +45,8 @@ class HowToPlayScreen extends StatelessWidget {
             lines: [
               l10n.howTo08(levels.length),
               l10n.howTo09,
-              l10n.howTo10(MatchingGame.bonusPerSecond),
-              l10n.howTo11,
+              l10n.howTo10,
+              l10n.howTo11(MatchingGame.coinsPerPair(1), MatchingGame.coinsPerPair(2), MatchingGame.coinsPerPair(3)),
             ],
           ),
           _Section(
@@ -59,8 +56,9 @@ class HowToPlayScreen extends StatelessWidget {
             lines: [
               l10n.howTo13(EndlessGame.capacity),
               l10n.howTo14,
+              l10n.howTo06(EndlessGame.pointsPerMatch, EndlessGame.defaultComboCap),
               l10n.howTo15(EndlessGame.missesPerPenalty),
-              l10n.howTo16(EndlessGame.pointsPerMatch, EndlessGame.feverAt, EndlessGame.feverMatches,
+              l10n.howTo16(EndlessGame.feverAt, EndlessGame.feverMatches,
                   EndlessGame.feverMultiplier),
               l10n.howTo17(EndlessGame.allClearBonus),
               l10n.howTo18(EndlessGame.bossHintAfterMisses, EndlessGame.bossHintCooldownMatches),

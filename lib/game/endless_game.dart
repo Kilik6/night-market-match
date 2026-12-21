@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'items.dart';
-import 'matching_game.dart' show MatchingGame, PickResult;
+import 'matching_game.dart' show PickResult;
 import 'night_market_data.dart';
 
 /// 「夜市大胃王」無盡模式的純邏輯：沒有時間限制，老闆一直上菜，桌子塞滿就收攤，比最高分。
@@ -16,7 +16,7 @@ class EndlessGame {
   EndlessGame({
     List<Food> pool = foods,
     Random? random,
-    this.comboCap = MatchingGame.defaultComboCap,
+    this.comboCap = defaultComboCap,
     this.coinMultiplier = 1,
     this.comboKeepOnMiss = false,
     this.firstMissForgiven = false,
@@ -36,6 +36,7 @@ class EndlessGame {
   static const rows = 4;
   static const capacity = columns * rows;
 
+  static const defaultComboCap = 5;
   static const pointsPerMatch = 100;
   static const luckyCatMultiplier = 1.5;
 
@@ -69,8 +70,25 @@ class EndlessGame {
   /// 老闆提示後至少要再配對幾組才會再提示，避免故意亂翻拿答案。
   static const bossHintCooldownMatches = 3;
 
-  /// 每多少分換 1 枚金幣。大胃王以挑戰高分為主，想賺金幣主要靠夜市走透透。
+  /// 每多少分換 1 枚金幣。大胃王以挑戰高分為主，越高分換得越少：
+  /// 前 10 萬分每 200 分 1 枚、10～30 萬分每 400 分 1 枚、30 萬分以上每 1000 分 1 枚。
   static const scorePerCoin = 200;
+  static const coinTiers = <({int upTo, int perCoin})>[
+    (upTo: 100000, perCoin: 200),
+    (upTo: 300000, perCoin: 400),
+    (upTo: 1 << 50, perCoin: 1000),
+  ];
+
+  /// [score] 分換多少金幣（還沒乘加成）。
+  static double coinsForScore(int score) {
+    var coins = 0.0, from = 0;
+    for (final t in coinTiers) {
+      if (score <= from) break;
+      coins += (min(score, t.upTo) - from) / t.perCoin;
+      from = t.upTo;
+    }
+    return coins;
+  }
 
   /// 第幾次吃光拿多少分。
   static int allClearBonusFor(int clears) => allClearBonus * clears;
@@ -238,9 +256,11 @@ class EndlessGame {
   bool get canRevive => isEnded && !revived && !outOfTurns;
 
   /// 結算金幣：遊戲結束後才有。
-  int get coinsEarned {
-    if (!isEnded) return 0;
-    return (score / scorePerCoin * coinMultiplier * (luckyCatActive ? luckyCatMultiplier : 1)).round();
+  int get coinsEarned => isEnded ? coinsSoFar : 0;
+
+  /// 現在收攤能拿多少金幣（中途離開用）。
+  int get coinsSoFar {
+    return (coinsForScore(score) * coinMultiplier * (luckyCatActive ? luckyCatMultiplier : 1)).round();
   }
 
   void reset() {
@@ -305,7 +325,8 @@ class EndlessGame {
     if (empty.length < 2) return false;
     final onTable = slots.whereType<Food>().toSet();
     final choices = _pool.where((f) => !onTable.contains(f)).toList();
-    final food = choices[_random.nextInt(choices.length)];
+    final random = choices[_random.nextInt(choices.length)];
+    final food = random;
     empty.shuffle(_random);
     _serveCounter++;
     for (final i in empty.take(2)) {
