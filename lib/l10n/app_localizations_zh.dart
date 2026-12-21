@@ -1589,7 +1589,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get shop05 => '購買沒有完成，沒有扣款，請稍後再試';
 
   @override
-  String get shop06 => '金幣攤即將開放，敬請期待';
+  String get shop06 => '連不上商店，請檢查網路後再試一次';
 
   @override
   String get shop07 => '付款處理中…';
@@ -2816,48 +2816,51 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rival27 => '大勝，本週稱號「夜市新霸主」';
 
   @override
-  String get event01 => '🚓 警察來了！';
+  String get event01 => '警察來了！';
 
   @override
   String event02(int count) {
-    return '快把 $count 樣小吃收進推車！';
+    return '快把 $count 樣東西收進推車！';
   }
 
   @override
   String get event03 => '躲過了！';
 
   @override
-  String event04(int coins) {
-    return '反應真快，機靈獎 🪙 $coins';
-  }
+  String get event04 => '反應真快，警察沒抓到你！';
+
+  @override
+  String get eventPoliceRun => '快溜！';
+
+  @override
+  String get eventPoliceReward => '機靈獎';
+
+  @override
+  String get eventPoliceTaken => '被沒收';
 
   @override
   String get event05 => '被抓到了…';
 
   @override
-  String event06(int coins) {
-    return '沒收 🪙 $coins，暫停營業 1 小時';
-  }
+  String get event06 => '暫停營業 1 小時，先休息一下吧';
 
   @override
   String get event07 => '好';
 
   @override
-  String get event08 => '📸 網紅來打卡！';
+  String get event08 => '網紅來打卡！';
 
   @override
-  String get event09 => '網紅幫你拍照上傳，接下來 2 小時客人加倍！';
+  String get event09 => '網紅幫你拍照上傳了，好多人想來吃！';
 
   @override
-  String get event10 => '🚌 觀光團來了！';
+  String get event10 => '觀光團來了！';
 
   @override
-  String event11(int portions, int coins) {
-    return '一口氣買了 $portions 份，多賺 🪙 $coins！';
-  }
+  String get event11 => '收入放進攤位了，記得去領！';
 
   @override
-  String get event12 => '觀光團來了，可惜食材賣完了…快去翻牌補貨！';
+  String get event12 => '可惜食材賣完了…快去翻牌補貨！';
 
   @override
   String event13(int minutes) {
@@ -2960,8 +2963,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get event37 => '下一站，出發！';
 
   @override
-  String event38(int want, int portions, int coins) {
-    return '觀光團想買 $want 份，庫存只剩 $portions 份…多賺 🪙 $coins，快去翻牌補貨！';
+  String event38(int want, int portions) {
+    return '觀光團想買 $want 份，庫存只剩 $portions 份…快去翻牌補貨！';
+  }
+
+  @override
+  String get eventStarPerk => '客人加倍';
+
+  @override
+  String eventStarHours(int hours) {
+    return '$hours 小時';
+  }
+
+  @override
+  String eventTourSold(int portions) {
+    return '賣出 $portions 份';
   }
 
   @override
@@ -3344,6 +3360,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get stallSoldOutHint => '食材賣光了！翻牌翻到雞排就能補貨';
 
   @override
+  String get stallSoldOutNext => '補貨後客人就會上門';
+
+  @override
+  String get stallSoldOutIncome => '食材賣光了，補貨後才有收入';
+
+  @override
+  String get stallSoldOutLine1 => '好想吃雞排…';
+
+  @override
+  String get stallSoldOutLine2 => '什麼時候補貨？';
+
+  @override
   String stallPopularityHint(int floor) {
     return '做點單人氣會上升，太久沒顧攤會慢慢下降（最低 $floor%）';
   }
@@ -3357,4 +3385,28 @@ class AppLocalizationsZh extends AppLocalizations {
   String cookStreak(int count, int percent) {
     return '生意興隆！連續 $count 張完美，小費 +$percent%';
   }
+
+  @override
+  String get ticket10 => '還沒開始玩，遊戲券退給你了';
+
+  @override
+  String get ticket11 => '重新開始要再用一張遊戲券。';
+
+  @override
+  String get reminder10 => '攤位的收入';
+
+  @override
+  String get reminder11 => '攤位的收入滿了！';
+
+  @override
+  String get reminder12 => '攤位的收入等你來領，順便看看今天有沒有客人！';
+
+  @override
+  String get reminder13 => '簽到獎勵和免費轉盤等你來領！';
+
+  @override
+  String get reminder15 => '攤位的食材賣光了，收入等你來領！';
+
+  @override
+  String get reminder14 => '好久不見！回來逛夜市，簽到和免費轉盤都等著你。';
 }

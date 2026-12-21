@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:night_market_match/game/cutlet_flavor.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:night_market_match/game/cooking.dart';
+import 'package:night_market_match/game/night_market_data.dart';
 import 'package:night_market_match/game/stall.dart';
 import 'package:night_market_match/game/stall_customers.dart';
 import 'package:night_market_match/services/progress_store.dart';
@@ -170,6 +171,7 @@ void main() {
         seen.addAll(store.stallOrder!.flavors);
         await store.serveStallOrder('chicken_cutlet', [CookGrade.good]);
         now = now.add(_twoMinutes);
+        await prefs.setInt('stall_stock', 40); // 賣光就沒人點，先補滿
         await store.maybeNewStallOrder(random);
       }
       expect(seen, {CutletFlavor.original, CutletFlavor.spicy, CutletFlavor.cheese}, reason: '只點上架的口味');
@@ -314,6 +316,23 @@ void main() {
       expect(store.stallOrderCoinsShort, isFalse);
     });
 
+    test('食材賣光：不來新的點單、等到走掉不扣人氣；補到貨馬上就來', () async {
+      final store = await load(extra: {'coins': 100});
+      expect(await store.maybeNewStallOrder(const _Lowest()), isNotNull);
+      await prefs.setInt('stall_stock', 0); // 客人還在等，食材就賣光了
+      final before = store.stallStats.popularity;
+      now = now.add(StallOrderRules.lifetime + const Duration(seconds: 1));
+      expect(await store.maybeNewStallOrder(const _Lowest()), isNull);
+      expect(store.stallStats.popularity, inInclusiveRange(before - 1, before), reason: '只有平常的下降，沒扣 5');
+      expect(store.stallNextCustomerAt, isNull, reason: '賣光時不倒數');
+      expect(store.stallOrder, isNull);
+
+      await store.restockFromMatch(foods.firstWhere((f) => f.id == stallShopFood));
+      expect(store.stallSoldOut, isFalse);
+      expect(store.stallWaiting, 0);
+      expect(await store.maybeNewStallOrder(const _Lowest()), isNotNull, reason: '不用再等');
+    });
+
     test('做菜途中訂單過期，端出來照樣算、不扣人氣', () async {
       final store = await load(extra: {'coins': 10});
       await store.maybeNewStallOrder(const _Lowest());
@@ -327,6 +346,7 @@ void main() {
       now = DateTime(2026, 12, 19, 0, 1);
       final store = await load();
       for (var i = 0; i < StallOrderRules.perDay; i++) {
+        await prefs.setInt('stall_stock', 40); // 賣光就沒人點，先補滿
         await store.maybeNewStallOrder(const _Lowest());
         await store.serveStallOrder('chicken_cutlet', [CookGrade.poor]);
         now = now.add(_twoMinutes);

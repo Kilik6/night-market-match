@@ -56,3 +56,52 @@ abstract final class StallCustomers {
     return lines[number % lines.length];
   }
 }
+
+/// 會坐在攤位板凳上吃的人。[image]、[height]、[facesLeft] 是站著走路的樣子（同 [StallCustomer]），
+/// [sit] 是連板凳的背影坐姿圖（高 400px），[seatPx] 是圖上板凳座面多寬，
+/// [offsetPx] 是圖上板凳中心比圖中心偏多少（負的＝偏左）。
+class StallDiner {
+  const StallDiner(this.image, this.sit, this.height, {this.facesLeft = false, this.seatPx = 111.5, this.offsetPx = 0});
+  final String image;
+  final String sit;
+  final double height;
+  final bool facesLeft;
+  final double seatPx;
+  final double offsetPx;
+
+  /// 坐姿圖在夜市街上的高度（插畫座標）：讓圖上的板凳跟插畫的一樣大。
+  double get sitHeight => 400 * StallDiners.stoolWidth / seatPx;
+
+  /// 往右挪多少，板凳才會對準插畫上的。
+  double get sitShift => -offsetPx * StallDiners.stoolWidth / seatPx;
+}
+
+/// 三張板凳共用這份名單，隨機輪流坐。
+abstract final class StallDiners {
+  /// 夜市街插畫上板凳座面的寬度（以圖寬 1728 計）。
+  static const stoolWidth = 31.0;
+
+  /// 空板凳圖（assets/street/stool.png，跟新的坐姿圖同樣的框，板凳位置一致）在街上的高度。
+  static const stoolImageHeight = 400 * stoolWidth / 111.5;
+
+  static const _dir = 'assets/street';
+  static const all = [
+    StallDiner('$_dir/walker_1.png', '$_dir/walker_1_sit.png', 112, seatPx: 115, offsetPx: -35.5),
+    StallDiner('$_dir/walker_2.png', '$_dir/walker_2_sit.png', 118),
+    StallDiner('$_dir/walker_3.png', '$_dir/walker_3_sit.png', 116),
+    StallDiner('$_dir/walker_4.png', '$_dir/walker_4_sit.png', 100),
+    StallDiner('$_dir/walker_5.png', '$_dir/walker_5_sit.png', 98, facesLeft: true),
+    StallDiner('$_dir/walker_6.png', '$_dir/kid_boy_sit.png', 104, seatPx: 134),
+    StallDiner('$_dir/walker_7.png', '$_dir/walker_7_sit.png', 114),
+    StallDiner('$_dir/walker_8.png', '$_dir/kid_girl_sit.png', 98, seatPx: 134),
+    StallDiner('$_dir/fan_girl.png', '$_dir/fan_girl_sit.png', 112),
+    StallDiner('$_dir/fan_cap.png', '$_dir/fan_cap_sit.png', 116),
+    StallDiner('$_dir/fan_office.png', '$_dir/fan_office_sit.png', 118),
+    StallDiner('$_dir/rival_boba.png', '$_dir/rival_boba_sit.png', 112),
+    StallDiner('$_dir/rival_uncle.png', '$_dir/rival_uncle_sit.png', 118),
+    StallDiner('$_dir/rival_grandma.png', '$_dir/rival_grandma_sit.png', 108),
+    StallDiner('$_dir/rival_squid.png', '$_dir/rival_squid_sit.png', 116),
+    // 記者不排隊，但會坐下來吃
+    StallDiner('$_dir/reporter.png', '$_dir/reporter_sit.png', 116),
+  ];
+}

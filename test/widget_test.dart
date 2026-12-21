@@ -2615,7 +2615,7 @@ void main() {
       expect(textOf(tester, 'combo'), contains('剩 4 組'));
     });
 
-    testWidgets('桌子塞滿：先停一下看滿桌，再跳出結算；破紀錄存最高分，按 X 確認離開才發金幣', (tester) async {
+    testWidgets('桌子塞滿：先停一下看滿桌，再跳出結算；最高分和金幣馬上存好，按 X 確認離開不會再發一次', (tester) async {
       await pumpEndless(tester);
       await eatEndlessPair(tester); // 600 分
       await fillEndlessTable(tester, showDialog: false);
@@ -2630,7 +2630,7 @@ void main() {
       expect(find.text('刷新最高分！（原本 0）'), findsOneWidget);
       expect(findCoinText('獲得 🪙 3'), findsOneWidget, reason: '600 分 ÷ 200');
       expect(store.endlessBest, 600, reason: '塞滿就先存最高分');
-      expect(store.coins, 0, reason: '還沒決定要不要喝酸梅湯，先不發金幣');
+      expect(store.coins, 3, reason: '塞滿就先發金幣，之後 App 被關掉也不會白玩');
       expect(sounds.played, contains(Sfx.lose));
       for (final label in ['再吃一輪', '回到首頁', '強化裝備再挑戰']) {
         expect(find.text(label), findsNothing, reason: '收攤只留看廣告，沒有$label');
@@ -2646,11 +2646,11 @@ void main() {
       await tapAndSettle(tester, find.byKey(const ValueKey('close_cancel')));
       expect(find.text('要收攤了嗎？'), findsNothing);
       expect(find.text('新紀錄！吃飽收攤'), findsOneWidget, reason: '按再看看回到結算視窗');
-      expect(store.coins, 0);
+      expect(store.coins, 3);
 
       await closeEndlessResult(tester);
       expect(find.text('新紀錄！吃飽收攤'), findsNothing);
-      expect(store.coins, 3, reason: '確定離開才發金幣');
+      expect(store.coins, 3, reason: '離開時不會再發一次');
     });
 
     testWidgets('沒破紀錄時顯示原本的最高分', (tester) async {
@@ -2688,7 +2688,7 @@ void main() {
       expect(textOf(tester, 'table_count'), '10/20');
       expect(tableOnScreen(tester).length, 10);
       expect(find.text('喝了酸梅湯，桌上收掉 10 張，繼續吃！'), findsOneWidget);
-      expect(store.coins, 0);
+      expect(store.coins, 3, reason: '塞滿時先發的');
 
       await fillEndlessTable(tester);
       expect(find.text('看廣告喝酸梅湯，收掉 10 張'), findsNothing, reason: '酸梅湯每輪一次');
@@ -2709,22 +2709,23 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       await fillEndlessTable(tester);
       expect(find.text('看廣告再來一輪，開局就是大胃王時間'), findsOneWidget);
-      expect(store.coins, 0);
+      final paid = store.coins;
+      expect(paid, greaterThan(0), reason: '這一輪的金幣塞滿時就發了');
 
-      // 廣告失敗：回到結算視窗，不發金幣
+      // 廣告失敗：回到結算視窗，不會重複發金幣
       ads.rewardSucceeds = false;
       await tester.tap(find.byKey(const ValueKey('dialog_ad')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('看廣告再來一輪，開局就是大胃王時間'), findsOneWidget);
-      expect(store.coins, 0);
+      expect(store.coins, paid);
 
       ads.rewardSucceeds = true;
       await tester.tap(find.byKey(const ValueKey('dialog_ad')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('看廣告再來一輪，開局就是大胃王時間'), findsNothing);
-      expect(store.coins, greaterThan(0), reason: '上一輪的金幣先發');
+      expect(store.coins, paid, reason: '上一輪的金幣只發一次');
       expect(textOf(tester, 'table_count'), isNot('20/20'), reason: '新的一輪');
       expect(find.text('開局大胃王時間！前 5 組分數 ×2'), findsOneWidget);
       expect(textOf(tester, 'combo'), contains('大胃王時間 ×2'));
@@ -3372,12 +3373,12 @@ void main() {
       expect(findCoinText('購買成功，獲得 🪙 ${coinPacks.first.coins}'), findsOneWidget);
     });
 
-    testWidgets('正式版還沒串接付款：購買只會顯示即將開放，不會給金幣', (tester) async {
+    testWidgets('正式版還沒串接付款：購買只會顯示連不上商店，不會給金幣', (tester) async {
       await pumpShop(tester, purchases: DevPurchaseService(enabled: false));
       await tester.tap(find.byKey(const ValueKey('pack_coins_30')));
       await tester.pump();
       expect(store.coins, 0);
-      expect(find.text('金幣攤即將開放，敬請期待'), findsOneWidget);
+      expect(find.text('連不上商店，請檢查網路後再試一次'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('buy_remove_ads')));
       await tester.pump();
       expect(store.adsRemoved, isFalse);
@@ -3943,8 +3944,8 @@ void main() {
       final coins = store.coins;
       await tapAndSettle(tester, find.byKey(const ValueKey('dialog_ad')));
       await tester.pump(const Duration(seconds: 1));
-      expect(store.coins, greaterThan(coins));
-      expect((store.coins - coins).isEven, isTrue, reason: '金幣 ×2');
+      expect(coins, greaterThan(0), reason: '結算時先發一份');
+      expect(store.coins, coins * 2, reason: '看完廣告再補一份');
     });
 
     testWidgets('排行榜：可以用時上面多一個排行榜按鈕，點了打開大胃王的排行榜；不能用時不顯示', (tester) async {
@@ -4000,20 +4001,20 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       var now = DateTime(2026, 11, 20, 10, 0);
       final store = await ProgressStore.load(clock: () => now);
-      var r = planReminder(store, now);
+      var r = planReminders(store, now).first;
       expect(r.at, DateTime(2026, 11, 20, reminderHour));
       expect(r.body, contains('簽到獎勵'));
       expect(r.body, contains('免費轉盤'));
 
       await store.checkIn();
       await store.claimWheel(0, byAd: false);
-      r = planReminder(store, now);
+      r = planReminders(store, now).first;
       expect(r.at, DateTime(2026, 11, 21, reminderHour), reason: '今天都領完了，明天再提醒');
 
       now = DateTime(2026, 11, 20, 21, 0);
-      expect(planReminder(store, now).at, DateTime(2026, 11, 21, reminderHour), reason: '過了 8 點就排明天');
+      expect(planReminders(store, now).first.at, DateTime(2026, 11, 21, reminderHour), reason: '過了 8 點就排明天');
       now = DateTime(2026, 12, 31, 22, 0);
-      expect(planReminder(store, now).at, DateTime(2027, 1, 1, reminderHour), reason: '跨年也對');
+      expect(planReminders(store, now).first.at, DateTime(2027, 1, 1, reminderHour), reason: '跨年也對');
     });
 
     testWidgets('設定：每日提醒開關，要先允許通知；關掉會取消提醒', (tester) async {
@@ -4402,7 +4403,7 @@ void main() {
       await settle(tester);
       expect(store.tutorialDone, isTrue);
       expect(find.byKey(const ValueKey('tutorial_tip')), findsNothing);
-      expect(events, ['tutorial_begin', 'tutorial_complete']);
+      expect(events.where((e) => e.startsWith('tutorial')), ['tutorial_begin', 'tutorial_complete']);
       await tester.pump(const Duration(seconds: 5)); // 過關後結算視窗的延遲跑完
     });
 
@@ -5226,7 +5227,7 @@ void main() {
             key: const ValueKey('go'),
             onPressed: () async => result = await showPoliceGame(
               context,
-              menu: [foods.first, foods[1]],
+              flavors: const [CutletFlavor.spicy, CutletFlavor.plum],
               seconds: StallEventRules.policeSeconds,
               onEscaped: () async => escaped++,
               onCaught: () async {
@@ -5241,33 +5242,77 @@ void main() {
       return () async => (result: result, escaped: escaped, caught: caught);
     }
 
-    testWidgets('突發事件：警察來了，限時內把 6 樣小吃都點掉就躲過，拿機靈獎', (tester) async {
+    testWidgets('突發事件：警察來了，限時內把 6 樣東西都點掉就躲過，拿機靈獎', (tester) async {
       await setUpStore(tester, const {});
       final state = await pumpPoliceGame(tester);
       await tester.pump();
       await tapAndSettle(tester, find.byKey(const ValueKey('go')));
       expect(find.byKey(const ValueKey('police_game')), findsOneWidget);
-      expect(find.text('快把 6 樣小吃收進推車！'), findsOneWidget);
+      expect(find.text('快把 6 樣東西收進推車！'), findsOneWidget);
+      // 收的是擺攤的東西：油鍋、紙袋雞排、兩種口味的雞排和粉罐
+      final cutlets = tester.widgetList<FlavorCutlet>(
+          find.descendant(of: find.byKey(const ValueKey('police_game')), matching: find.byType(FlavorCutlet)));
+      expect(cutlets.map((c) => c.flavor).toSet(), {CutletFlavor.spicy, CutletFlavor.plum});
+      for (final art in ['wok', 'cutlet_bag', 'powder_spicy', 'powder_plum']) {
+        expect(find.image(AssetImage('assets/street/$art.png')), findsOneWidget, reason: art);
+      }
       double scaleOf(int i) => tester
           .widget<AnimatedScale>(
               find.ancestor(of: find.byKey(ValueKey('police_item_$i')), matching: find.byType(AnimatedScale)))
           .scale;
       await tester.tap(find.byKey(const ValueKey('police_item_2')));
       await tester.pump(const Duration(milliseconds: 200));
-      expect(scaleOf(2), 0, reason: '點到的小吃縮小收走');
+      expect(scaleOf(2), 0, reason: '點到的收走');
       expect(scaleOf(0), 1);
+      expect(find.byKey(const ValueKey('police_flying_2')), findsOneWidget, reason: '飛進推車');
+      expect(find.text('1/6'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 320));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('police_flying_2')), findsNothing, reason: '落進推車了');
       for (var i = 0; i < StallEventRules.policeItems; i++) {
         if (i == 2) continue; // 已經收走了
         await tester.tap(find.byKey(ValueKey('police_item_$i')));
         await tester.pump(const Duration(milliseconds: 200));
       }
-      await settle(tester);
+      expect((await state()).escaped, 1, reason: '點完當下就算躲過，不用等動畫');
+      // 推走攤車 → 警察追進來撲空 → 掉頭走掉
+      var lost = false;
+      for (var i = 0; i < 52; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        if (i == 8) expect(find.byKey(const ValueKey('police_chase')), findsOneWidget);
+        lost = lost || find.byKey(const ValueKey('police_lost')).evaluate().isNotEmpty;
+      }
+      expect(lost, isTrue, reason: '咦？人呢？');
+      expect(tester.takeException(), isNull);
       expect(find.byKey(const ValueKey('police_escaped')), findsOneWidget);
-      expect(findCoinText('反應真快，機靈獎 🪙 10'), findsOneWidget);
+      expect(find.text('機靈獎'), findsOneWidget);
+      expect(findCoinText('+🪙 10'), findsOneWidget);
       await tapAndSettle(tester, find.byKey(const ValueKey('event_ok')));
       final r = await state();
       expect(r.result, isTrue);
       expect((r.escaped, r.caught), (1, 0));
+    });
+
+    testWidgets('突發事件：警察小遊戲在小螢幕不用捲動，6 樣都點得到', (tester) async {
+      await setUpStore(tester, const {});
+      await pumpPoliceGame(tester);
+      tester.view.physicalSize = const Size(320 * 3, 568 * 3);
+      tester.view.devicePixelRatio = 3;
+      await tester.pump();
+      await tapAndSettle(tester, find.byKey(const ValueKey('go')));
+      expect(tester.getRect(find.byKey(const ValueKey('police_item_5'))).bottom, lessThanOrEqualTo(550));
+      expect(tester.getRect(find.byKey(const ValueKey('police_cart'))).bottom, lessThanOrEqualTo(550),
+          reason: '推車也看得到');
+      expect(tester.takeException(), isNull);
+      for (var i = 0; i < StallEventRules.policeItems; i++) {
+        await tester.tap(find.byKey(ValueKey('police_item_$i')));
+      }
+      await settle(tester);
+      await settle(tester);
+      final scene = find.byKey(const ValueKey('police_chase_skip'));
+      expect(tester.getRect(scene).bottom, lessThanOrEqualTo(550));
+      await tapAndSettle(tester, scene);
+      expect(find.byKey(const ValueKey('police_escaped')), findsOneWidget, reason: '點一下跳過動畫');
     });
 
     testWidgets('突發事件：時間到沒收完就被抓，沒收收入、暫停營業', (tester) async {
@@ -5279,7 +5324,9 @@ void main() {
       await tester.pump(const Duration(seconds: StallEventRules.policeSeconds));
       await settle(tester);
       expect(find.byKey(const ValueKey('police_caught')), findsOneWidget);
-      expect(findCoinText('沒收 🪙 40，暫停營業 1 小時'), findsOneWidget);
+      expect(find.text('被沒收'), findsOneWidget);
+      expect(findCoinText('-🪙 40'), findsOneWidget);
+      expect(find.text('暫停營業 1 小時，先休息一下吧'), findsOneWidget);
       expect(find.byKey(const ValueKey('police_item_1')), findsNothing, reason: '結束後換成結果，不能再點');
       await tapAndSettle(tester, find.byKey(const ValueKey('event_ok')));
       final r = await state();
@@ -5308,15 +5355,27 @@ void main() {
         ),
       ));
       await tapAndSettle(tester, find.byKey(const ValueKey('tour')));
-      expect(findCoinText('一口氣買了 10 份，多賺 🪙 30！'), findsOneWidget);
+      expect(find.text('賣出 10 份'), findsOneWidget);
+      expect(findCoinText('+🪙 30'), findsOneWidget);
+      expect(find.text('收入放進攤位了，記得去領！'), findsOneWidget);
       await tapAndSettle(tester, find.byKey(const ValueKey('event_ok')));
       await tapAndSettle(tester, find.byKey(const ValueKey('soldout')));
-      expect(find.text('觀光團來了，可惜食材賣完了…快去翻牌補貨！'), findsOneWidget);
+      expect(find.text('可惜食材賣完了…快去翻牌補貨！'), findsOneWidget);
       await tapAndSettle(tester, find.byKey(const ValueKey('event_ok')));
       await tapAndSettle(tester, find.byKey(const ValueKey('star')));
-      expect(find.text('網紅幫你拍照上傳，接下來 2 小時客人加倍！'), findsOneWidget);
+      expect(find.text('客人加倍'), findsOneWidget);
+      expect(find.text('2 小時'), findsOneWidget);
+      expect(find.byKey(const ValueKey('event_photo')), findsOneWidget, reason: '拍到玩家的攤車');
       await tapAndSettle(tester, find.byKey(const ValueKey('event_ok')));
       expect(find.byKey(const ValueKey('event_influencer')), findsNothing);
+
+      // 小螢幕：「好」不用捲動就按得到
+      tester.view.physicalSize = const Size(320 * 3, 568 * 3);
+      tester.view.devicePixelRatio = 3;
+      await tester.pump();
+      await tapAndSettle(tester, find.byKey(const ValueKey('star')));
+      expect(tester.getRect(find.byKey(const ValueKey('event_ok'))).bottom, lessThanOrEqualTo(556));
+      expect(tester.takeException(), isNull);
     });
 
     /// 開張 4 天、還沒領 100 金幣的攤位，進夜市街會發生指定的事件。
@@ -5365,19 +5424,18 @@ void main() {
         await tester.pump(const Duration(milliseconds: 50));
       }
       expect(sounds.played.where((s) => s == Sfx.flip).length, greaterThanOrEqualTo(StallEventRules.policeItems));
-      await settle(tester);
+      await runFor(tester, 1000);
+      await tapAndSettle(tester, find.byKey(const ValueKey('police_chase_skip')));
       await tapAndSettle(tester, find.byKey(const ValueKey('event_ok')));
-      expect(find.text('咦？人呢？'), findsOneWidget);
-      expect(find.byKey(const ValueKey('street_police_leaving')), findsOneWidget);
+      expect(find.byKey(const ValueKey('street_police')), findsNothing, reason: '警察在動畫裡就撲空走掉了');
+      expect(find.text('嘿嘿，跑得快！'), findsOneWidget);
       expect(find.byKey(const ValueKey('street_player_smug')), findsOneWidget, reason: '躲過了很得意');
       expect(find.byKey(const ValueKey('street_passerby_shout')), findsNothing, reason: '警察走了，路人回去逛');
       expect(find.byKey(const ValueKey('street_siren')), findsNothing);
       expect(store.coins, 10);
       expect(store.stallPausedUntil, isNull);
-      await runFor(tester, 2600);
-      expect(find.byKey(const ValueKey('street_police')), findsNothing, reason: '走出畫面');
+      await runFor(tester, 800);
       expect(find.byKey(const ValueKey('street_right')), findsOneWidget, reason: '事件結束可以走動');
-      expect(find.text('嘿嘿，跑得快！'), findsOneWidget);
       await runFor(tester, 2000);
       expect(find.byKey(const ValueKey('street_player_normal')), findsOneWidget, reason: '過一下子恢復笑臉');
       expect(find.byKey(const ValueKey('street_player_line')), findsNothing);
@@ -5395,7 +5453,7 @@ void main() {
       await runFor(tester, StallEventRules.policeSeconds * 1000 + 300);
       expect(sounds.played.where((s) => s == Sfx.hurry || s == Sfx.hurryTock).length, StallEventRules.policeSeconds - 1,
           reason: '每秒滴答一聲');
-      expect(findCoinText('沒收 🪙 20，暫停營業 1 小時'), findsOneWidget);
+      expect(findCoinText('-🪙 20'), findsOneWidget);
       await tapAndSettle(tester, find.byKey(const ValueKey('event_ok')));
       expect(store.stallPending, 80);
       expect(store.stallPausedUntil, isNotNull);
@@ -5504,7 +5562,7 @@ void main() {
       expect(sounds.played, isNot(contains(Sfx.coin)));
       await runFor(tester, 1200);
       expect(find.byKey(const ValueKey('event_tourGroup')), findsOneWidget);
-      expect(find.text('觀光團來了，可惜食材賣完了…快去翻牌補貨！'), findsOneWidget);
+      expect(find.text('可惜食材賣完了…快去翻牌補貨！'), findsOneWidget);
       await tapAndSettle(tester, find.byKey(const ValueKey('event_ok')));
       await runFor(tester, 5000);
       expect(find.byKey(const ValueKey('street_tour_0')), findsNothing);
@@ -5533,7 +5591,8 @@ void main() {
       await runFor(tester, 2400);
       expect(find.byKey(const ValueKey('event_tourGroup')), findsOneWidget);
       final coins = store.stallPending - 100;
-      expect(findCoinText('觀光團想買 10 份，庫存只剩 3 份…多賺 🪙 $coins，快去翻牌補貨！'), findsOneWidget);
+      expect(find.text('觀光團想買 10 份，庫存只剩 3 份…快去翻牌補貨！'), findsOneWidget);
+      expect(findCoinText('+🪙 $coins'), findsOneWidget);
       expect(store.stallStock, 0);
       await tapAndSettle(tester, find.byKey(const ValueKey('event_ok')));
       await runFor(tester, 5000);
@@ -5803,6 +5862,7 @@ void main() {
       await tapAndSettle(tester, find.byKey(const ValueKey('start_fish')));
       expect(find.byType(GoldfishScreen), findsOneWidget, reason: '還有 1 張送的，直接進去');
       expect(store.playTickets, 0);
+      tester.state<GoldfishScreenState>(find.byType(GoldfishScreen)).game.started = true; // 玩過了，離開不退券
       await tapAndSettle(tester, find.byKey(const ValueKey('back')));
       await settle(tester);
 
@@ -5819,6 +5879,7 @@ void main() {
       expect(ads.rewardedShown, 1);
       expect(find.byType(GoldfishScreen), findsOneWidget);
       expect(store.playTickets, 0, reason: '換到的那張用掉了');
+      tester.state<GoldfishScreenState>(find.byType(GoldfishScreen)).game.started = true; // 玩過了，離開不退券
       await tapAndSettle(tester, find.byKey(const ValueKey('back')));
       await settle(tester);
 
@@ -5827,6 +5888,7 @@ void main() {
       await tapAndSettle(tester, find.byKey(const ValueKey('ticket_buy')));
       expect(find.byType(GoldfishScreen), findsOneWidget);
       expect(store.coins, 10);
+      tester.state<GoldfishScreenState>(find.byType(GoldfishScreen)).game.started = true; // 玩過了，離開不退券
       await tapAndSettle(tester, find.byKey(const ValueKey('back')));
       await settle(tester);
 
@@ -6153,13 +6215,40 @@ void main() {
         'stall_stock': 0
       });
       await openStall(tester);
-      expect(find.byKey(const ValueKey('stall_quiet')), findsOneWidget);
+      expect(find.byKey(const ValueKey('stall_quiet')), findsNothing, reason: '人氣不低，燈還亮著');
       expect(find.byKey(const ValueKey('stall_sold_out_hint')), findsOneWidget);
       expect(find.byKey(const ValueKey('stall_popularity_perk')), findsNothing);
       expect(find.byKey(const ValueKey('stall_sold_out')), findsOneWidget);
-      expect(find.text('沒東西吃…'), findsOneWidget);
       expect(find.text('冷冷清清'), findsNothing, reason: '人氣照常顯示');
+      expect(find.byKey(const ValueKey('stall_customer_1')), findsOneWidget, reason: '客人站著等補貨');
+      expect(find.byKey(const ValueKey('stall_waiting_line')), findsOneWidget);
+      expect(find.byKey(const ValueKey('stall_passerby')), findsNothing);
+      expect(find.byKey(const ValueKey('stall_order')), findsNothing, reason: '沒食材不會有新的點單');
+      expect(find.byKey(const ValueKey('stall_next_customer')), findsNothing);
+      expect(find.text('補貨後客人就會上門'), findsOneWidget);
+      expect(find.text('食材賣光了，補貨後才有收入'), findsOneWidget);
       expect(tester.takeException(), isNull);
+
+      // 旁邊的按鈕直接走回翻牌攤
+      await tapAndSettle(tester, find.byKey(const ValueKey('stall_restock_now')));
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.byKey(const ValueKey('street_panel_cards')), findsOneWidget);
+    });
+
+    testWidgets('我的攤位：食材賣光、人氣也冷清，才只有一個路人', (tester) async {
+      await pumpHome(tester, saved: {
+        'stall_last': DateTime.now().toIso8601String(),
+        'stall_flavors': ['original'],
+        'stall_heat': 26.0,
+        'stall_heat_at': DateTime.now().toIso8601String(),
+        'stall_stock': 0,
+      });
+      await openStall(tester);
+      expect(find.byKey(const ValueKey('stall_quiet')), findsOneWidget);
+      expect(find.byKey(const ValueKey('stall_passerby')), findsOneWidget);
+      expect(find.text('沒東西吃…'), findsOneWidget);
     });
 
     testWidgets('夜市街：小人走過去要時間，越遠走越久，走到了停在那一攤前面', (tester) async {
@@ -6460,7 +6549,7 @@ void main() {
       }
     });
 
-    testWidgets('夜市街：生意好時路人走到我的攤位櫃台前坐下；沒開的攤位前也會說話；台詞每圈換一句', (tester) async {
+    testWidgets('夜市街：生意好時路人會稱讚我的攤位；沒開的攤位前也會說話；台詞每圈換一句', (tester) async {
       Future<bool> waitFor(String text) async {
         for (var i = 0; i < 500; i++) {
           if (find.text(text).evaluate().isNotEmpty) return true;
@@ -6468,9 +6557,6 @@ void main() {
         }
         return false;
       }
-
-      Finder boy() => find.byWidgetPredicate((w) =>
-          w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/street/walker_1.png');
 
       await pumpHome(tester);
       // 攤位生意好：3 道菜、食材夠
@@ -6482,18 +6568,7 @@ void main() {
       expect(store.stallStats.busy, isTrue);
 
       await tapAndSettle(tester, find.byKey(const ValueKey('play')));
-      final streetFeet = tester.getRect(boy()).bottom;
-      // 男孩繞到我的攤位：走到櫃台前面坐上板凳（比街上高），坐下時說生意好的話
-      final seated = find.byKey(const ValueKey('street_sit_assets/street/walker_1.png'));
-      Finder boySays(String text) => find.descendant(
-          of: find.ancestor(of: seated, matching: find.byType(Column)).first, matching: find.text(text));
-      var bought = false;
-      for (var i = 0; i < 200 && !bought; i++) {
-        await tester.pump(const Duration(milliseconds: 500));
-        bought = seated.evaluate().isNotEmpty && boySays('哇，好香！排隊排隊！').evaluate().isNotEmpty;
-      }
-      expect(bought, isTrue, reason: '生意好');
-      expect(tester.getRect(seated).bottom, lessThan(streetFeet - 20), reason: '坐在櫃台前的板凳上');
+      expect(await waitFor('哇，好香！排隊排隊！'), isTrue, reason: '生意好');
 
       expect(await waitFor('這攤什麼時候開啊？'), isTrue, reason: '沒開的攤位');
       expect(await waitFor('來玩翻牌囉！'), isTrue);
@@ -6556,6 +6631,8 @@ void main() {
       }
       expect(talked, isTrue, reason: '記者輪到時會說話');
       // 路人在粉絲前後各畫一份同步走：任何時候每位路人都只看得到一個
+      // （坐上板凳、離開時淡出淡入那 0.2 秒除外：不能連續兩次都看到兩個）
+      var doubled = <String>{};
       for (var t = 0; t < 60; t++) {
         await tester.pump(const Duration(milliseconds: 500));
         final counts = <String, int>{};
@@ -6564,7 +6641,12 @@ void main() {
             counts[assetName] = (counts[assetName] ?? 0) + 1;
           }
         }
-        expect(counts.values.every((c) => c == 1), isTrue, reason: '第 ${t / 2} 秒：$counts');
+        final twice = {
+          for (final e in counts.entries)
+            if (e.value > 1) e.key
+        };
+        expect(twice.intersection(doubled), isEmpty, reason: '第 ${t / 2} 秒：$counts');
+        doubled = twice;
       }
 
       await prefs.setString('stall_pause_until', later);
@@ -6648,7 +6730,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('夜市街：小女生和小男生輪流坐板凳吃、會說話；排隊的人不會同時坐著', (tester) async {
+    testWidgets('夜市街：三張板凳隨機輪流坐不同客人；同一個人不會同時坐兩張、也不會又坐又在街上', (tester) async {
       await pumpHome(tester, saved: {
         'coins': 1000,
         'stall_last': DateTime.now().toIso8601String(),
@@ -6662,31 +6744,60 @@ void main() {
         return at.evaluate().isEmpty ? null : (tester.widget<Image>(at).image as AssetImage).assetName;
       }
 
-      expect(sitting(0), isNotNull, reason: '一進來就有人坐著');
-      final middle = <String?>{}, right = <String?>{}, lines = <String>{};
-      for (var t = 0; t < 1000; t++) {
+      Finder standing(String image) => find
+          .byWidgetPredicate((w) => w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == image);
+      final bySitArt = {for (final d in StallDiners.all) d.sit: d.image};
+
+      expect([0, 1, 2].map(sitting), everyElement(isNotNull), reason: '生意好：一進來三張都有人');
+      bool flipped(int i) =>
+          tester
+              .widget<Transform>(
+                  find.ancestor(of: find.byKey(ValueKey('street_seat_sit_$i')), matching: find.byType(Transform)).first)
+              .transform
+              .storage[0] <
+          0;
+      expect([0, 1, 2].map(flipped), [false, false, true], reason: '最右邊那位朝左，大家都面向攤位中間');
+      final seen = [<String?>{}, <String?>{}, <String?>{}], lines = <String>{};
+      final last = <String?>[null, null, null];
+      final since = [0, 0, 0];
+      for (var t = 0; t < 1500; t++) {
         await tester.pump(const Duration(milliseconds: 200));
-        final a = sitting(0), b = sitting(1);
-        middle.add(a);
-        right.add(b);
-        if (a != null) expect(a, isNot(b), reason: '不會有兩個一樣的人');
-        expect([0, 1].where((i) => find.byKey(ValueKey('street_seat_line_$i')).evaluate().isNotEmpty).length,
-            lessThanOrEqualTo(1),
-            reason: '說話錯開，泡泡不會疊在一起');
-        for (final i in [0, 1]) {
-          final line = find.byKey(ValueKey('street_seat_line_$i'));
-          if (line.evaluate().isNotEmpty) lines.add(tester.widget<SpeechBubble>(line).text);
+        final now = [0, 1, 2].map(sitting).toList();
+        final people = now.whereType<String>().toList();
+        for (var i = 0; i < 3; i++) {
+          expect(find.byKey(ValueKey('street_stool_$i')), now[i] == null ? findsOneWidget : findsNothing,
+              reason: '板凳一直都在：沒人坐是空的，有人坐就是坐著的那張');
+        }
+        expect(people.toSet(), hasLength(people.length), reason: '不會有兩個一樣的人');
+        for (var i = 0; i < 3; i++) {
+          seen[i].add(now[i]);
+          if (now[i] != last[i]) {
+            last[i] = now[i];
+            since[i] = t;
+          }
+          // 坐滿 1 秒後（淡出完）街上就沒有另一個他
+          if (now[i] != null && t - since[i] > 5) {
+            expect(standing(bySitArt[now[i]]!), findsNothing, reason: now[i]);
+          }
+        }
+        final talking = [0, 1, 2].where((i) => find.byKey(ValueKey('street_seat_line_$i')).evaluate().isNotEmpty);
+        expect(talking.length, lessThanOrEqualTo(1), reason: '同時只有一位說話');
+        for (final i in talking) {
+          lines.add(tester.widget<SpeechBubble>(find.byKey(ValueKey('street_seat_line_$i'))).text);
         }
       }
-      expect(middle, hasLength(3), reason: '女生、男生輪流，中間會空著：$middle');
-      expect(right, hasLength(3));
+      for (final s in seen) {
+        expect(s, contains(null), reason: '中間會空著');
+        expect(s.length, greaterThanOrEqualTo(4), reason: '每張板凳都換過好幾位：$s');
+      }
+      expect(seen.expand((s) => s).toSet().length, greaterThanOrEqualTo(8), reason: '不是固定那幾位');
       expect(lines.length, greaterThanOrEqualTo(4), reason: '$lines');
 
       // 有人排隊：右邊板凳讓出來；排隊的那位不會同時坐著
       final prefs = await SharedPreferences.getInstance();
-      for (final (who, kid) in [('walker_8.', 'girl'), ('walker_6.', 'boy')]) {
-        await prefs.setInt('stall_order_customer',
-            List.generate(20, (n) => n).firstWhere((n) => StallCustomers.of(n).image.contains(who)));
+      for (final who in ['walker_8.', 'walker_3.']) {
+        final n = List.generate(30, (n) => n).firstWhere((n) => StallCustomers.of(n).image.contains(who));
+        await prefs.setInt('stall_order_customer', n);
         await prefs.setInt('stall_order_queue', 1);
         await prefs.setString('stall_order_food', 'chicken_cutlet');
         await prefs.setStringList('stall_order_flavors', ['spicy']);
@@ -6695,39 +6806,21 @@ void main() {
         await tester.pump();
         for (var t = 0; t < 300; t++) {
           await tester.pump(const Duration(milliseconds: 500));
-          expect(sitting(1), isNull, reason: '排隊第一位站在這裡');
-          expect(sitting(0) ?? '', isNot(contains(kid)));
+          expect(sitting(2), isNull, reason: '排隊第一位站在這裡');
+          for (final i in [0, 1]) {
+            if (sitting(i) case final sit?) expect(bySitArt[sit], isNot(contains(who)));
+          }
         }
       }
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('夜市街：生意好時藍衣路人會坐上攤位左邊的板凳約 20～60 秒，再起身離開', (tester) async {
-      await pumpHome(tester, saved: {
-        'stall_last': DateTime.now().toIso8601String(),
-        'stall_menu': ['bubble_tea', 'grilled_squid', 'oyster_omelet'],
-        'stall_stock': 40,
-      });
-      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
-      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_mine')));
-      final seat = find.byKey(const ValueKey('street_sit_assets/street/walker_1.png'));
-      var sat = -1, stood = -1;
-      for (var t = 0; t < 1200 && stood < 0; t++) {
-        await tester.pump(const Duration(milliseconds: 200));
-        final on = seat.evaluate().isNotEmpty;
-        if (on && sat < 0) {
-          sat = t;
-          // 坐在左邊板凳（插畫 x 227）上；圖上板凳偏左 35.5px，整張圖中心往右補 35.5×31/115
-          final street = tester.getRect(find.byKey(const ValueKey('street_scroll')));
-          final k = street.height / 576;
-          final scroll = tester.state<ScrollableState>(find.byType(Scrollable).first).position.pixels;
-          expect(tester.getCenter(seat).dx + scroll - street.left, closeTo((227 + 35.5 * 31 / 115) * k, 6));
-        }
-        if (!on && sat >= 0) stood = t;
+    test('坐著吃的客人：圖都在、名單不重複', () {
+      expect(StallDiners.all.map((d) => d.image).toSet(), hasLength(StallDiners.all.length));
+      for (final d in StallDiners.all) {
+        expect(File(d.image).existsSync(), isTrue, reason: d.image);
+        expect(File(d.sit).existsSync(), isTrue, reason: d.sit);
       }
-      expect(sat, greaterThanOrEqualTo(0), reason: '有坐下來');
-      expect((stood - sat) * 0.2, inInclusiveRange(16.5, 63.5), reason: '坐約 20、40 或 60 秒');
-      expect(tester.takeException(), isNull);
     });
 
     testWidgets('夜市街：我的攤位有人氣火焰，櫃台前只站著真的在排隊的客人', (tester) async {
@@ -6768,7 +6861,7 @@ void main() {
       await reopenStreet();
       expect(find.descendant(of: find.byKey(const ValueKey('street_mine_popularity')), matching: find.text('賣完了')),
           findsOneWidget);
-      expect(queue(), 0, reason: '都招呼完了');
+      expect(queue(), 3, reason: '人氣高，客人站著等補貨');
     });
 
     testWidgets('設定裡也可以打開玩法說明', (tester) async {

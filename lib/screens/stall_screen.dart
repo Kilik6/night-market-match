@@ -116,11 +116,11 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
     if (!mounted || _checkingOrder || _servedFood != null || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
     _checkingOrder = true;
     final hadOrder = _store.stallOrder != null;
-    final before = _store.stallQueue;
+    final before = _store.stallLine;
     await _store.maybeNewStallOrder(widget.launcher.random ?? _random);
     _checkingOrder = false;
     if (!mounted) return;
-    if (before == 0 && _store.stallQueue > 0) _customersArrive();
+    if (before == 0 && _store.stallLine > 0) _customersArrive();
     // 有單才需要每秒重畫（倒數），單剛消失也重畫一次
     if (hadOrder || _store.stallOrder != null || _store.stallNextCustomerAt != null) setState(() {});
   }
@@ -177,11 +177,11 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
   Future<void> _start() async {
     // 開張（付開張費）在夜市街做，這裡只結算
     await _store.settleStall();
-    final before = _store.stallQueue;
+    final before = _store.stallLine;
     await _store.maybeNewStallOrder(widget.launcher.random ?? _random);
     await _store.syncRival();
     if (!mounted) return;
-    if (before == 0 && _store.stallQueue > 0) _customersArrive();
+    if (before == 0 && _store.stallLine > 0) _customersArrive();
     setState(() {});
     await _showRivalResult();
   }
@@ -223,14 +223,21 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
 
   Future<void> _collect({required bool doubled}) async {
     if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await _collectNow(doubled: doubled);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _collectNow({required bool doubled}) async {
     if (doubled) {
-      setState(() => _busy = true);
       final sounds = widget.launcher.sounds;
       sounds.pauseMusic();
       final earned = await widget.launcher.ads.showRewarded();
       sounds.resumeMusic();
       if (!mounted) return;
-      setState(() => _busy = false);
       if (!earned) {
         _toast(l10n.stall12);
         return;
@@ -306,8 +313,13 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
   }
 
   Future<void> _upgrade() async {
+    if (_busy) return; // 連點兩次只升一級
+    _busy = true;
     final before = StallLook.of(_store.stallLevel);
-    if (!await _store.upgradeStall()) {
+    final done = await _store.upgradeStall();
+    _busy = false;
+    if (!done) {
+      if (!mounted) return;
       _toast(l10n.stall24);
       return;
     }
@@ -502,6 +514,12 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
                     key: const ValueKey('stall_next_customer'), style: _night.copyWith(fontSize: 14)),
               ),
               const SizedBox(height: 8),
+            ] else if (_store.stallSoldOut && _store.stallPausedUntil == null && _store.stallOrdersLeftToday > 0) ...[
+              Center(
+                child: Text(l10n.stallSoldOutNext,
+                    key: const ValueKey('stall_sold_out_next'), style: _night.copyWith(fontSize: 14)),
+              ),
+              const SizedBox(height: 8),
             ],
             _inset(_income(stats)),
             const SizedBox(height: 8),
@@ -687,13 +705,13 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
     );
   }
 
-  /// 攤位街景：生意好時客人排隊、頭上冒金幣；冷清時燈暗一半，路人走掉。
+  /// 攤位街景：生意好時客人排隊、頭上冒金幣；人氣冷清時燈暗一半，路人走掉。食材賣光但有人氣時客人站著等補貨。
   /// 裝潢分頁：街景只放攤車（沒有客人和菜單），置中放大，焦點是裝潢。
   bool get _showcase => _tab == _StallTab.decor;
 
   Widget _hero(StallStats stats) {
     final menu = _store.stallFlavors;
-    final quiet = stats.deserted && !_showcase;
+    final quiet = stats.quiet && !_showcase;
     final soldOut = stats.stock <= 0 && !_showcase;
     final pausedUntil = _showcase ? null : _store.stallPausedUntil;
     final look = _oldLook ?? StallLook.of(stats.level);
@@ -1009,7 +1027,8 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
   static const _maxCustomers = StallOrderRules.maxGroup;
   static const _passerby = 'assets/street/walker_2.png';
 
-  /// 畫面上的客人就是這一批還沒拿到菜的（[ProgressStore.stallQueue]），最前面那位說的就是正在等的單。
+  /// 畫面上的客人就是這一批還沒拿到菜的（[ProgressStore.stallLine]），最前面那位說的就是正在等的單；
+  /// 食材賣光時是等補貨的人。
   Widget _people(StallStats stats, double width) {
     const personH = 100.0;
     const bottom = 14.0;
@@ -1055,7 +1074,7 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
     final paused = _store.stallPausedUntil != null;
     final serving = _servedFood != null;
     // 正在遞菜的那位已經從隊伍裡扣掉了，畫面上還要算他
-    final count = min(_maxCustomers, (paused ? 0 : _store.stallQueue) + (serving ? 1 : 0));
+    final count = min(_maxCustomers, (paused ? 0 : serving ? _store.stallQueue + 1 : _store.stallLine));
     // 冷清或暫停營業、沒有客人：只有一個路人經過
     if (count == 0) {
       if (!paused && !stats.deserted) return const SizedBox.shrink();
@@ -1100,7 +1119,12 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
         walkIn(i, person(queue[i].image, x(i), facingLeft: !queue[i].facesLeft, key: ValueKey('stall_customer_$i'))),
       // 慶祝時先不說話，讓位給橫幅
       if (_store.stallOrder case final order? when _newLook == null && !_arriving)
-        above(x(0), SpeechBubble(order.speech)),
+        above(x(0), SpeechBubble(order.speech))
+      else if (_store.stallWaiting > 0 && _newLook == null && !_arriving) ...[
+        above(x(0), SpeechBubble(l10n.stallSoldOutLine1, key: const ValueKey('stall_waiting_line'))),
+        // 站得夠開才讓最後一位也說話，泡泡才不會疊在一起
+        if (x(count - 1) - x(0) >= 110) above(x(count - 1), SpeechBubble(l10n.stallSoldOutLine2)),
+      ],
     ]);
   }
 
@@ -1291,9 +1315,28 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
         const SizedBox(height: 2),
         // 賣光時沒生意，這行改提醒補貨
         if (stats.soldOut)
-          Text(l10n.stallSoldOutHint,
-              key: const ValueKey('stall_sold_out_hint'),
-              style: _night.copyWith(color: const Color(0xFFFFB3A0), fontSize: 13))
+          Row(
+            children: [
+              Expanded(
+                child: Text(l10n.stallSoldOutHint,
+                    key: const ValueKey('stall_sold_out_hint'),
+                    style: _night.copyWith(color: const Color(0xFFFFB3A0), fontSize: 13)),
+              ),
+              const SizedBox(width: 8),
+              SizedBox(
+                width: 112,
+                child: _button(
+                  key: 'stall_restock_now',
+                  label: l10n.stall23,
+                  color: _restockBlue,
+                  edge: _restockEdge,
+                  height: 36,
+                  fontSize: 14,
+                  onTap: _goRestock,
+                ),
+              ),
+            ],
+          )
         else
           Text(l10n.stallPopularityPerk(label, group, StallOrderRules.maxCountFor(p)),
               key: const ValueKey('stall_popularity_perk'), style: _night.copyWith(fontSize: 13)),
@@ -1363,7 +1406,7 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
             ],
           ),
           const SizedBox(height: 4),
-          if (pending == 0) Text(l10n.stall33, style: _sub),
+          if (pending == 0) Text(stats.soldOut ? l10n.stallSoldOutIncome : l10n.stall33, style: _sub),
           Wrap(
             spacing: 10,
             children: [
@@ -1445,11 +1488,16 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
         title: l10n.stall21(stats.stock, stats.maxStock),
         subtitle: l10n.stall22(StallStats.restockPerMatch),
         action: l10n.stall23,
-        color: const Color(0xFF3F8FD6),
-        edge: const Color(0xFF1E4F86),
-        // 回傳 true：回到夜市街時走到翻牌攤
-        onTap: () => Navigator.of(context).pop(true),
+        color: _restockBlue,
+        edge: _restockEdge,
+        onTap: _goRestock,
       );
+
+  static const _restockBlue = Color(0xFF3F8FD6);
+  static const _restockEdge = Color(0xFF1E4F86);
+
+  /// 去翻牌補貨。回傳 true：回到夜市街時走到翻牌攤。
+  void _goRestock() => Navigator.of(context).pop(true);
 
   Widget _button({
     required String key,

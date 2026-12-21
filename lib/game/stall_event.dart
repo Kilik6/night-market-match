@@ -31,7 +31,7 @@ abstract final class StallEventRules {
   /// 躲過警察的機靈獎。
   static const escapeReward = 10;
 
-  /// 收攤小遊戲要點掉幾樣小吃、限時幾秒（減少動態效果時放寬）。
+  /// 收攤小遊戲要點掉幾樣東西、限時幾秒（減少動態效果時放寬）。
   static const policeItems = 6;
   static const policeSeconds = 5;
   static const policeSecondsRelaxed = 8;

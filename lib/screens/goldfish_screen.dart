@@ -264,6 +264,8 @@ class GoldfishScreenState extends State<GoldfishScreen> with SingleTickerProvide
     if (_closing) return;
     // 還沒撈到東西就直接離開；撈到了先結算，不會白撈
     if (game.caught.isEmpty) {
+      _closing = true;
+      if (!game.started) unawaited(refundPlayTicket(context, widget.launcher.store)); // 還沒下網就離開：退回遊戲券
       Navigator.of(context).pop();
     } else {
       setState(game.finish);
@@ -298,6 +300,8 @@ class GoldfishScreenState extends State<GoldfishScreen> with SingleTickerProvide
     // 用了道具的那局只算個人紀錄（撈幾隻），不送排行榜
     await store.recordFishCatch(game.caught.map((f) => f.kind));
     final isBest = await store.recordFishRound(count, score: usedItem ? 0 : coins);
+    // 先發金幣再跳結算，看廣告時 App 被關掉也不會白撈；看完廣告再補一份
+    if (coins > 0) await store.addCoins(coins, source: CoinSource.goldfish);
     final boards = widget.launcher.leaderboards;
     if (coins > 0 && !usedItem && boards.available) unawaited(boards.submit(Leaderboard.goldfish, coins));
     if (!mounted) return;
@@ -335,14 +339,13 @@ class GoldfishScreenState extends State<GoldfishScreen> with SingleTickerProvide
 
     final doubled = choice == ResultChoice.watchAd && await _duringAd(widget.launcher.ads.showRewarded);
     if (coins > 0) {
-      final got = doubled ? coins * 2 : coins;
-      await store.addCoins(got, source: CoinSource.goldfish, ad: doubled);
+      if (doubled) await store.addCoins(coins, source: CoinSource.goldfish, ad: true);
       if (!mounted) return;
       _sounds.play(Sfx.coin);
       if (doubled) {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: CoinText(l10n.game36(got)), duration: const Duration(seconds: 2)));
+          ..showSnackBar(SnackBar(content: CoinText(l10n.game36(coins * 2)), duration: const Duration(seconds: 2)));
       }
     }
     if (store.fishRounds % GoldfishScreen.interstitialEvery == 0 &&

@@ -19,7 +19,7 @@ void main() {
       expect(const StallStats(level: 1, dishes: 3, stock: 40).busy, isTrue);
       const soldOut = StallStats(level: 1, dishes: 3, stock: 0);
       expect((soldOut.popularity, soldOut.busy), (65, true), reason: '人氣照常顯示');
-      expect((soldOut.soldOut, soldOut.deserted, soldOut.orderPopularity), (true, true, 0));
+      expect((soldOut.soldOut, soldOut.deserted), (true, true));
       expect(soldOut.incomePerHour, 0);
       expect(const StallStats(level: 10, dishes: 5, stock: 1).popularity, 100);
     });

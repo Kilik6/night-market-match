@@ -75,7 +75,10 @@ class _Burst {
   final int seed;
 }
 
-class _GameScreenState extends State<GameScreen> {
+/// 過關存好的結果：以前的最佳星數、這次的金幣、是否刷新星數、累計玩了幾局。
+typedef _WinResult = ({int previousBest, int earned, bool isRecord, int games});
+
+class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   /// 每玩完幾局播一次插頁式廣告（過關、時間到都算）。
   static const interstitialEvery = 3;
   static const peekDuration = Duration(seconds: 2);
@@ -103,6 +106,15 @@ class _GameScreenState extends State<GameScreen> {
 
   /// 播廣告、問要不要離開時暫停倒數。
   bool _paused = false;
+
+  /// App 不在前景（回訊息、接電話、下拉通知）：倒數先停住。
+  bool _away = false;
+
+  /// 正在離開這個畫面，不要再跳結算視窗。
+  bool _leaving = false;
+
+  /// 過關當下就存好的結果，結算視窗照這個顯示。
+  Future<_WinResult>? _win;
   String _message = l10n.game01;
 
   ProgressStore get _store => widget.store;
@@ -111,14 +123,19 @@ class _GameScreenState extends State<GameScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _startLevel(widget.levelIndex.clamp(0, widget.levelList.length - 1));
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _cancelTimers();
     super.dispose();
   }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) => _away = state != AppLifecycleState.resumed;
 
   void _cancelTimers() {
     _clock?.cancel();
@@ -137,6 +154,7 @@ class _GameScreenState extends State<GameScreen> {
     _levelIndex = index;
     _bursts.clear();
     _restock = null;
+    _win = null;
     _game = MatchingGame(
       level: widget.levelList[index],
       random: widget.random,
@@ -168,7 +186,7 @@ class _GameScreenState extends State<GameScreen> {
     // 等牌翻開、換頁動畫跑完才開始倒數，玩家才看得滿 [previewSeconds] 秒
     _previewTimer = Timer(previewStartDelay, () {
       _previewTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-        if (!mounted || _paused) return; // 問要不要離開時先停住
+        if (!mounted || _paused || _away) return; // 問要不要離開、切到背景時先停住
         setState(() => _previewLeft--);
         if (_previewLeft > 0) {
           _sounds.play(Sfx.countdown);
@@ -190,7 +208,7 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   void _onTick() {
-    if (!mounted || _paused) return;
+    if (!mounted || _paused || _away) return;
     final before = _game.timeLeft;
     final timeUp = _game.tick();
     setState(() {});
@@ -203,7 +221,7 @@ class _GameScreenState extends State<GameScreen> {
       _hideTimer?.cancel();
       _sounds.play(Sfx.lose);
       Future.delayed(const Duration(milliseconds: 350), () {
-        if (mounted) _showLoseDialog();
+        if (mounted && !_leaving) _showLoseDialog();
       });
     }
   }
@@ -214,10 +232,15 @@ class _GameScreenState extends State<GameScreen> {
       ..showSnackBar(SnackBar(content: CoinText(text), duration: const Duration(seconds: 2)));
   }
 
-  void _leave() => Navigator.of(context).pop();
+  void _leave() {
+    if (_leaving) return;
+    _leaving = true;
+    Navigator.of(context).pop();
+  }
 
   /// 按重新開始：先確認（暫停倒數），確認後從頭開始。
   Future<void> _onRestart() async {
+    if (_game.isEnded) return; // 過關或時間到了，等結算視窗
     setState(() => _paused = true);
     final restart = await showDialog<bool>(
       context: context,
@@ -250,7 +273,8 @@ class _GameScreenState extends State<GameScreen> {
   /// 按返回鍵：遊戲進行中先問一下，避免誤觸。
   Future<void> _onBack() async {
     if (_game.isEnded) {
-      _leave();
+      await _win; // 過關的成績存好才離開
+      if (mounted) _leave();
       return;
     }
     setState(() => _paused = true);
@@ -373,9 +397,10 @@ class _GameScreenState extends State<GameScreen> {
     _restockFrom(food, _game.lastMatchedCards[1]);
     if (_game.isWon) {
       _clock?.cancel();
+      _win = _saveWin();
       // 等最後一組定格、特效放完，再跳出過關視窗
       Future.delayed(burstHold + MatchBurst.duration, () {
-        if (mounted) _showWinDialog();
+        if (mounted && !_leaving) _showWinDialog();
       });
     }
   }
@@ -478,17 +503,28 @@ class _GameScreenState extends State<GameScreen> {
     });
   }
 
-  Future<void> _showWinDialog() async {
+  /// 過關當下就把星數、解鎖和金幣存好：結算視窗還沒跳出來就離開、或看廣告時 App 被關掉，都不會白玩。
+  Future<_WinResult> _saveWin() async {
     // 重玩同一攤只有星數進步才發金幣，而且只拿差額（第一次過關之前是 0 顆星，就是全額）
     final previousBest = _store.bestStars(_levelIndex);
     final earned = _game.coinsEarned(previousBest: previousBest);
-    final hasNext = _levelIndex + 1 < widget.levelList.length;
+    final hasNext = _hasNext;
     final isRecord = await _store.recordStars(_levelIndex, _game.stars);
     if (hasNext) await _store.unlockUpTo(_levelIndex + 2);
     await _store.addClear();
     final games = await _store.addLevelGame();
     await _store.recordWin(stars: _game.stars, mistakes: _game.mistakes);
-    if (!mounted) return;
+    await _store.addCoins(earned, source: CoinSource.tour);
+    return (previousBest: previousBest, earned: earned, isRecord: isRecord, games: games);
+  }
+
+  bool get _hasNext => _levelIndex + 1 < widget.levelList.length;
+
+  Future<void> _showWinDialog() async {
+    final (:previousBest, :earned, :isRecord, :games) = await _win!;
+    if (!mounted || _leaving) return;
+    setState(() {}); // 招牌上的金幣更新
+    final hasNext = _hasNext;
     final newAchievements = achievements.where((a) => _store.isAchieved(a) && !_achievedAtStart.contains(a.id));
     final choice = await showDialog<ResultChoice>(
       context: context,
@@ -521,17 +557,12 @@ class _GameScreenState extends State<GameScreen> {
     );
     if (!mounted) return;
 
-    var coins = earned;
-    var watchedAd = false;
-    if (choice == ResultChoice.watchAd) {
-      watchedAd = await _watchRewarded();
-      if (watchedAd) coins *= 2;
-    }
-
-    await _store.addCoins(coins, source: CoinSource.tour, ad: watchedAd);
+    // 過關時已經發過一份，看完廣告再補一份
+    final watchedAd = choice == ResultChoice.watchAd && await _watchRewarded();
+    if (watchedAd) await _store.addCoins(earned, source: CoinSource.tour, ad: true);
     if (!mounted) return;
     _sounds.play(Sfx.coin);
-    if (watchedAd) _toast(l10n.game36(coins));
+    if (watchedAd) _toast(l10n.game36(earned * 2));
 
     // 每玩完 3 局播一次插頁式廣告；剛看完獎勵型廣告的那次不播，買了移除廣告也不播
     if (games % interstitialEvery == 0 && !watchedAd && !_store.adsRemoved) {

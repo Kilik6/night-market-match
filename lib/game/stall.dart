@@ -62,9 +62,6 @@ class StallStats {
   /// 攤位前沒什麼人：人氣冷清，或食材賣光了沒東西賣。
   bool get deserted => soldOut || quiet;
 
-  /// 點單的批數和人數看這個：賣光時不會湧來一大批客人。
-  int get orderPopularity => soldOut ? 0 : popularity;
-
   /// 每小時來幾位客人。
   int get customersPerHour => 2 + popularity ~/ 10;
 
