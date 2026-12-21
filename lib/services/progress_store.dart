@@ -7,6 +7,8 @@ import 'economy.dart';
 
 import '../game/achievements.dart';
 import '../game/card_skins.dart';
+import '../game/cooking.dart';
+import '../game/cutlet_flavor.dart';
 import '../game/daily_challenge.dart';
 import '../game/goldfish_game.dart';
 import '../game/items.dart';
@@ -63,7 +65,6 @@ class ProgressStore {
   static const _challengeLastKey = 'daily_challenge_last';
   static const _challengeBestStreakKey = 'stat_challenge_best_streak';
   static String _starsKey(int level) => 'stars_$level';
-  static String _bestScoreKey(int level) => 'best_score_$level';
   static String _itemKey(ItemType type) => 'item_${type.name}';
   static String _gearKey(GearType type) => 'gear_${type.name}';
   static String _dailyProgressKey(String id) => 'daily_p_$id';
@@ -183,7 +184,7 @@ class ProgressStore {
         coins: coins,
         stallOpened: stallOpened,
         stallLevel: stallLevel,
-        stallDishes: stallMenu.length,
+        stallDishes: stallFlavors.length,
         gearLevels: GearType.values.fold(0, (sum, g) => sum + gearLevel(g)),
         skins: ownedSkins.length,
       );
@@ -199,7 +200,6 @@ class ProgressStore {
   Future<int> addLevelGame() async {
     final next = levelGames + 1;
     await _prefs.setInt(_levelGamesKey, next);
-    await restockStall();
     return next;
   }
 
@@ -220,16 +220,6 @@ class ProgressStore {
     if (stars <= bestStars(level)) return false;
     await _prefs.setInt(_starsKey(level), stars);
     return true;
-  }
-
-  /// 這一攤的最高分（走透透重玩時只有破紀錄才發金幣）。
-  int bestScore(int level) => _prefs.getInt(_bestScoreKey(level)) ?? 0;
-
-  /// 記錄這一攤的分數，回傳原本的最高分。
-  Future<int> recordScore(int level, int score) async {
-    final before = bestScore(level);
-    if (score > before) await _prefs.setInt(_bestScoreKey(level), score);
-    return before;
   }
 
   int get totalStars => List.generate(levels.length, bestStars).reduce((a, b) => a + b);
@@ -330,8 +320,8 @@ class ProgressStore {
     '飯糰': 'rice_roll',
   };
 
-  /// 每配對成功一組就呼叫。回傳這次是否收錄了新的小吃。
-  Future<bool> recordMatch(Food food, int combo) async {
+  /// 每配對成功一組就呼叫；走透透沒有連擊，不用傳 [combo]。回傳這次是否收錄了新的小吃。
+  Future<bool> recordMatch(Food food, [int combo = 1]) async {
     final found = discoveredFoods;
     final isNew = found.add(food.id);
     if (isNew) await _prefs.setStringList(_foodsKey, found.toList());
@@ -372,7 +362,6 @@ class ProgressStore {
   Future<void> recordEndlessRound() async {
     _bumpDaily('endless_round');
     await _prefs.setInt(_endlessRoundsKey, endlessRounds + 1);
-    await restockStall();
   }
 
   /// 把桌上全部吃光（大胃王、每日挑戰）。
@@ -673,6 +662,9 @@ class ProgressStore {
   // ---------- 我的攤位 ----------
 
   static const _stallLevelKey = 'stall_level';
+  static const _stallFlavorsKey = 'stall_flavors';
+
+  /// 改成雞排店以前的招牌菜，只用來換算成口味。
   static const _stallMenuKey = 'stall_menu';
   static const _stallStockKey = 'stall_stock';
   static const _stallLastKey = 'stall_last';
@@ -680,6 +672,11 @@ class ProgressStore {
   static const _stallPendingMinutesKey = 'stall_pending_minutes';
   static const _stallCarryKey = 'stall_carry';
   static const _stallNameKey = 'stall_name';
+  static const _stallNamePendingKey = 'stall_name_pending';
+
+  /// 花真錢買的，所以不用 stall_ 開頭：重設進度時不會被清掉。
+  static const _renameTicketsKey = 'rename_tickets';
+  static const _playTicketsKey = 'play_tickets';
   static const _stallDecorKey = 'stall_decor';
   static String _stallDecorOnKey(DecorSlot slot) => 'stall_decor_on_${slot.name}';
 
@@ -696,15 +693,97 @@ class ProgressStore {
       await _prefs.remove(_stallNameKey);
     } else {
       await _prefs.setString(_stallNameKey, trimmed);
+      await _prefs.remove(_stallNamePendingKey);
     }
+  }
+
+  /// 看完夜市街開場白、還沒幫攤位取名：一定要取好才能繼續（取名途中關掉 App，下次進夜市街再問）。
+  bool get mustNameStall => stallName == null && (_prefs.getBool(_stallNamePendingKey) ?? false);
+
+  /// 招牌重置券：第一次取名免費，之後每改一次用掉一張。
+  /// 有開放內購的版本用真錢買（見 purchase_service.dart）；沒開放的版本（目前的 Android）暫時用這個金幣價格買。
+  static const renameTicketCoins = 10000;
+
+  int get renameTickets => _prefs.getInt(_renameTicketsKey) ?? 0;
+
+  Future<void> addRenameTicket() => _prefs.setInt(_renameTicketsKey, renameTickets + 1);
+
+  Future<bool> buyRenameTicketWithCoins() async {
+    if (coins < renameTicketCoins) return false;
+    await _spendCoins(renameTicketCoins, 'rename_ticket');
+    await addRenameTicket();
+    return true;
+  }
+
+  /// 遊戲券：玩大胃王、撈金魚一局用一張（每日挑戰不用）。
+  /// 每天送 [freePlayTicketsPerDay] 張，先用送的；用完可以花 [playTicketCoins] 金幣買，或看廣告換（每天 [adPlayTicketsPerDay] 次）。
+  static const playTicketCoins = 50;
+  static const freePlayTicketsPerDay = 3;
+  static const adPlayTicketsPerDay = 3;
+
+  /// 今天送的還剩幾張。
+  int get freePlayTicketsLeft => max(0, freePlayTicketsPerDay - todayCount('ticket_free'));
+
+  /// 買來、看廣告換來的（不會過期）。
+  int get boughtPlayTickets => _prefs.getInt(_playTicketsKey) ?? 0;
+
+  int get playTickets => freePlayTicketsLeft + boughtPlayTickets;
+
+  /// 今天還能看廣告換幾張。
+  int get adPlayTicketsLeft => max(0, adPlayTicketsPerDay - todayCount('ticket_ad'));
+
+  /// 開一局用掉一張：先用今天送的；沒有券回傳 false。
+  Future<bool> usePlayTicket() async {
+    if (freePlayTicketsLeft > 0) {
+      await bumpToday('ticket_free');
+      return true;
+    }
+    if (boughtPlayTickets <= 0) return false;
+    await _prefs.setInt(_playTicketsKey, boughtPlayTickets - 1);
+    return true;
+  }
+
+  Future<bool> buyPlayTicket() async {
+    if (coins < playTicketCoins) return false;
+    await _spendCoins(playTicketCoins, 'play_ticket');
+    await _prefs.setInt(_playTicketsKey, boughtPlayTickets + 1);
+    return true;
+  }
+
+  /// 看完廣告換一張；今天換完了回傳 false。
+  Future<bool> addPlayTicketByAd() async {
+    if (adPlayTicketsLeft <= 0) return false;
+    await bumpToday('ticket_ad');
+    await _prefs.setInt(_playTicketsKey, boughtPlayTickets + 1);
+    return true;
+  }
+
+  /// 玩家取名或改名：第一次免費，之後用掉一張招牌重置券。
+  /// 空白、跟原本一樣、或沒有券都不改，回傳 false（也不扣券）。
+  Future<bool> renameStall(String name) async {
+    final trimmed = name.trim().characters.take(stallNameMaxLength).toString().trim();
+    if (trimmed.isEmpty || trimmed == stallName) return false;
+    if (stallName != null) {
+      if (renameTickets <= 0) return false;
+      await _prefs.setInt(_renameTicketsKey, renameTickets - 1);
+    }
+    await setStallName(trimmed);
+    return true;
   }
 
   /// 攤位開張了沒（第一次進「我的攤位」才開始營業）。
   bool get stallOpened => _prefs.containsKey(_stallLastKey);
   int get stallLevel => _prefs.getInt(_stallLevelKey) ?? 1;
 
-  /// 上架的招牌菜（[Food.id]）。
-  List<String> get stallMenu => _prefs.getStringList(_stallMenuKey) ?? const [];
+  /// 上架的雞排口味；還沒開張是空的。
+  /// 改成雞排店以前開張的攤位，原本有幾道招牌菜就換成前幾種口味（原味開始）。
+  List<CutletFlavor> get stallFlavors {
+    final saved = _prefs.getStringList(_stallFlavorsKey);
+    if (saved != null) return saved.map(CutletFlavor.byName).nonNulls.toList();
+    if (!stallOpened) return const [];
+    final dishes = _prefs.getStringList(_stallMenuKey)?.length ?? 1;
+    return CutletFlavor.values.take(dishes.clamp(1, CutletFlavor.values.length)).toList();
+  }
 
   /// 剩幾份食材；還沒存過就是滿的。
   int get stallStock => _prefs.getInt(_stallStockKey) ?? StallStats(level: stallLevel, dishes: 0, stock: 0).maxStock;
@@ -715,15 +794,39 @@ class ProgressStore {
   /// 累積了幾分鐘（最多 [StallStats.maxHours] 小時）。
   double get stallPendingMinutes => _prefs.getDouble(_stallPendingMinutesKey) ?? 0;
 
-  StallStats get stallStats => StallStats(level: stallLevel, dishes: stallMenu.length, stock: stallStock);
+  StallStats get stallStats =>
+      StallStats(level: stallLevel, dishes: stallFlavors.length, stock: stallStock, heat: _heatAt(_clock()));
 
-  /// 吃過、還沒上架的小吃（照圖鑑順序）。
-  List<Food> get stallDishCandidates {
-    final found = discoveredFoods;
-    final menu = stallMenu.toSet();
+  static const _stallHeatKey = 'stall_heat';
+  static const _stallHeatAtKey = 'stall_heat_at';
+  static const _stallMissedKey = 'stall_missed';
+  static const _stallStreakKey = 'stall_order_streak';
+
+  /// [at] 那時的人氣：從上次記下的值每小時掉 [StallStats.popularityDecayPerHour]，最低到上限的一半。
+  /// 還沒記過（舊存檔、剛開張）就從舊的算法起算。
+  double _heatAt(DateTime at) {
+    final shape = StallStats(level: stallLevel, dishes: stallFlavors.length, stock: 1);
+    final saved = _prefs.getDouble(_stallHeatKey) ?? StallStats.startPopularity(stallLevel, stallFlavors.length);
+    final since = _time(_stallHeatAtKey);
+    final hours = since == null ? 0.0 : max(0.0, at.difference(since).inSeconds / 3600);
+    final decayed = max(saved - StallStats.popularityDecayPerHour * hours, min(saved, shape.popularityFloor.toDouble()));
+    return decayed.clamp(0.0, shape.popularityCap.toDouble());
+  }
+
+  /// 人氣加減 [delta]（從現在的值算起，不超過上限、不低於 0）。
+  Future<void> _addHeat(double delta) async {
+    final now = _clock();
+    final cap = StallStats(level: stallLevel, dishes: stallFlavors.length, stock: 1).popularityCap;
+    await _prefs.setDouble(_stallHeatKey, (_heatAt(now) + delta).clamp(0.0, cap.toDouble()));
+    await _prefs.setString(_stallHeatAtKey, now.toIso8601String());
+  }
+
+  /// 還沒上架的口味。
+  List<CutletFlavor> get stallFlavorCandidates {
+    final owned = stallFlavors;
     return [
-      for (final f in foods)
-        if (found.contains(f.id) && !menu.contains(f.id)) f
+      for (final f in CutletFlavor.values)
+        if (!owned.contains(f)) f
     ];
   }
 
@@ -732,8 +835,10 @@ class ProgressStore {
     final last = DateTime.tryParse(_prefs.getString(_stallLastKey) ?? '') ?? now;
     final pauseEnd = _time(_stallPauseUntilKey);
     final boostEnd = _time(_stallBoostUntilKey);
+    // 這段時間人氣一直在掉，用頭尾的平均算客人
+    final heat = (_heatAt(last) + _heatAt(now)) / 2;
     return settleSales(
-      stats: stallStats,
+      stats: StallStats(level: stallLevel, dishes: stallFlavors.length, stock: stallStock, heat: heat),
       elapsedMinutes: now.difference(last).inSeconds / 60,
       pendingMinutes: stallPendingMinutes,
       carry: _prefs.getDouble(_stallCarryKey) ?? 0,
@@ -814,6 +919,171 @@ class ProgressStore {
   /// 躲過警察：拿機靈獎。
   Future<void> policeEscaped() => addCoins(StallEventRules.escapeReward, source: CoinSource.stallEvent);
 
+  // ---------- 客人點餐 ----------
+
+  static const _stallOrderFoodKey = 'stall_order_food';
+  static const _stallOrderFlavorsKey = 'stall_order_flavors';
+  static const _stallOrderGradesKey = 'stall_order_grades';
+  static const _stallOrderUntilKey = 'stall_order_until';
+  static const _stallQueueKey = 'stall_order_queue';
+  static const _stallCustomerKey = 'stall_order_customer';
+  static const _stallOrderNextKey = 'stall_order_next';
+  static const _stallOrdersToday = 'stall_orders';
+
+  /// 客人沒等到菜走掉的單在這裡清掉、扣人氣；在結算生意之前做，走掉之後的時間才會照扣過的人氣算。
+  Future<void> _expireStallOrder() async {
+    final expired = _time(_stallOrderUntilKey);
+    if (expired == null || expired.isAfter(_clock())) return;
+    await _clearStallOrder(expired);
+    await _prefs.setInt(_stallStreakKey, 0);
+    // 沒顧攤時一直有客人走掉也只扣一次，做好下一張單才會再算
+    if (_prefs.getBool(_stallMissedKey) ?? false) return;
+    await _prefs.setBool(_stallMissedKey, true);
+    await _addHeat(-StallOrderRules.missPenalty.toDouble());
+  }
+
+  /// 現在等著的點餐單；沒有或已經過期是 null。
+  StallOrder? get stallOrder {
+    final food = _prefs.getString(_stallOrderFoodKey);
+    final until = _time(_stallOrderUntilKey);
+    if (food == null || until == null || !until.isAfter(_clock()) || cookDishFor(food) == null) return null;
+    return StallOrder(
+      foodId: food,
+      until: until,
+      flavors: food == stallShopFood ? _orderFlavors : const [],
+    );
+  }
+
+  /// 這張單每一份的口味（訂單過期了、還沒收掉也讀得到，做到一半才算得出來）。
+  List<CutletFlavor> get _orderFlavors {
+    final saved = (_prefs.getStringList(_stallOrderFlavorsKey) ?? const []).map(CutletFlavor.byName).nonNulls.toList();
+    return saved.isEmpty ? const [CutletFlavor.original] : saved;
+  }
+
+  int get _orderCount => _orderFlavors.length;
+
+  /// 這張單已經做好的幾份的評分；中途離開會留著，回來接著做。
+  List<CookGrade> get stallOrderGrades =>
+      [for (final name in _prefs.getStringList(_stallOrderGradesKey) ?? const <String>[]) CookGrade.values.byName(name)];
+
+  /// 做好一份。
+  Future<void> addStallOrderGrade(CookGrade grade) =>
+      _prefs.setStringList(_stallOrderGradesKey, [for (final g in stallOrderGrades) g.name, grade.name]);
+
+  /// 這一批還有幾位客人（含正在等菜的那位），每位都會點一張單；沒人在排是 0。
+  int get stallQueue {
+    if (stallOrder != null) return max(1, _prefs.getInt(_stallQueueKey) ?? 1);
+    // 今天的單滿了：不會再點，就不用站在那裡等
+    return stallOrdersLeftToday <= 0 ? 0 : _prefs.getInt(_stallQueueKey) ?? 0;
+  }
+
+  /// 排第一位的是第幾號客人：每走一位加一，畫面照號碼決定長相，往前補位時才不會換人。
+  int get stallCustomer => _prefs.getInt(_stallCustomerKey) ?? 0;
+
+  /// 下一批客人什麼時候來；正有客人、或今天不會再來了是 null。
+  DateTime? get stallNextCustomerAt {
+    if (!stallOpened || stallOrder != null || stallOrdersLeftToday <= 0) return null;
+    final next = _time(_stallOrderNextKey);
+    return next != null && next.isAfter(_clock()) ? next : null;
+  }
+
+  /// 今天還能來幾張點餐單。
+  int get stallOrdersLeftToday => max(0, StallOrderRules.perDay - todayCount(_stallOrdersToday));
+
+  /// 該來新客人點餐就開一張單，回傳新的單；不該來回傳 null。
+  /// 條件：開張了、沒暫停營業、沒有正在等的單、離上一張夠久、今天還沒滿。點的是上架的其中一種口味，份數不超過現在的食材和金幣做得出來的。
+  /// 過期的單在這裡清掉、扣人氣（[StallOrderRules.missPenalty]），下一張從過期的時間起算。
+  /// 暫停營業時不開新單，但過期的單照樣清。
+  Future<StallOrder?> maybeNewStallOrder(Random random) async {
+    if (!stallOpened) return null;
+    final now = _clock();
+    await _expireStallOrder();
+    if (stallPausedUntil != null) return null;
+    if (stallOrder != null) return null;
+    final next = _time(_stallOrderNextKey);
+    if (next != null && next.isAfter(now)) return null;
+    if (stallOrdersLeftToday <= 0) return null;
+    final flavors = stallFlavors;
+    if (flavors.isEmpty) return null;
+    final stock = max(0, stallStock - _salesSinceLast().portions);
+    final affordable = coins ~/ StallOrderRules.cost(stallStats.price);
+    final popularity = stallStats.orderPopularity;
+    final most = min(StallOrderRules.maxCountFor(popularity), min(stock, affordable));
+    final count = StallOrderRules.rollCount(random, most.clamp(1, StallOrderRules.maxCount));
+    // 每一份各挑一種口味，同口味的排在一起
+    final picked = [for (var i = 0; i < count; i++) flavors[random.nextInt(flavors.length)]]
+      ..sort((a, b) => a.index.compareTo(b.index));
+    final order = StallOrder(foodId: stallShopFood, until: now.add(StallOrderRules.lifetime), flavors: picked);
+    if (stallQueue <= 0) await _prefs.setInt(_stallQueueKey, StallOrderRules.groupSize(popularity, random));
+    await _prefs.setStringList(_stallOrderFlavorsKey, [for (final f in picked) f.name]);
+    await _prefs.setString(_stallOrderFoodKey, order.foodId);
+    await _prefs.setString(_stallOrderUntilKey, order.until.toIso8601String());
+    await bumpToday(_stallOrdersToday);
+    return order;
+  }
+
+  /// 收掉訂單，這位客人走了：後面還有人就接著點，沒有的話 [from] 起算 [StallOrderRules.gap]（看人氣）後再來下一批。
+  Future<void> _clearStallOrder(DateTime from) async {
+    await _prefs.remove(_stallOrderFoodKey);
+    final left = max(0, (_prefs.getInt(_stallQueueKey) ?? 1) - 1);
+    await _prefs.remove(_stallOrderFlavorsKey);
+    await _prefs.remove(_stallOrderGradesKey);
+    await _prefs.remove(_stallOrderUntilKey);
+    await _prefs.setInt(_stallQueueKey, left);
+    await _prefs.setInt(_stallCustomerKey, stallCustomer + 1);
+    await _prefs.setString(
+        _stallOrderNextKey, (left > 0 ? from : from.add(StallOrderRules.gap(stallStats.orderPopularity))).toIso8601String());
+  }
+
+  /// 這一批已經連續幾張全部完美（新的一批從 0 算）。
+  int get stallOrderStreak => _prefs.getInt(_stallStreakKey) ?? 0;
+
+  /// 這張單照 [grades] 做完，連續完美會變成幾張。
+  int stallStreakAfter(List<CookGrade> grades) => orderGrade(grades) == CookGrade.perfect ? stallOrderStreak + 1 : 0;
+
+  /// 這張單每一份的評分是 [grades] 時能拿多少小費（每份都照攤位售價的倍數算，同一批連續完美再加成）。
+  int stallOrderTip(List<CookGrade> grades) {
+    final base = grades.fold(0, (sum, g) => sum + StallOrderRules.tip(g, stallStats.price));
+    return base + base * StallOrderRules.streakBonusPercent(stallStreakAfter(grades)) ~/ 100;
+  }
+
+  /// 每一份都完美的小費。
+  int get stallOrderBestTip =>
+      List.filled(_orderCount, CookGrade.perfect).fold(0, (sum, g) => sum + StallOrderRules.tip(g, stallStats.price));
+
+  /// 這張單的金幣成本（另外用掉食材 [stallOrderStock] 份）。
+  int get stallOrderCost => StallOrderRules.cost(stallStats.price, _orderCount);
+  int get stallOrderStock => StallOrderRules.stockCost * _orderCount;
+
+  /// 現在做得了菜嗎：金幣夠不夠付成本、食材夠不夠。
+  bool get stallOrderCoinsShort => coins < stallOrderCost;
+  bool get stallOrderStockShort => stallStock < stallOrderStock;
+
+  /// 做好端給客人：收掉訂單、付成本（金幣和食材）、拿小費（[doubled] 是看廣告，只有小費加倍）。
+  /// 回傳小費和成本；訂單已經不在了回傳 null（什麼都不扣）。
+  /// 做菜途中訂單剛好過期也照樣算（客人看到菜端出來了）：先收掉訂單再結算，結算才不會把它當成過期。
+  /// 做好的每一份和整張單都會加人氣；同一批連續完美的張數記下來（這批走完就歸零），[streak] 是做完這張後的張數。
+  Future<({int tip, int cost, int streak})?> serveStallOrder(String foodId, List<CookGrade> grades,
+      {bool doubled = false}) async {
+    if (_prefs.getString(_stallOrderFoodKey) != foodId) return null;
+    final cost = stallOrderCost;
+    final portions = stallOrderStock;
+    final tip = stallOrderTip(grades) * (doubled ? 2 : 1);
+    final streak = stallStreakAfter(grades);
+    final lastOfBatch = stallQueue <= 1;
+    // 先收掉訂單（做菜途中剛好過期也不算客人走掉），再結算之前的生意（照加人氣以前的人氣算），最後加人氣
+    await _clearStallOrder(_clock());
+    await settleStall();
+    await _addHeat(
+        grades.fold(0, (sum, g) => sum + StallOrderRules.popularityGain(g)) + StallOrderRules.orderPopularity.toDouble());
+    await _prefs.setBool(_stallMissedKey, false);
+    await _prefs.setInt(_stallStreakKey, lastOfBatch ? 0 : streak);
+    await _prefs.setInt(_stallStockKey, max(0, stallStock - portions));
+    await addCoins(tip, source: CoinSource.stallOrder, ad: doubled);
+    await _spendCoins(min(cost, coins), 'stall_order_cost');
+    return (tip: tip, cost: cost, streak: streak);
+  }
+
   /// 不寫入存檔，估算現在可以領多少（首頁、夜市街提醒用）。
   int get stallPendingPreview => stallOpened ? stallPending + _salesSinceLast().coins : 0;
 
@@ -866,12 +1136,15 @@ class ProgressStore {
 
   /// 看過夜市街的進場開場白了（只播一次）。
   bool get streetIntroSeen => _prefs.getBool(_streetIntroKey) ?? false;
-  Future<void> markStreetIntroSeen() => _prefs.setBool(_streetIntroKey, true);
+  Future<void> markStreetIntroSeen() async {
+    await _prefs.setBool(_streetIntroKey, true);
+    if (stallName == null) await _prefs.setBool(_stallNamePendingKey, true);
+  }
 
   /// 還沒開張、金幣也存夠開張費了（夜市街、選擇夜市提醒去開張）。
   bool get canOpenStall => !stallOpened && coins >= StallStats.openCost;
 
-  /// 付開張費開攤位：從現在開始營業，先免費上架一道招牌菜（吃過的第一道，沒吃過就雞排）。
+  /// 付開張費開攤位：從現在開始營業，先免費上架原味雞排。
   /// 已經開張回傳 true；金幣不夠回傳 false。
   Future<bool> openStall() async {
     if (stallOpened) return true;
@@ -879,11 +1152,7 @@ class ProgressStore {
     await _spendCoins(StallStats.openCost, 'stall_open');
     await _prefs.setString(_stallLastKey, _clock().toIso8601String());
     await _prefs.setString(_stallOpenedAtKey, _clock().toIso8601String());
-    if (stallMenu.isEmpty) {
-      final found = discoveredFoods;
-      final first = foods.firstWhere((f) => found.contains(f.id), orElse: () => foods.first);
-      await _prefs.setStringList(_stallMenuKey, [first.id]);
-    }
+    await _prefs.setStringList(_stallFlavorsKey, [CutletFlavor.original.name]);
     await syncRival();
     return true;
   }
@@ -891,12 +1160,19 @@ class ProgressStore {
   /// 把上次結算到現在的生意算進去：扣食材、累積金幣和時間。
   Future<void> settleStall() async {
     if (!stallOpened) return;
+    await _expireStallOrder();
     final sales = _salesSinceLast();
-    await _prefs.setInt(_stallStockKey, stallStock - sales.portions);
-    await _prefs.setInt(_stallPendingKey, stallPending + sales.coins);
-    await _prefs.setDouble(_stallPendingMinutesKey, stallPendingMinutes + sales.minutes);
-    await _prefs.setDouble(_stallCarryKey, sales.carry);
-    await _prefs.setString(_stallLastKey, _clock().toIso8601String());
+    final pending = stallPending + sales.coins;
+    // 還沒有收入就不必累積時間：舊版食材賣光時會把時間累積滿、收入卻是 0，領不了也不會再賣，在這裡解開
+    final minutes = pending > 0 ? stallPendingMinutes + sales.minutes : 0.0;
+    // 先全部算好、一起寫：翻牌補貨和過關結算可能同時進來，中間不能停，不然同一段生意會算兩次
+    await Future.wait([
+      _prefs.setInt(_stallStockKey, stallStock - sales.portions),
+      _prefs.setInt(_stallPendingKey, pending),
+      _prefs.setDouble(_stallPendingMinutesKey, minutes),
+      _prefs.setDouble(_stallCarryKey, sales.carry),
+      _prefs.setString(_stallLastKey, _clock().toIso8601String()),
+    ]);
   }
 
   /// 攤位累計領到的收入（不含看廣告加倍的部分），收入王排行榜用。1.0.12 起才開始記。
@@ -1009,14 +1285,15 @@ class ProgressStore {
     return true;
   }
 
-  /// 花金幣把吃過的小吃上架；已經上架、沒吃過、滿了或金幣不夠回傳 false。
-  Future<bool> addStallDish(String foodId) async {
+  /// 花金幣上架一種新口味；已經上架、滿了、還沒開張或金幣不夠回傳 false。
+  Future<bool> addStallFlavor(CutletFlavor flavor) async {
     final cost = stallStats.dishCost;
-    final menu = stallMenu;
-    if (cost == null || coins < cost || menu.contains(foodId) || !discoveredFoods.contains(foodId)) return false;
+    final flavors = stallFlavors;
+    if (!stallOpened || cost == null || coins < cost || flavors.contains(flavor)) return false;
     await settleStall();
-    await _spendCoins(cost, 'stall_dish_${menu.length + 1}');
-    await _prefs.setStringList(_stallMenuKey, [...menu, foodId]);
+    // 統計的名稱沿用改成雞排店以前的，才接得起來
+    await _spendCoins(cost, 'stall_dish_${flavors.length + 1}');
+    await _prefs.setStringList(_stallFlavorsKey, [for (final f in flavors) f.name, flavor.name]);
     return true;
   }
 
@@ -1052,12 +1329,17 @@ class ProgressStore {
   /// 把這個位置的裝潢收起來，恢復原樣。
   Future<void> removeDecor(DecorSlot slot) => _prefs.remove(_stallDecorOnKey(slot));
 
-  /// 玩完一局翻牌補食材（攤位還沒開張就不用補，開張時本來就是滿的）。
-  Future<void> restockStall() async {
-    if (!stallOpened) return;
+  /// 翻牌配對到 [food]：是雞排就補食材，回傳實際補了幾份（沒開張、不是雞排或已經滿了是 0）。
+  Future<int> restockFromMatch(Food food) async =>
+      food.id == stallShopFood ? _restock(StallStats.restockPerMatch) : 0;
+
+  Future<int> _restock(int portions) async {
+    if (!stallOpened) return 0;
     await settleStall();
     final stats = stallStats;
-    await _prefs.setInt(_stallStockKey, min(stats.maxStock, stats.stock + StallStats.restockPerGame));
+    final added = min(portions, max(0, stats.maxStock - stats.stock));
+    await _prefs.setInt(_stallStockKey, stats.stock + added);
+    return added;
   }
 
   // ---------- 每天看廣告的次數 ----------

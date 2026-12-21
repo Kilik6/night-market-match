@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
 import '../services/sound_service.dart';
+import '../widgets/play_ticket.dart';
 import '../widgets/home_buttons.dart';
 import '../widgets/night_scaffold.dart';
 import '../widgets/street_art.dart';
@@ -55,10 +56,19 @@ class _CardModesScreenState extends State<CardModesScreen> {
                 image: HomeArt.bowl,
                 title: l10n.street13,
                 description: l10n.modes01,
-                status: store.endlessBest > 0 ? l10n.street16(store.endlessBest) : l10n.street17,
+                status: [
+                  store.endlessBest > 0 ? l10n.street16(store.endlessBest) : l10n.street17,
+                  l10n.ticket09(store.playTickets),
+                ].join('　'),
                 color: StreetColors.red,
                 edge: StreetColors.redInk,
-                onTap: () => _open(_launcher.endless()),
+                onTap: () async {
+                  if (await usePlayTicket(context, store, _launcher.ads, _launcher.sounds)) {
+                    if (mounted) await _open(_launcher.endless());
+                  } else if (mounted) {
+                    setState(() {});
+                  }
+                },
               ),
               const SizedBox(height: 18),
               _WideModeCard(

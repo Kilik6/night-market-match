@@ -7,7 +7,10 @@ import '../services/progress_store.dart';
 import '../services/sound_service.dart';
 import '../theme.dart';
 import '../widgets/coin.dart';
+import '../widgets/home_buttons.dart';
 import '../widgets/night_scaffold.dart';
+import '../widgets/street_art.dart';
+import '../widgets/wood_list.dart';
 import '../l10n/l10n.dart';
 
 /// 成就：顯示進度，達成後領獎。
@@ -61,20 +64,27 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
     ];
     if (!widget.leaderboards.available) {
       return NightScaffold(
-          title: l10n.achievementsScreen03(done, achievements.length), actions: coins, child: _achievementList());
+          title: l10n.achievementsScreen03(done, achievements.length),
+          titleStyle: WoodText.page,
+          actions: coins,
+          child: AwningBody(child: _achievementList()));
     }
     return DefaultTabController(
       length: 2,
       child: NightScaffold(
         title: l10n.home18,
+        titleStyle: WoodText.page,
         actions: coins,
         child: Column(
           children: [
             TabBar(
-              labelColor: NightColors.glow,
+              labelColor: StreetColors.gold,
+              labelStyle: WoodText.tab,
               unselectedLabelColor: NightColors.mist,
-              indicatorColor: NightColors.glow,
-              dividerColor: NightColors.cardBorder,
+              unselectedLabelStyle: WoodText.tabOff,
+              indicatorColor: StreetColors.gold,
+              indicatorWeight: 4,
+              dividerColor: Colors.transparent,
               tabs: [
                 Tab(key: const ValueKey('tab_leaderboards'), text: l10n.home18),
                 Tab(
@@ -98,7 +108,7 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
                 ),
               ],
             ),
-            Expanded(child: TabBarView(children: [_leaderboardList(), _achievementList()])),
+            Expanded(child: AwningBody(child: TabBarView(children: [_leaderboardList(), _achievementList()]))),
           ],
         ),
       ),
@@ -123,38 +133,15 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
         for (final (board, emoji, name, mine) in rows) ...[
-          Material(
-            color: NightColors.card,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: const BorderSide(color: NightColors.cardBorder, width: 2),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              key: ValueKey('board_${board.name}'),
-              onTap: () => widget.leaderboards.show(board),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
-                child: Row(
-                  children: [
-                    Text(emoji, style: const TextStyle(fontSize: 30)),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(name,
-                              style:
-                                  const TextStyle(color: NightColors.paper, fontSize: 16, fontWeight: FontWeight.w700)),
-                          const SizedBox(height: 2),
-                          CoinText(mine, style: const TextStyle(color: NightColors.glow, fontSize: 14)),
-                        ],
-                      ),
-                    ),
-                    const Icon(Icons.chevron_right_rounded, color: NightColors.glow, size: 30),
-                  ],
-                ),
-              ),
+          PressScale(
+            key: ValueKey('board_${board.name}'),
+            onTap: () => widget.leaderboards.show(board),
+            child: WoodRow(
+              seed: board.index + 2,
+              icon: Text(emoji, style: const TextStyle(fontSize: 25)),
+              title: name,
+              lines: [CoinText(mine, style: WoodText.body.copyWith(fontSize: 15))],
+              action: const WoodArrow(),
             ),
           ),
           const SizedBox(height: 10),
@@ -162,12 +149,16 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
         Text(l10n.rank09, textAlign: TextAlign.center, style: const TextStyle(color: NightColors.mist, fontSize: 13)),
         const SizedBox(height: 8),
         Center(
-          child: TextButton.icon(
-            key: const ValueKey('board_all'),
-            onPressed: widget.leaderboards.showAll,
-            icon: const Icon(Icons.leaderboard_rounded, color: NightColors.glow),
-            label: Text(l10n.rank10,
-                style: const TextStyle(color: NightColors.glow, fontSize: 15, fontWeight: FontWeight.w700)),
+          child: SizedBox(
+            width: 220,
+            child: StreetButton(
+              key: const ValueKey('board_all'),
+              label: l10n.rank10,
+              color: StreetColors.gold,
+              edge: StreetColors.goldEdge,
+              textColor: StreetColors.goldInk,
+              onTap: widget.leaderboards.showAll,
+            ),
           ),
         ),
       ],
@@ -186,49 +177,33 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
         final claimed = _store.isClaimed(a);
         final progress = _store.metricValue(a.metric).clamp(0, a.target);
         final reward = a.skinId != null ? l10n.achievementsScreen01(skinById(a.skinId!).name) : '🪙 ${a.coins}';
-        return Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-              color: NightColors.card,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: NightColors.cardBorder, width: 2),
-              boxShadow: const [BoxShadow(color: Color(0x59000000), blurRadius: 6, offset: Offset(0, 3))]),
-          child: Row(
-            children: [
-              Icon(
-                claimed ? Icons.emoji_events_rounded : Icons.emoji_events_outlined,
-                size: 30,
-                color: achieved ? const Color(0xFFD9A21B) : NightColors.mist.withValues(alpha: 0.5),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(a.name,
-                        style: const TextStyle(color: NightColors.paper, fontSize: 16, fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 2),
-                    Text(a.description, style: const TextStyle(color: NightColors.mist, fontSize: 13)),
-                    const SizedBox(height: 2),
-                    CoinText(
-                      l10n.achievementsScreen04(progress, a.target, reward),
-                      style: const TextStyle(color: NightColors.mist, fontSize: 12),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              if (claimed)
-                Text(l10n.achievementsScreen05, style: TextStyle(color: NightColors.jade, fontWeight: FontWeight.w700))
-              else if (achieved)
-                FilledButton(
-                  key: ValueKey('claim_${a.id}'),
-                  onPressed: () => _claim(a),
-                  style: FilledButton.styleFrom(backgroundColor: NightColors.glow, foregroundColor: NightColors.ink),
-                  child: Text(l10n.achievementsScreen06, style: TextStyle(fontWeight: FontWeight.w700)),
-                ),
-            ],
+        return WoodRow(
+          seed: i + 5,
+          icon: Icon(
+            claimed ? Icons.emoji_events_rounded : Icons.emoji_events_outlined,
+            size: 30,
+            color: achieved ? StreetColors.goldEdge : Wood.edge.withValues(alpha: 0.35),
           ),
+          title: a.name,
+          lines: [
+            Text(a.description, style: WoodText.body),
+            CoinText(l10n.achievementsScreen04(progress, a.target, reward),
+                style: WoodText.body.copyWith(fontSize: 12)),
+          ],
+          action: claimed
+              ? Text(l10n.achievementsScreen05, style: WoodText.done)
+              : achieved
+                  ? SizedBox(
+                      width: 80,
+                      child: StreetButton(
+                        key: ValueKey('claim_${a.id}'),
+                        label: l10n.achievementsScreen06,
+                        color: StreetColors.green,
+                        edge: StreetColors.greenInk,
+                        onTap: () => _claim(a),
+                      ),
+                    )
+                  : null,
         );
       },
     );

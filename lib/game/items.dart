@@ -1,7 +1,7 @@
 import '../l10n/l10n.dart';
 
 /// 道具：用金幣購買，帶進關卡使用，用一次少一個。每局每種限用一次。
-/// 價格約是一關收入的一半（走透透一關約 300～500 枚，看廣告翻倍）。
+/// 價格約是一關收入的一半（走透透一關最多 400 枚，看廣告翻倍）。
 /// enum 的 name 會寫進存檔，上架後不要改。
 enum ItemType {
   magnifier('🔍', 250),
@@ -55,9 +55,9 @@ enum FishItem {
 enum GearType {
   hat('🧢', [2000, 4000, 7000], tourOnly: true),
   abacus('🧮', [2000, 4000, 7000]),
-  cart('🛒', [3000, 8000]),
+  cart('🛒', [3000, 8000], endlessOnly: true),
   glasses('👓', [2500, 5000, 8000]),
-  lunchBag('🍱', [3000, 9000]),
+  lunchBag('🍱', [3000, 9000], endlessOnly: true),
   backpack('🎒', [2000, 4500, 8000], endlessOnly: true),
   favor('🧧', [2500, 6000], endlessOnly: true);
 

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:night_market_match/game/rival.dart';
 import 'package:night_market_match/game/stall.dart';
 import 'package:night_market_match/services/progress_store.dart';
+import 'package:night_market_match/widgets/rival_stalls.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -11,23 +12,23 @@ void main() {
     RivalWeek week({DateTime? start, int price = 4, int earned = 0}) =>
         RivalWeek(weekStart: monday, start: start ?? monday, price: price, earned: earned);
 
-    test('週一 00:00 起算；整週的目標是 150／300／450 份乘上單價', () {
+    test('週一 00:00 起算；整週的目標照對手的份數乘上單價（冰店阿嬤 360 份）', () {
       expect(RivalWeek.mondayOf(DateTime(2026, 12, 20, 23, 59)), monday, reason: '週日還算同一週');
       expect(RivalWeek.mondayOf(DateTime(2026, 12, 21)), DateTime(2026, 12, 21));
       final w = week();
       expect(w.share, 1);
-      expect(w.goal(RivalTier.bronze), 600);
-      expect(w.goal(RivalTier.silver), 1200);
-      expect(w.goal(RivalTier.gold), 1800);
+      expect(w.goal(RivalTier.bronze), 720);
+      expect(w.goal(RivalTier.silver), 1440);
+      expect(w.goal(RivalTier.gold), 2160);
     });
 
     test('等級和獎勵：剛好達標就算', () {
-      expect(week(earned: 599).tier, RivalTier.none);
-      expect(week(earned: 599).reward, 0);
-      expect(week(earned: 600).tier, RivalTier.bronze);
-      expect(week(earned: 600).reward, 100);
-      expect(week(earned: 1200).tier, RivalTier.silver);
-      expect(week(earned: 1200).reward, 250);
+      expect(week(earned: 719).tier, RivalTier.none);
+      expect(week(earned: 719).reward, 0);
+      expect(week(earned: 720).tier, RivalTier.bronze);
+      expect(week(earned: 720).reward, 100);
+      expect(week(earned: 1440).tier, RivalTier.silver);
+      expect(week(earned: 1440).reward, 250);
       expect(week(earned: 5000).tier, RivalTier.gold);
       expect(week(earned: 5000).reward, 500);
       expect(week(earned: 5000).nextTier, isNull);
@@ -36,8 +37,8 @@ void main() {
     test('週中才開始比：目標按剩下的時間打折', () {
       final w = week(start: DateTime(2026, 12, 17)); // 週四開始，剩 4 天
       expect(w.share, closeTo(4 / 7, 1e-9));
-      expect(w.goal(RivalTier.bronze), (150 * 4 / 7).ceil() * 4);
-      expect(w.goal(RivalTier.gold), (450 * 4 / 7).ceil() * 4);
+      expect(w.goal(RivalTier.bronze), (180 * 4 / 7).ceil() * 4);
+      expect(w.goal(RivalTier.gold), (540 * 4 / 7).ceil() * 4);
       final last = week(start: DateTime(2026, 12, 20, 23, 59));
       expect(last.goal(RivalTier.bronze), 4, reason: '最少也要賣 1 份');
     });
@@ -45,17 +46,17 @@ void main() {
     test('對手照時間增加，週末停在小贏的目標', () {
       final w = week();
       expect(w.rivalEarned(monday), 0);
-      expect(w.rivalEarned(DateTime(2026, 12, 17, 12)), 600, reason: '過了一半');
-      expect(w.rivalEarned(DateTime(2026, 12, 25)), 1200, reason: '過了週末不再增加');
+      expect(w.rivalEarned(DateTime(2026, 12, 17, 12)), 720, reason: '過了一半');
+      expect(w.rivalEarned(DateTime(2026, 12, 25)), 1440, reason: '過了週末不再增加');
       final late = week(start: DateTime(2026, 12, 17, 12));
       expect(late.rivalEarned(DateTime(2026, 12, 17, 12)), 0, reason: '從開始比的時候算起');
     });
 
-    test('再翻幾局到下一級：每局補 15 份', () {
-      expect(week(earned: 0).gamesToNext(), 10, reason: '打平要 600，每局 60');
-      expect(week(earned: 590).gamesToNext(), 1);
-      expect(week(earned: 600).gamesToNext(), 10, reason: '下一級是小贏 1200');
-      expect(week(earned: 1800).gamesToNext(), isNull);
+    test('再賣幾份雞排到下一級', () {
+      expect(week(earned: 0).portionsToNext(), 180, reason: '雖敗猶榮要 720，每份 4');
+      expect(week(earned: 718).portionsToNext(), 1);
+      expect(week(earned: 720).portionsToNext(), 180, reason: '下一級是小贏 1440');
+      expect(week(earned: 2160).portionsToNext(), isNull);
     });
 
     test('每週輪流換對手', () {
@@ -64,6 +65,17 @@ void main() {
       expect(ids[4], ids[0], reason: '第五週回到第一位');
       expect(RivalWeek(weekStart: DateTime(2026, 1, 5), start: DateTime(2026, 1, 5), price: 3, earned: 0).rival.id,
           'uncle');
+    });
+
+    test('四位對手強度不同，珍奶妹最難；目標照對手算', () {
+      expect({for (final r in rivals) r.id: r.portions}, {'uncle': 240, 'grandma': 360, 'squid': 320, 'boba': 420});
+      final boba = week().copyAt(DateTime(2026, 12, 28));
+      expect(boba.rival.id, 'boba');
+      expect([for (final t in RivalTier.values) boba.goal(t)], [0, 210 * 4, 420 * 4, 630 * 4]);
+    });
+
+    test('攤前客人數跟著收入變多：沒收入 0 位、有就至少 1 位、大勝滿 8 位', () {
+      expect([for (final c in [0, 1, 720, 1440, 2160, 9999]) RivalStalls.crowdOf(c, 2160)], [0, 1, 3, 5, 8, 8]);
     });
 
     test('還剩多久', () {
@@ -134,7 +146,7 @@ void main() {
       final result = store.rivalResult!;
       expect(result.weekStart, DateTime(2026, 12, 14));
       expect(result.earned, 600, reason: '跨週後才領的 30 算新的一週');
-      expect(result.tier, RivalTier.bronze, reason: '週一 10 點才開張，打折後 600 夠打平');
+      expect(result.tier, RivalTier.bronze, reason: '週一 10 點才開張，打折後 600 夠雖敗猶榮');
       expect(store.rivalWeek!.earned, 30);
 
       expect(await store.claimRival(), 100);

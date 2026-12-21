@@ -11,6 +11,7 @@ import '../services/economy.dart';
 import '../services/haptics.dart';
 import '../services/sound_service.dart';
 import '../theme.dart';
+import '../widgets/play_ticket.dart';
 import '../widgets/coin.dart';
 import '../widgets/game_widgets.dart';
 import '../widgets/goldfish_art.dart';
@@ -350,10 +351,13 @@ class GoldfishScreenState extends State<GoldfishScreen> with SingleTickerProvide
       await _duringAd(widget.launcher.ads.showInterstitial);
     }
     if (!mounted) return;
-    if (choice == ResultChoice.leave) {
-      Navigator.of(context).pop();
+    // 再撈一次要再用一張遊戲券；沒拿到就回夜市街
+    if (choice == ResultChoice.leave ||
+        !await usePlayTicket(context, store, widget.launcher.ads, widget.launcher.sounds)) {
+      if (mounted) Navigator.of(context).pop();
       return;
     }
+    if (!mounted) return;
     setState(() {
       game = _newGame();
       _bowl.clear();

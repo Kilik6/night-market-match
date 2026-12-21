@@ -127,7 +127,7 @@ abstract class AppLocalizations {
   /// achievements.dart
   ///
   /// In zh, this message translates to:
-  /// **'達成 5 連擊'**
+  /// **'在大胃王達成 5 連擊'**
   String get achievement04;
 
   /// achievements.dart
@@ -361,7 +361,7 @@ abstract class AppLocalizations {
   /// achievements.dart
   ///
   /// In zh, this message translates to:
-  /// **'達成 1 次 5 連擊'**
+  /// **'在大胃王達成 1 次 5 連擊'**
   String get achievement43;
 
   /// achievements.dart
@@ -739,7 +739,7 @@ abstract class AppLocalizations {
   /// items.dart
   ///
   /// In zh, this message translates to:
-  /// **'下一次翻錯不會中斷連擊'**
+  /// **'大胃王用：下一次翻錯不會中斷連擊'**
   String get item06;
 
   /// items.dart
@@ -1319,11 +1319,17 @@ abstract class AppLocalizations {
   /// **'重新開始這一輪？'**
   String get endless06;
 
-  /// endless_screen.dart
+  /// endless_screen.dart：中途離開或重新開始的確認視窗
   ///
   /// In zh, this message translates to:
-  /// **'這一輪的分數和金幣不會保存。'**
-  String get endless07;
+  /// **'這一輪 {score} 分、🪙 {coins} 會幫你存好。'**
+  String endless07(Object score, Object coins);
+
+  /// endless_screen.dart：中途離開或重新開始的確認視窗，這一輪破紀錄
+  ///
+  /// In zh, this message translates to:
+  /// **'🎉 破紀錄了！{score} 分、🪙 {coins} 會幫你存好。'**
+  String endless79(Object score, Object coins);
 
   /// endless_screen.dart
   ///
@@ -1827,26 +1833,20 @@ abstract class AppLocalizations {
   /// game_screen.dart
   ///
   /// In zh, this message translates to:
-  /// **'護身符保住了連擊！'**
-  String get game10;
-
-  /// game_screen.dart
-  ///
-  /// In zh, this message translates to:
-  /// **'不一樣，連擊中斷'**
+  /// **'不一樣，記住位置再試試'**
   String get game11;
 
   /// game_screen.dart
   ///
   /// In zh, this message translates to:
-  /// **'{foodName}！{lastCombo} 連擊 +{lastPoints}'**
-  String game12(Object foodName, Object lastCombo, Object lastPoints);
+  /// **'已滿星'**
+  String get game12;
 
   /// game_screen.dart
   ///
   /// In zh, this message translates to:
-  /// **'{foodName}，配對成功 +{lastPoints}'**
-  String game13(Object foodName, Object lastPoints);
+  /// **'{foodName}，配對成功'**
+  String game13(Object foodName);
 
   /// game_screen.dart
   ///
@@ -1857,20 +1857,8 @@ abstract class AppLocalizations {
   /// game_screen.dart
   ///
   /// In zh, this message translates to:
-  /// **'{combo} 連擊'**
-  String game15(Object combo);
-
-  /// game_screen.dart
-  ///
-  /// In zh, this message translates to:
   /// **'時間 +{hourglassSeconds} 秒'**
   String game16(Object hourglassSeconds);
-
-  /// game_screen.dart
-  ///
-  /// In zh, this message translates to:
-  /// **'護身符生效：下一次翻錯不會中斷連擊'**
-  String get game17;
 
   /// game_screen.dart
   ///
@@ -1917,31 +1905,31 @@ abstract class AppLocalizations {
   /// game_screen.dart
   ///
   /// In zh, this message translates to:
-  /// **'剩餘 {timeLeft} 秒，時間獎勵 +{timeBonus}'**
-  String game25(Object timeLeft, Object timeBonus);
+  /// **'剩餘 {timeLeft} 秒，用了 {steps} 步'**
+  String game25(Object timeLeft, Object steps);
 
   /// game_screen.dart
   ///
   /// In zh, this message translates to:
-  /// **'總分 {score}，獲得 🪙 {earned}'**
-  String game26(Object score, Object earned);
+  /// **'獲得 🪙 {earned}'**
+  String game26(Object earned);
 
   /// game_screen.dart
   ///
   /// In zh, this message translates to:
-  /// **'新紀錄！總分 {score}（比之前多 {gained} 分），獲得 🪙 {earned}'**
-  String game27(Object score, Object gained, Object earned);
+  /// **'星數進步了！獲得 🪙 {earned}'**
+  String game27(Object earned);
 
   /// game_screen.dart
   ///
   /// In zh, this message translates to:
-  /// **'總分 {score}，沒有破紀錄（最高 {previousBest} 分），這次沒有金幣'**
-  String game28(Object score, Object previousBest);
+  /// **'星數沒有超過之前的 {stars} 顆，這次沒有金幣'**
+  String game28(Object stars);
 
   /// game_screen.dart
   ///
   /// In zh, this message translates to:
-  /// **'刷新這一攤的最佳紀錄！'**
+  /// **'這一攤已經拿滿 3 顆星，重玩沒有金幣'**
   String get game29;
 
   /// game_screen.dart
@@ -2061,13 +2049,13 @@ abstract class AppLocalizations {
   /// game_screen.dart
   ///
   /// In zh, this message translates to:
-  /// **'分數'**
+  /// **'已用步數'**
   String get game49;
 
   /// game_screen.dart
   ///
   /// In zh, this message translates to:
-  /// **'連擊'**
+  /// **'大胃王用'**
   String get game50;
 
   /// game_screen.dart
@@ -2241,14 +2229,14 @@ abstract class AppLocalizations {
   /// how_to_play_screen.dart
   ///
   /// In zh, this message translates to:
-  /// **'剩下的時間每秒再加 {bonusPerSecond} 分。剩下超過一半的時間拿 3 顆星、超過 1/4 拿 2 顆星，其餘 1 顆星。'**
-  String howTo10(Object bonusPerSecond);
+  /// **'剩下超過一半的時間拿 3 顆星、超過 1/4 拿 2 顆星，其餘 1 顆星。翻兩張算 1 步，步數沒有上限，可以挑戰用最少步過關。'**
+  String get howTo10;
 
   /// how_to_play_screen.dart
   ///
   /// In zh, this message translates to:
-  /// **'過關金幣是分數 ÷ 10。重玩同一攤時，要分數破紀錄才有金幣，而且只算比之前多出來的分數。'**
-  String get howTo11;
+  /// **'過關金幣是每組 {one}／{two}／{three} 枚（1／2／3 顆星）。重玩同一攤時，星數進步才有金幣，而且只補差額。'**
+  String howTo11(Object one, Object two, Object three);
 
   /// how_to_play_screen.dart
   ///
@@ -2277,9 +2265,8 @@ abstract class AppLocalizations {
   /// how_to_play_screen.dart
   ///
   /// In zh, this message translates to:
-  /// **'每組得分 {pointsPerMatch} × 連擊。連續配對 {feverAt} 組進入「大胃王時間」，接下來 {feverMatches} 組分數 ×{feverMultiplier}，翻錯就結束。'**
-  String howTo16(Object pointsPerMatch, Object feverAt, Object feverMatches,
-      Object feverMultiplier);
+  /// **'連續配對 {feverAt} 組進入「大胃王時間」，接下來 {feverMatches} 組分數 ×{feverMultiplier}，翻錯就結束。'**
+  String howTo16(Object feverAt, Object feverMatches, Object feverMultiplier);
 
   /// how_to_play_screen.dart
   ///
@@ -2302,7 +2289,7 @@ abstract class AppLocalizations {
   /// how_to_play_screen.dart
   ///
   /// In zh, this message translates to:
-  /// **'金幣是分數 ÷ {scorePerCoin}。'**
+  /// **'金幣是分數 ÷ {scorePerCoin}；超過 10 萬分的部分 ÷ 400、超過 30 萬分的部分 ÷ 1000。'**
   String howTo20(Object scorePerCoin);
 
   /// how_to_play_screen.dart
@@ -2320,7 +2307,7 @@ abstract class AppLocalizations {
   /// how_to_play_screen.dart
   ///
   /// In zh, this message translates to:
-  /// **'每一局每種道具只能用一次。用完了可以在商店買，或在遊戲中看廣告免費領 1 個。沙漏是加時間的，只能在夜市走透透用。'**
+  /// **'每一局每種道具只能用一次。用完了可以在商店買，或在遊戲中看廣告免費領 1 個。沙漏是加時間的，只能在夜市走透透用；護身符是保住連擊的，只能在大胃王用。'**
   String get howTo23;
 
   /// how_to_play_screen.dart
@@ -2351,7 +2338,7 @@ abstract class AppLocalizations {
   /// how_to_play_screen.dart
   ///
   /// In zh, this message translates to:
-  /// **'{emoji} {label}：每升一級，連擊上限 +{gearEffectsValue}。'**
+  /// **'{emoji} {label}（大胃王限定）：每升一級，連擊上限 +{gearEffectsValue}。'**
   String howTo28(Object emoji, Object label, Object gearEffectsValue);
 
   /// how_to_play_screen.dart
@@ -2363,7 +2350,7 @@ abstract class AppLocalizations {
   /// how_to_play_screen.dart
   ///
   /// In zh, this message translates to:
-  /// **'{emoji} {label}：Lv.1 翻錯時連擊只少 1 段、不會歸零；Lv.2 每局第一次翻錯完全不扣。'**
+  /// **'{emoji} {label}（大胃王限定）：Lv.1 翻錯時連擊只少 1 段、不會歸零；Lv.2 每局第一次翻錯完全不扣。'**
   String howTo30(Object emoji, Object label);
 
   /// how_to_play_screen.dart
@@ -2923,7 +2910,7 @@ abstract class AppLocalizations {
   /// shop_screen.dart
   ///
   /// In zh, this message translates to:
-  /// **'購買的金幣和月卡存在這支手機裡，刪除 App 或換手機後不會保留。「永久移除廣告」換手機後可以按下面的「恢復購買」取回。'**
+  /// **'購買的金幣、月卡和招牌重置券存在這支手機裡，刪除 App 或換手機後不會保留。「永久移除廣告」換手機後可以按下面的「恢復購買」取回。'**
   String get shop48;
 
   /// shop_screen.dart
@@ -3475,7 +3462,7 @@ abstract class AppLocalizations {
   /// street_screen.dart：夜市街我的攤位還沒開張的說明
   ///
   /// In zh, this message translates to:
-  /// **'擺一攤自己的小吃攤！開張費 🪙 {cost}，客人上門就有金幣，翻牌可以補食材。'**
+  /// **'開一間自己的雞排店！開張費 🪙 {cost}，客人上門就有金幣，翻牌翻到雞排可以補食材。'**
   String street30(int cost);
 
   /// street_screen.dart：我的攤位按鈕（還沒有收入時）
@@ -3595,13 +3582,13 @@ abstract class AppLocalizations {
   /// stall_screen.dart：招牌菜數量
   ///
   /// In zh, this message translates to:
-  /// **'招牌菜 {count}/{max}'**
+  /// **'雞排口味 {count}/{max}'**
   String stall17(int count, int max);
 
   /// stall_screen.dart：招牌菜說明
   ///
   /// In zh, this message translates to:
-  /// **'招牌菜越多，客人越多'**
+  /// **'口味越多，客人越多'**
   String get stall18;
 
   /// stall_screen.dart：上架按鈕
@@ -3622,11 +3609,11 @@ abstract class AppLocalizations {
   /// **'食材 {stock}/{max}'**
   String stall21(int stock, int max);
 
-  /// stall_screen.dart：補貨說明
+  /// stall_screen.dart：食材那一列
   ///
   /// In zh, this message translates to:
-  /// **'玩一局翻牌補 {count} 份'**
-  String stall22(int count);
+  /// **'翻牌翻到一對雞排補 {match} 份'**
+  String stall22(Object match);
 
   /// stall_screen.dart：補貨按鈕
   ///
@@ -3643,13 +3630,13 @@ abstract class AppLocalizations {
   /// stall_screen.dart：上架視窗標題
   ///
   /// In zh, this message translates to:
-  /// **'選一道招牌菜上架'**
+  /// **'選一種新口味上架'**
   String get stall25;
 
   /// stall_screen.dart：沒有候選小吃
   ///
   /// In zh, this message translates to:
-  /// **'沒有可以上架的小吃了，去翻牌吃到新的小吃吧！'**
+  /// **'所有口味都上架了！'**
   String get stall26;
 
   /// stall_screen.dart：上架成功
@@ -3663,12 +3650,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'升到 Lv.{level}！每份賣 🪙 {price}'**
   String stall28(int level, int price);
-
-  /// stall_screen.dart：客人的對話泡泡
-  ///
-  /// In zh, this message translates to:
-  /// **'一份{name}！'**
-  String stall29(Object name);
 
   /// stall_screen.dart：售完時路人的對話泡泡
   ///
@@ -3700,12 +3681,6 @@ abstract class AppLocalizations {
   /// **'幫攤位取名字'**
   String get stall34;
 
-  /// stall_screen.dart：改名輸入框的說明
-  ///
-  /// In zh, this message translates to:
-  /// **'會寫在夜市街的招牌上，留空就用「我的攤位」'**
-  String get stall35;
-
   /// stall_screen.dart：改名視窗：取消
   ///
   /// In zh, this message translates to:
@@ -3718,11 +3693,89 @@ abstract class AppLocalizations {
   /// **'好'**
   String get stall37;
 
-  /// stall_screen.dart：菜單未滿時，客人問吃過但還沒上架的小吃
+  /// No description provided for @stallTabManage.
   ///
   /// In zh, this message translates to:
-  /// **'有賣{name}嗎？'**
-  String stall38(Object name);
+  /// **'經營'**
+  String get stallTabManage;
+
+  /// No description provided for @stallTabRival.
+  ///
+  /// In zh, this message translates to:
+  /// **'擂台'**
+  String get stallTabRival;
+
+  /// No description provided for @stallTabDecor.
+  ///
+  /// In zh, this message translates to:
+  /// **'裝潢'**
+  String get stallTabDecor;
+
+  /// 雞排口味，id 是 cutlet_flavor.dart 的 CutletFlavor.name
+  ///
+  /// In zh, this message translates to:
+  /// **'{id, select, original{原味} saltPepper{椒鹽} spicy{香辣} plum{梅子} cheese{起司} other{}}'**
+  String flavorName(String id);
+
+  /// 口味加上雞排，例如「香辣雞排」
+  ///
+  /// In zh, this message translates to:
+  /// **'{flavor}雞排'**
+  String flavorDish(Object flavor);
+
+  /// cooking_screen.dart：選粉罐
+  ///
+  /// In zh, this message translates to:
+  /// **'客人要「{food}」，拿哪一罐？'**
+  String cookPickCan(Object food);
+
+  /// cooking_screen.dart：拿錯粉罐
+  ///
+  /// In zh, this message translates to:
+  /// **'拿錯了！客人要的是{flavor}'**
+  String cookWrongCan(Object flavor);
+
+  /// 翻牌配對到雞排，接在配對訊息後面
+  ///
+  /// In zh, this message translates to:
+  /// **'{head}・雞排食材 +{count}'**
+  String stallRestocked(Object head, Object count);
+
+  /// 客人點幾份
+  ///
+  /// In zh, this message translates to:
+  /// **'{count, select, 1{一份} 2{兩份} 3{三份} 4{四份} 5{五份} 6{六份} 7{七份} 8{八份} 9{九份} 10{十份} other{{count} 份}}'**
+  String portions(String count);
+
+  /// stall_screen.dart：這一批客人都招呼完了
+  ///
+  /// In zh, this message translates to:
+  /// **'下一位客人 {time} 後上門'**
+  String stallNextCustomer(Object time);
+
+  /// cooking_screen.dart：一次點好幾份時的進度
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {portion}/{count} 份・第 {step}/2 步'**
+  String cookPortion(Object portion, Object count, Object step);
+
+  /// cooking_screen.dart：好幾份的結算
+  ///
+  /// In zh, this message translates to:
+  /// **'完美 {perfect} 份・不錯 {good} 份・失手 {poor} 份'**
+  String cookGrades(Object perfect, Object good, Object poor);
+
+  /// stall_screen.dart：做到一半離開的訂單
+  ///
+  /// In zh, this message translates to:
+  /// **'已炸好 {done}/{count} 份'**
+  String cookDone(Object done, Object count);
+
+  /// 客人點不同口味，list 是「香辣兩份、起司一份」
+  ///
+  /// In zh, this message translates to:
+  /// **'我要{list}！'**
+  String orderMixed(Object list);
 
   /// stall_screen.dart：裝潢列的標題
   ///
@@ -4585,8 +4638,8 @@ abstract class AppLocalizations {
   /// No description provided for @rival13.
   ///
   /// In zh, this message translates to:
-  /// **'再翻 {games} 局就能拿{medal}（🪙 {coins}）'**
-  String rival13(int games, String medal, int coins);
+  /// **'再賣 {portions} 份雞排就能拿{medal}（🪙 {coins}）'**
+  String rival13(int portions, String medal, int coins);
 
   /// No description provided for @rival14.
   ///
@@ -4597,8 +4650,14 @@ abstract class AppLocalizations {
   /// No description provided for @rival15.
   ///
   /// In zh, this message translates to:
-  /// **'🥉 打平'**
+  /// **'🥉 雖敗猶榮'**
   String get rival15;
+
+  /// No description provided for @rival28.
+  ///
+  /// In zh, this message translates to:
+  /// **'差 🪙 {coins} 就追上{name}了！'**
+  String rival28(int coins, String name);
 
   /// No description provided for @rival16.
   ///
@@ -4645,7 +4704,7 @@ abstract class AppLocalizations {
   /// No description provided for @rival23.
   ///
   /// In zh, this message translates to:
-  /// **'領攤位收入就會算進擂台（看廣告多拿的不算）'**
+  /// **'領攤位收入就會算進擂台（做菜小費、看廣告多拿的不算）'**
   String get rival23;
 
   /// No description provided for @rival24.
@@ -4858,11 +4917,23 @@ abstract class AppLocalizations {
   /// **'好香喔～'**
   String get street72;
 
-  /// No description provided for @street73.
+  /// No description provided for @seatLine1.
   ///
   /// In zh, this message translates to:
-  /// **'老闆再來一份！'**
-  String get street73;
+  /// **'外酥內嫩！'**
+  String get seatLine1;
+
+  /// No description provided for @seatLine2.
+  ///
+  /// In zh, this message translates to:
+  /// **'呼～好燙好燙！'**
+  String get seatLine2;
+
+  /// No description provided for @seatLine3.
+  ///
+  /// In zh, this message translates to:
+  /// **'這家真的好吃～'**
+  String get seatLine3;
 
   /// No description provided for @street74.
   ///
@@ -5169,6 +5240,426 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'累計賺到 🪙 {target} 解鎖'**
   String guide27(String target);
+
+  /// stall_screen.dart：點餐卡片，count 是「兩份」
+  ///
+  /// In zh, this message translates to:
+  /// **'客人點了{count}{food}！'**
+  String cook01(Object count, Object food);
+
+  /// stall_screen.dart：點餐卡片
+  ///
+  /// In zh, this message translates to:
+  /// **'還剩 {time}・完美小費 🪙 {tip}'**
+  String cook02(Object time, Object tip);
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'炸雞排'**
+  String get cook03;
+
+  /// stall_screen.dart：客人說的話，count 是「兩份」
+  ///
+  /// In zh, this message translates to:
+  /// **'我要{count}{food}！'**
+  String cook04(Object count, Object food);
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {step}/2 步'**
+  String cook05(int step);
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'按「下鍋」開始炸，炸到金黃酥脆就按「起鍋」！'**
+  String get cook06;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'下鍋'**
+  String get cook07;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'起鍋！'**
+  String get cook08;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'粉罐擺到雞排正上方時按「撒」，一共撒 {count} 下！'**
+  String cook09(int count);
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'撒！'**
+  String get cook10;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'按住倒{food}，倒到紅線就放開！只能倒一次喔'**
+  String cook11(String food);
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'按住倒'**
+  String get cook12;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'封好膜了！快點杯子搖一搖，把量表集滿！'**
+  String get cook13;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'點我搖！'**
+  String get cook14;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'完美！'**
+  String get cook15;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'還不錯'**
+  String get cook16;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'失手了…'**
+  String get cook17;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'還沒熟…'**
+  String get cook18;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'炸焦了！'**
+  String get cook19;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'滿出來了！'**
+  String get cook20;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'撒中！'**
+  String get cook21;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'沒撒到…'**
+  String get cook22;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'完美出餐！'**
+  String get cook23;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'出餐囉！'**
+  String get cook24;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'勉強出餐…'**
+  String get cook25;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'客人：「太好吃了吧！下次還來！」'**
+  String get cook26;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'客人：「還不錯，謝啦～」'**
+  String get cook27;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'客人：「呃…算了，還是謝謝你。」'**
+  String get cook28;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'小費 🪙 {tip}'**
+  String cook29(int tip);
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'回攤位'**
+  String get cook31;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'客人等不及先走了…'**
+  String get cook33;
+
+  /// cooking：客人點餐
+  ///
+  /// In zh, this message translates to:
+  /// **'搖飲料'**
+  String get cook35;
+
+  /// cooking：做菜成本
+  ///
+  /// In zh, this message translates to:
+  /// **'金幣不夠，做這道菜要 🪙 {cost}'**
+  String cook37(int cost);
+
+  /// stall_screen.dart：做菜的食材不夠
+  ///
+  /// In zh, this message translates to:
+  /// **'食材不夠，還差 {count} 份，先去翻牌補貨！'**
+  String cook38(Object count);
+
+  /// stall_screen.dart：點餐卡片
+  ///
+  /// In zh, this message translates to:
+  /// **'成本 🪙 {cost}＋食材 {count} 份'**
+  String cook39(Object cost, Object count);
+
+  /// cooking_screen.dart：結算
+  ///
+  /// In zh, this message translates to:
+  /// **'成本 −🪙 {cost}（食材 {count} 份）'**
+  String cook40(Object cost, Object count);
+
+  /// cooking：做菜成本
+  ///
+  /// In zh, this message translates to:
+  /// **'淨賺 🪙 {net}'**
+  String cook41(int net);
+
+  /// cooking：做菜成本
+  ///
+  /// In zh, this message translates to:
+  /// **'看廣告，小費 ×2'**
+  String get cook42;
+
+  /// cooking：做菜成本
+  ///
+  /// In zh, this message translates to:
+  /// **'收下，淨賺 🪙 {net}'**
+  String cook43(int net);
+
+  /// cooking：做菜成本
+  ///
+  /// In zh, this message translates to:
+  /// **'出餐！淨賺 🪙 {net}'**
+  String cook44(int net);
+
+  /// cooking：客人拿到菜開心道謝
+  ///
+  /// In zh, this message translates to:
+  /// **'謝謝老闆！好香～'**
+  String get cook45;
+
+  /// cooking：夜市街上點了菜的客人在櫃台前等
+  ///
+  /// In zh, this message translates to:
+  /// **'等{food}中… {time}'**
+  String cook46(String food, String time);
+
+  /// 取名視窗：第一次取名的說明
+  ///
+  /// In zh, this message translates to:
+  /// **'會寫在夜市街的招牌上。只能免費取名一次，之後要改得到商店買招牌重置券'**
+  String get rename01;
+
+  /// 取名視窗：用卡改名的說明
+  ///
+  /// In zh, this message translates to:
+  /// **'改好會用掉 1 張招牌重置券（持有 {count} 張）'**
+  String rename02(int count);
+
+  /// 沒有招牌重置券時的視窗標題
+  ///
+  /// In zh, this message translates to:
+  /// **'需要招牌重置券'**
+  String get rename03;
+
+  /// 沒有招牌重置券時的說明
+  ///
+  /// In zh, this message translates to:
+  /// **'招牌已經寫好囉！想換新店名，到夜市商店買這張券就可以。'**
+  String get rename04;
+
+  /// 沒有招牌重置券時：去商店按鈕
+  ///
+  /// In zh, this message translates to:
+  /// **'去商店'**
+  String get rename05;
+
+  /// 商店：商品名稱
+  ///
+  /// In zh, this message translates to:
+  /// **'招牌重置券'**
+  String get rename06;
+
+  /// 商店：商品說明（用金幣買的版本）
+  ///
+  /// In zh, this message translates to:
+  /// **'幫攤位換一個新名字，改一次用掉一張'**
+  String get rename07;
+
+  /// 商店：買到招牌重置券
+  ///
+  /// In zh, this message translates to:
+  /// **'購買成功！點攤位名稱旁的鉛筆就能改名'**
+  String get rename08;
+
+  /// 商店：商品說明（用真錢買的版本）
+  ///
+  /// In zh, this message translates to:
+  /// **'幫攤位換一個新名字，改一次用掉一張。存在這支手機裡，刪除 App 後不會保留'**
+  String get rename09;
+
+  /// 取名確認視窗標題，下面的招牌會寫上新名字
+  ///
+  /// In zh, this message translates to:
+  /// **'招牌就這樣寫囉？'**
+  String get rename10;
+
+  /// 取名確認視窗說明
+  ///
+  /// In zh, this message translates to:
+  /// **'定下來之後，想再改名要用招牌重置券。'**
+  String get rename11;
+
+  /// 取名確認視窗：回去改
+  ///
+  /// In zh, this message translates to:
+  /// **'再想想'**
+  String get rename12;
+
+  /// 取名確認視窗：確定
+  ///
+  /// In zh, this message translates to:
+  /// **'就叫這個'**
+  String get rename13;
+
+  /// No description provided for @ticket01.
+  ///
+  /// In zh, this message translates to:
+  /// **'遊戲券用完了'**
+  String get ticket01;
+
+  /// No description provided for @ticket02.
+  ///
+  /// In zh, this message translates to:
+  /// **'先不要'**
+  String get ticket02;
+
+  /// No description provided for @ticket03.
+  ///
+  /// In zh, this message translates to:
+  /// **'買一張 🪙 {coins}'**
+  String ticket03(int coins);
+
+  /// No description provided for @ticket04.
+  ///
+  /// In zh, this message translates to:
+  /// **'遊戲券'**
+  String get ticket04;
+
+  /// No description provided for @ticket05.
+  ///
+  /// In zh, this message translates to:
+  /// **'大胃王、撈金魚一局用一張\n每天送 {free} 張，明天再來領\n持有 🪙 {coins}'**
+  String ticket05(int free, int coins);
+
+  /// No description provided for @ticket06.
+  ///
+  /// In zh, this message translates to:
+  /// **'金幣不夠，可以看廣告換一張'**
+  String get ticket06;
+
+  /// No description provided for @ticket07.
+  ///
+  /// In zh, this message translates to:
+  /// **'看廣告換一張（今天還有 {count} 次）'**
+  String ticket07(int count);
+
+  /// No description provided for @ticket08.
+  ///
+  /// In zh, this message translates to:
+  /// **'今天的廣告換券用完了'**
+  String get ticket08;
+
+  /// No description provided for @ticket09.
+  ///
+  /// In zh, this message translates to:
+  /// **'遊戲券 ×{count}'**
+  String ticket09(int count);
+
+  /// No description provided for @stallBusy.
+  ///
+  /// In zh, this message translates to:
+  /// **'生意熱鬧'**
+  String get stallBusy;
+
+  /// No description provided for @stallPopularityPerk.
+  ///
+  /// In zh, this message translates to:
+  /// **'{mood}：客人一批 {group} 位，一張最多點 {count} 份'**
+  String stallPopularityPerk(String mood, String group, int count);
+
+  /// stall_screen.dart：人氣條下面，食材賣光時
+  ///
+  /// In zh, this message translates to:
+  /// **'食材賣光了！翻牌翻到雞排就能補貨'**
+  String get stallSoldOutHint;
+
+  /// No description provided for @stallPopularityHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'做點單人氣會上升，太久沒顧攤會慢慢下降（最低 {floor}%）'**
+  String stallPopularityHint(int floor);
+
+  /// No description provided for @cookPopularity.
+  ///
+  /// In zh, this message translates to:
+  /// **'人氣 +{points}'**
+  String cookPopularity(int points);
+
+  /// No description provided for @cookStreak.
+  ///
+  /// In zh, this message translates to:
+  /// **'生意興隆！連續 {count} 張完美，小費 +{percent}%'**
+  String cookStreak(int count, int percent);
 }
 
 class _AppLocalizationsDelegate

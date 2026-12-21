@@ -616,9 +616,9 @@ class EndlessSign extends StatelessWidget {
               child: IgnorePointer(child: CustomPaint(painter: _StringLightsPainter())),
             ),
             const Positioned(
-                top: 0, left: -6, width: 58, height: awningH, child: CustomPaint(painter: _AwningPainter())),
+                top: 0, left: -6, width: 58, height: awningH, child: CustomPaint(painter: AwningPainter())),
             const Positioned(
-                top: 0, right: -6, width: 58, height: awningH, child: CustomPaint(painter: _AwningPainter())),
+                top: 0, right: -6, width: 58, height: awningH, child: CustomPaint(painter: AwningPainter())),
             if (dot)
               Positioned(
                 top: awningH * 0.55 - 4,
@@ -727,12 +727,14 @@ class EndlessSign extends StatelessWidget {
 }
 
 /// 紅白條紋的小遮雨棚，下緣是一排半圓。
-class _AwningPainter extends CustomPainter {
-  const _AwningPainter();
+class AwningPainter extends CustomPainter {
+  const AwningPainter({this.stripes = 5});
+
+  /// 幾條條紋（單數，兩邊才都是紅的）。
+  final int stripes;
 
   @override
   void paint(Canvas canvas, Size size) {
-    const stripes = 5;
     final w = size.width / stripes;
     final body = size.height * 0.62;
     canvas.drawRRect(
@@ -757,7 +759,7 @@ class _AwningPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_AwningPainter old) => false;
+  bool shouldRepaint(AwningPainter old) => old.stripes != stripes;
 }
 
 /// 下垂的電線掛一排暖黃色小燈泡，每顆有一點光暈。

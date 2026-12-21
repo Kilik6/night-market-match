@@ -66,6 +66,10 @@ const removeAdsPriceNtd = 180;
 /// 不然永久每天領會比一直續月卡划算，搶走月卡的生意。
 const removeAdsDailyCoins = 100;
 
+/// 招牌重置券：改一次攤位名稱用掉一張，消耗型，可以重複買。
+const renameTicketProductId = 'rename_ticket';
+const renameTicketPriceNtd = 30;
+
 enum PurchaseResult {
   success,
 
@@ -108,6 +112,7 @@ String defaultPriceLabel(String productId) {
     starterPackProductId => starterPackPriceNtd,
     monthCardProductId => monthCardPriceNtd,
     removeAdsProductId => removeAdsPriceNtd,
+    renameTicketProductId => renameTicketPriceNtd,
     _ => coinPacks.firstWhere((p) => p.id == productId).priceNtd,
   };
   return 'NT\$$ntd';
@@ -119,6 +124,7 @@ final allProductIds = {
   starterPackProductId,
   monthCardProductId,
   removeAdsProductId,
+  renameTicketProductId,
 };
 
 /// 非消耗型商品：買一次永久擁有，可以恢復購買。其他都是消耗型（可以重複買）。
@@ -133,6 +139,8 @@ Future<void> deliverPurchase(ProgressStore store, String productId) async {
       await store.grantStarterPack();
     case monthCardProductId:
       await store.activateMonthCard();
+    case renameTicketProductId:
+      await store.addRenameTicket();
     default:
       final pack = coinPacks.where((p) => p.id == productId).firstOrNull;
       if (pack != null) await store.addCoins(pack.coins, source: CoinSource.coinPack);
@@ -209,6 +217,18 @@ Future<PurchaseResult> buyCoinPack(PurchaseService purchases, ProgressStore stor
   await _deliverIfNeeded(purchases, store, pack.id, result);
   return result;
 }
+
+/// 買招牌重置券：付款成功就多一張。
+Future<PurchaseResult> buyRenameTicket(PurchaseService purchases, ProgressStore store) async {
+  final result = await purchases.buy(renameTicketProductId);
+  await _deliverIfNeeded(purchases, store, renameTicketProductId, result);
+  return result;
+}
+
+/// 招牌重置券顯示的價格：有開放內購是商店價格，沒開放是金幣。
+String renameTicketPriceLabel(PurchaseService purchases) => purchases.open
+    ? purchases.price(renameTicketProductId) ?? defaultPriceLabel(renameTicketProductId)
+    : '🪙 ${ProgressStore.renameTicketCoins}';
 
 /// 買月卡：付款成功就延長天數並給立即金幣。剩餘天數太多時不能買，回傳 null。
 Future<PurchaseResult?> buyMonthCard(PurchaseService purchases, ProgressStore store) async {

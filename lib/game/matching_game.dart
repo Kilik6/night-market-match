@@ -10,18 +10,12 @@ class MatchingGame {
     List<Food> pool = foods,
     Random? random,
     this.bonusSeconds = 0,
-    this.comboCap = defaultComboCap,
     this.coinMultiplier = 1,
-    this.comboKeepOnMiss = false,
-    this.firstMissForgiven = false,
   })  : _pool = pool,
         _random = random ?? Random() {
     reset();
   }
 
-  static const pointsPerMatch = 100;
-  static const defaultComboCap = 5;
-  static const bonusPerSecond = 10;
   static const hourglassSeconds = 10;
   static const luckyCatMultiplier = 1.5;
 
@@ -30,20 +24,8 @@ class MatchingGame {
   /// 裝備「老闆的帽子」多出來的秒數。
   final int bonusSeconds;
 
-  /// 裝備「攤車」提高後的連擊上限。
-  final int comboCap;
-
   /// 裝備「算盤」的金幣倍率。
   final double coinMultiplier;
-
-  /// 裝備「保溫便當袋」：翻錯時連擊只少 1 段，不會歸零。
-  final bool comboKeepOnMiss;
-
-  /// 裝備「保溫便當袋」Lv.2：每局第一次翻錯不扣連擊。
-  final bool firstMissForgiven;
-
-  /// 這一局已經用掉「第一次翻錯不扣」了。
-  bool firstMissUsed = false;
 
   final List<Food> _pool;
   final Random _random;
@@ -54,11 +36,10 @@ class MatchingGame {
 
   int? firstPickedIndex;
   int? secondPickedIndex;
+
+  /// 已用步數：翻兩張算 1 步（放大鏡不算）。只給玩家看，沒有上限。
   int steps = 0;
-  int score = 0;
-  int combo = 1;
   int timeLeft = 0;
-  int timeBonus = 0;
   bool isEnded = false;
   bool isWon = false;
 
@@ -76,25 +57,17 @@ class MatchingGame {
   /// 這一局翻錯的次數（零失誤成就用）。
   int mistakes = 0;
 
-  /// 這一局達到的最高連擊。
-  int bestCombo = 0;
-
   /// 這一局用過的道具，每種限用一次。
   Set<ItemType> usedItems = {};
-
-  /// 護身符生效中：下一次翻錯不中斷連擊。
-  bool charmActive = false;
 
   /// 招財貓生效中：這一局金幣 ×1.5。
   bool luckyCatActive = false;
 
-  /// 最近一次配對成功的小吃與得分，給畫面顯示提示。
+  /// 最近一次配對成功的小吃，給畫面顯示提示。
   Food? lastMatched;
 
   /// 最近一次配對成功的兩張牌（畫面放特效用）。
   List<int> lastMatchedCards = const [];
-  int lastPoints = 0;
-  int lastCombo = 1;
 
   /// 兩張翻錯、等待蓋回去的期間為 true，這段時間不能再翻牌。
   bool get isLocked => secondPickedIndex != null || isPeeking || isPreviewing;
@@ -116,13 +89,14 @@ class MatchingGame {
     return 1;
   }
 
-  int get coinsEarned {
-    if (!isWon) return 0;
-    return coinsFor(score);
+  /// 過關金幣：每一組 20／30／40 枚（1／2／3 星），算盤和招財貓加成。
+  /// [previousBest] 是這一攤以前的最佳星數：重玩只有星數進步才拿差額。
+  int coinsEarned({int previousBest = 0}) {
+    final base = max(0, coinsPerPair(stars) - coinsPerPair(previousBest)) * level.pairs;
+    return (base * coinMultiplier * (luckyCatActive ? luckyCatMultiplier : 1)).round();
   }
 
-  /// 多少分換多少金幣（分數 ÷ 10，算盤和招財貓加成）。重玩破紀錄時只拿多出來的分數換。
-  int coinsFor(int points) => (points / 10 * coinMultiplier * (luckyCatActive ? luckyCatMultiplier : 1)).round();
+  static int coinsPerPair(int stars) => stars <= 0 ? 0 : 10 + 10 * stars;
 
   void reset() {
     final picks = (_pool.toList()..shuffle(_random)).take(level.pairs).toList();
@@ -132,10 +106,7 @@ class MatchingGame {
     firstPickedIndex = null;
     secondPickedIndex = null;
     steps = 0;
-    score = 0;
-    combo = 1;
     timeLeft = totalSeconds;
-    timeBonus = 0;
     isEnded = false;
     isWon = false;
     hintUsed = false;
@@ -143,22 +114,16 @@ class MatchingGame {
     isPreviewing = false;
     revived = false;
     mistakes = 0;
-    bestCombo = 0;
     usedItems = {};
-    charmActive = false;
     luckyCatActive = false;
-    firstMissUsed = false;
     lastMatched = null;
     lastMatchedCards = const [];
-    lastPoints = 0;
-    lastCombo = 1;
   }
 
   PickResult pick(int index) {
     if (isEnded || isLocked || isOpen[index]) return PickResult.ignored;
 
     isOpen[index] = true;
-    steps++;
 
     final first = firstPickedIndex;
     if (first == null) {
@@ -166,21 +131,13 @@ class MatchingGame {
       return PickResult.firstPicked;
     }
 
+    steps++;
     if (cards[first] == cards[index]) {
       return _match(first, index);
     }
 
     secondPickedIndex = index;
     mistakes++;
-    if (charmActive) {
-      charmActive = false; // 護身符擋下這次翻錯，連擊不中斷
-    } else if (firstMissForgiven && !firstMissUsed) {
-      firstMissUsed = true; // 保溫便當袋 Lv.2：每局第一次翻錯不扣連擊
-    } else if (comboKeepOnMiss) {
-      combo = max(1, combo - 1); // 保溫便當袋：連擊只少 1 段
-    } else {
-      combo = 1;
-    }
     return PickResult.mismatched;
   }
 
@@ -192,17 +149,10 @@ class MatchingGame {
     firstPickedIndex = null;
     lastMatched = cards[b];
     lastMatchedCards = [a, b];
-    lastCombo = combo;
-    bestCombo = max(bestCombo, combo);
-    lastPoints = pointsPerMatch * combo;
-    score += lastPoints;
-    combo = min(combo + 1, comboCap);
 
     if (pairsLeft == 0) {
       isEnded = true;
       isWon = true;
-      timeBonus = timeLeft * bonusPerSecond;
-      score += timeBonus;
       return PickResult.finished;
     }
     return PickResult.matched;
@@ -210,7 +160,11 @@ class MatchingGame {
 
   bool canUseItem(ItemType type) {
     if (isEnded || usedItems.contains(type)) return false;
-    return type != ItemType.magnifier || !isLocked;
+    return switch (type) {
+      ItemType.magnifier => !isLocked,
+      ItemType.charm => false, // 走透透沒有連擊，護身符留給大胃王
+      _ => true,
+    };
   }
 
   /// 使用道具。不能用時回傳 false。放大鏡用完要看 [isWon] 判斷是否過關。
@@ -221,13 +175,13 @@ class MatchingGame {
       case ItemType.magnifier:
         // 已經翻開一張就配那一張，否則配第一組還沒配對的牌
         final a = firstPickedIndex ?? isMatched.indexOf(false);
-        final b = List.generate(cards.length, (i) => i)
-            .firstWhere((i) => i != a && !isMatched[i] && cards[i] == cards[a]);
+        final b =
+            List.generate(cards.length, (i) => i).firstWhere((i) => i != a && !isMatched[i] && cards[i] == cards[a]);
         _match(a, b);
       case ItemType.hourglass:
         timeLeft += hourglassSeconds;
       case ItemType.charm:
-        charmActive = true;
+        break;
       case ItemType.luckyCat:
         luckyCatActive = true;
     }

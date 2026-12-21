@@ -1,31 +1,29 @@
 import 'package:flutter/material.dart';
 
-import '../theme.dart';
 import '../l10n/l10n.dart';
+import 'stall_dialog.dart';
 
 /// 按「恢復購買」前先問一次，並說明哪些東西可以恢復。回傳 true 表示確定要恢復。
 Future<bool> confirmRestore(BuildContext context) async {
   final ok = await showDialog<bool>(
     context: context,
-    builder: (context) => AlertDialog(
-      backgroundColor: NightColors.paper,
-      title: Text(l10n.restore01, style: TextStyle(color: NightColors.ink, fontWeight: FontWeight.w800)),
-      content: Text(
-        l10n.restore02,
-        style: TextStyle(color: NightColors.ink, height: 1.5),
-      ),
+    builder: (context) => StallDialog(
+      title: l10n.restore01,
+      face: 'assets/street/player.png',
       actions: [
-        TextButton(
+        StallDialogButton(
           key: const ValueKey('cancel_restore'),
-          onPressed: () => Navigator.of(context).pop(false),
-          child: Text(l10n.restore03, style: TextStyle(color: NightColors.ink)),
+          label: l10n.restore03,
+          primary: false,
+          onTap: () => Navigator.of(context).pop(false),
         ),
-        TextButton(
+        StallDialogButton(
           key: const ValueKey('confirm_restore'),
-          onPressed: () => Navigator.of(context).pop(true),
-          child: Text(l10n.restore04, style: TextStyle(color: NightColors.ink, fontWeight: FontWeight.w700)),
+          label: l10n.restore04,
+          onTap: () => Navigator.of(context).pop(true),
         ),
       ],
+      children: [StallDialogNote(l10n.restore02)],
     ),
   );
   return ok ?? false;

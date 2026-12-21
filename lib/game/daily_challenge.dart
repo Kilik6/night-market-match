@@ -1,5 +1,4 @@
 import 'endless_game.dart';
-import 'matching_game.dart' show MatchingGame;
 import '../l10n/l10n.dart';
 
 /// 每日挑戰：一天只能玩一次，每個人同一盤牌、同樣 [dailyTurnLimit] 翻，翻完就結束，比的是誰算得準。
@@ -39,7 +38,7 @@ enum DailyRule {
   String get title => '$emoji $label';
 
   /// 連擊上限。
-  int get comboCap => this == comboRush ? MatchingGame.defaultComboCap * 2 : MatchingGame.defaultComboCap;
+  int get comboCap => this == comboRush ? EndlessGame.defaultComboCap * 2 : EndlessGame.defaultComboCap;
 
   /// 全部吃光的獎勵倍率。
   double get clearBonusMultiplier => this == clearFeast ? 3 : 1;

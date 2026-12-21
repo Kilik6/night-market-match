@@ -17,6 +17,7 @@ import '../services/review_service.dart';
 import '../theme.dart';
 import '../widgets/card_widget.dart';
 import '../widgets/coin.dart';
+import '../widgets/flavor_cutlet.dart';
 import '../widgets/game_widgets.dart';
 import '../services/economy.dart';
 import '../widgets/tutorial.dart';
@@ -66,14 +67,12 @@ class GameScreen extends StatefulWidget {
 
 /// 一個進行中的配對特效。
 class _Burst {
-  _Burst({required this.card, required this.intensity, required this.seed, this.label, this.sublabel});
+  _Burst({required this.card, required this.intensity, required this.seed});
 
   /// 特效出現在哪一張牌上。
   final int card;
   final int intensity;
   final int seed;
-  final String? label;
-  final String? sublabel;
 }
 
 class _GameScreenState extends State<GameScreen> {
@@ -137,14 +136,12 @@ class _GameScreenState extends State<GameScreen> {
     _paused = false;
     _levelIndex = index;
     _bursts.clear();
+    _restock = null;
     _game = MatchingGame(
       level: widget.levelList[index],
       random: widget.random,
       bonusSeconds: GearEffects.bonusSeconds(_store.gearLevel(GearType.hat)),
-      comboCap: GearEffects.comboCap(_store.gearLevel(GearType.cart)),
       coinMultiplier: GearEffects.coinMultiplier(_store.gearLevel(GearType.abacus)),
-      comboKeepOnMiss: GearEffects.comboKeepOnMiss(_store.gearLevel(GearType.lunchBag)),
-      firstMissForgiven: GearEffects.firstMissForgiven(_store.gearLevel(GearType.lunchBag)),
     );
     _achievedAtStart = {
       for (final a in achievements)
@@ -335,8 +332,7 @@ class _GameScreenState extends State<GameScreen> {
         setState(() {});
       case PickResult.mismatched:
         _sounds.play(Sfx.miss);
-        final saved = _game.combo > 1 && !_game.charmActive && _game.usedItems.contains(ItemType.charm);
-        setState(() => _message = saved ? l10n.game10 : l10n.game11);
+        setState(() => _message = l10n.game11);
         _hideTimer = Timer(mismatchHideDelay, () {
           if (mounted) setState(_game.hideMismatched);
         });
@@ -346,6 +342,20 @@ class _GameScreenState extends State<GameScreen> {
     }
   }
 
+  /// 翻到雞排補了食材，從哪張牌跳出「+1」。
+  ({int card, int amount, int id})? _restock;
+  int _restockCount = 0;
+
+  /// 配對到雞排：幫雞排店補食材，飄出補了幾份；已經滿了就不顯示。
+  Future<void> _restockFrom(Food food, int card) async {
+    final added = await _store.restockFromMatch(food);
+    if (added <= 0 || !mounted) return;
+    setState(() {
+      _message = l10n.stallRestocked(_message, added);
+      if (!MediaQuery.of(context).disableAnimations) _restock = (card: card, amount: added, id: _restockCount++);
+    });
+  }
+
   /// 配對成功（翻牌或放大鏡）：音效、震動、提示、圖鑑紀錄，全部配完就過關。
   void _onMatched() {
     final food = _game.lastMatched!;
@@ -353,15 +363,14 @@ class _GameScreenState extends State<GameScreen> {
     if (!_store.tutorialDone && _levelIndex == 0) _store.finishTutorial();
     _addBursts();
     final isNew = !_store.discoveredFoods.contains(food.id);
-    _store.recordMatch(food, _game.lastCombo);
-    _sounds.play(_game.isWon ? Sfx.win : (_game.lastCombo >= 3 ? Sfx.combo : Sfx.match));
-    vibrateOnMatch(_store, strong: _game.isWon || _game.lastCombo >= 3);
+    _store.recordMatch(food);
+    _sounds.play(_game.isWon ? Sfx.win : Sfx.match);
+    vibrateOnMatch(_store, strong: _game.isWon);
     setState(() {
-      final head = _game.lastCombo > 1
-          ? l10n.game12(food.name, _game.lastCombo, _game.lastPoints)
-          : l10n.game13(food.name, _game.lastPoints);
+      final head = l10n.game13(food.name);
       _message = isNew ? l10n.game14(head) : head;
     });
+    _restockFrom(food, _game.lastMatchedCards[1]);
     if (_game.isWon) {
       _clock?.cancel();
       // 等最後一組定格、特效放完，再跳出過關視窗
@@ -371,21 +380,14 @@ class _GameScreenState extends State<GameScreen> {
     }
   }
 
-  /// 在剛配對的兩張牌上放特效：第二張牌上面飄分數，連擊越高特效越大，最後一組加倍。
+  /// 在剛配對的兩張牌上放特效，最後一組放大。
   void _addBursts() {
     if (MediaQuery.of(context).disableAnimations) return;
-    final combo = _game.lastCombo;
-    final intensity = _game.isWon ? combo + 5 : combo;
+    final intensity = _game.isWon ? 7 : 2;
     final cards = _game.lastMatchedCards;
     final bursts = [
       _Burst(card: cards[0], intensity: intensity, seed: _burstCount++),
-      _Burst(
-        card: cards[1],
-        intensity: intensity,
-        seed: _burstCount++,
-        label: '+${_game.lastPoints}',
-        sublabel: combo > 1 ? l10n.game15(combo) : null,
-      ),
+      _Burst(card: cards[1], intensity: intensity, seed: _burstCount++),
     ];
     // 先讓兩張牌翻開、發光定格一下，看清楚是一對，再爆開
     late final Timer timer;
@@ -411,8 +413,7 @@ class _GameScreenState extends State<GameScreen> {
         _sounds.play(Sfx.coin);
         setState(() => _message = l10n.game16(MatchingGame.hourglassSeconds));
       case ItemType.charm:
-        _sounds.play(Sfx.coin);
-        setState(() => _message = l10n.game17);
+        break; // 大胃王限定，[MatchingGame.canUseItem] 已經擋掉
       case ItemType.luckyCat:
         _sounds.play(Sfx.coin);
         setState(() => _message = l10n.game18);
@@ -478,10 +479,9 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   Future<void> _showWinDialog() async {
-    // 重玩同一攤只有破紀錄才發金幣，而且只拿比之前多出來的分數換（第一次過關之前的最高分是 0，就是全額）
-    final previousBest = await _store.recordScore(_levelIndex, _game.score);
-    final gained = max(0, _game.score - previousBest);
-    final earned = _game.coinsFor(gained);
+    // 重玩同一攤只有星數進步才發金幣，而且只拿差額（第一次過關之前是 0 顆星，就是全額）
+    final previousBest = _store.bestStars(_levelIndex);
+    final earned = _game.coinsEarned(previousBest: previousBest);
     final hasNext = _levelIndex + 1 < widget.levelList.length;
     final isRecord = await _store.recordStars(_levelIndex, _game.stars);
     if (hasNext) await _store.unlockUpTo(_levelIndex + 2);
@@ -497,14 +497,13 @@ class _GameScreenState extends State<GameScreen> {
         title: l10n.game24(_game.level.name),
         stars: _game.stars,
         lines: [
-          l10n.game25(_game.timeLeft, _game.timeBonus),
+          l10n.game25(_game.timeLeft, _game.steps),
           if (previousBest == 0)
-            l10n.game26(_game.score, earned)
-          else if (gained > 0)
-            l10n.game27(_game.score, gained, earned)
+            l10n.game26(earned)
+          else if (isRecord)
+            l10n.game27(earned)
           else
-            l10n.game28(_game.score, previousBest),
-          if (isRecord && _game.stars > 1) l10n.game29,
+            previousBest >= 3 ? l10n.game29 : l10n.game28(previousBest),
           if (!hasNext) l10n.game30,
           for (final a in newAchievements) l10n.game31(a.name),
         ],
@@ -639,6 +638,9 @@ class _GameScreenState extends State<GameScreen> {
     );
   }
 
+  /// 這一攤已經拿滿三顆星，重玩沒有金幣，招財貓用了也是浪費。
+  bool _noCoinsLeft(ItemType type) => type == ItemType.luckyCat && _store.bestStars(_levelIndex) >= 3;
+
   /// 道具列：4 種道具加上看廣告偷看。
   Widget _buildItemBar() {
     return Row(
@@ -649,8 +651,13 @@ class _GameScreenState extends State<GameScreen> {
               key: ValueKey('item_${type.name}'),
               emoji: type.emoji,
               label: type.label,
-              badge: _game.usedItems.contains(type) ? l10n.game43 : '×${_store.itemCount(type)}',
-              onTap: !_paused && _game.canUseItem(type) ? () => _onItem(type) : null,
+              // 護身符保的是連擊，走透透沒有；已經三顆星的攤位沒有金幣，招財貓不給用
+              badge: type == ItemType.charm
+                  ? l10n.game50
+                  : _game.usedItems.contains(type)
+                      ? l10n.game43
+                      : (_noCoinsLeft(type) ? l10n.game12 : '×${_store.itemCount(type)}'),
+              onTap: !_paused && _game.canUseItem(type) && !_noCoinsLeft(type) ? () => _onItem(type) : null,
             ),
           ),
           const SizedBox(width: 6),
@@ -759,9 +766,7 @@ class _GameScreenState extends State<GameScreen> {
       children: [
         cell(l10n.game48, '${_game.timeLeft}', const ValueKey('time'), 0),
         const SizedBox(width: 8),
-        cell(l10n.game49, '${_game.score}', const ValueKey('score'), _game.score),
-        const SizedBox(width: 8),
-        cell(l10n.game50, '×${_game.combo}', const ValueKey('combo'), _game.combo),
+        cell(l10n.game49, '${_game.steps}', const ValueKey('steps'), _game.steps),
       ],
     );
   }
@@ -871,12 +876,22 @@ class _GameScreenState extends State<GameScreen> {
                       key: ObjectKey(burst),
                       intensity: burst.intensity,
                       seed: burst.seed,
-                      label: burst.label,
-                      sublabel: burst.sublabel,
                       onDone: () {
                         if (mounted) setState(() => _bursts.remove(burst));
                       },
                     ),
+                  ),
+                ),
+              if (_restock case final restock?)
+                Positioned(
+                  key: ValueKey('restock_${restock.id}'),
+                  left: cardCenter(restock.card).dx - RestockFloat.width / 2,
+                  top: cardCenter(restock.card).dy - RestockFloat.height / 2,
+                  child: RestockFloat(
+                    amount: restock.amount,
+                    onDone: () {
+                      if (mounted && _restock?.id == restock.id) setState(() => _restock = null);
+                    },
                   ),
                 ),
             ],
