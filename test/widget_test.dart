@@ -20,6 +20,7 @@ import 'package:night_market_match/screens/goldfish_screen.dart';
 import 'package:night_market_match/game/items.dart';
 import 'package:night_market_match/game/stall.dart';
 import 'package:night_market_match/game/stall_customers.dart';
+import 'package:night_market_match/game/street_crowd.dart';
 import 'package:night_market_match/game/cooking.dart';
 import 'package:night_market_match/game/stall_decor.dart';
 import 'package:night_market_match/game/stall_event.dart';
@@ -1097,6 +1098,23 @@ void main() {
       home: HomeScreen(
           store: store, ads: ads, sounds: sounds, random: Random(1), previewSeconds: 0, leaderboards: leaderboards),
     ));
+  }
+
+  /// 夜市街上看得到的客人和路人：圖 → 位置（坐著的不算）。
+  Map<String, Rect> streetPeople(WidgetTester tester) {
+    final names = {for (final g in StallCustomers.groups) ...g.map((c) => c.image)};
+    return {
+      for (final e in find.byType(Image).evaluate())
+        if ((e.widget as Image).image case AssetImage(:final assetName) when names.contains(assetName))
+          assetName: tester.getRect(find.byWidget(e.widget)),
+    };
+  }
+
+  /// 正在說這句話的路人，腳踩的位置比主角高多少。
+  double speakerAbove(WidgetTester tester, String text) {
+    final who = find.ancestor(of: find.text(text).first, matching: find.byType(Column)).first;
+    final feet = tester.getRect(find.descendant(of: who, matching: find.byType(Image)).last).bottom;
+    return tester.getRect(find.byKey(const ValueKey('street_player'))).bottom - feet;
   }
 
   /// 等換頁動畫跑完。畫面上有燈籠動畫，所以不能用 pumpAndSettle。
@@ -5517,7 +5535,10 @@ void main() {
       await tapAndSettle(tester, find.byKey(const ValueKey('play')));
       await runFor(tester, 900);
       expect(find.byKey(const ValueKey('street_tour_walking')), findsOneWidget);
-      expect(find.byKey(const ValueKey('street_tour_5')), findsOneWidget, reason: '導遊帶 5 位團員');
+      final group = [1, 2, 3, 4, 5].where((i) => find.byKey(ValueKey('street_tour_$i')).evaluate().isNotEmpty).length;
+      final early = streetPeople(tester).keys.where((w) => w.contains('/tour_')).length;
+      expect(group, greaterThanOrEqualTo(3), reason: '導遊帶 5 位團員');
+      expect(max(group, early), 5, reason: '少的那幾位本來就在街上逛');
       expect(find.byKey(const ValueKey('street_right')), findsNothing, reason: '事件中不能走動');
       expect(find.text('哇，好多人！'), findsWidgets, reason: '路人讓路');
       final start = tester.getCenter(find.byKey(const ValueKey('street_tour_0'))).dx;
@@ -6287,29 +6308,48 @@ void main() {
       expect(offset('cards').abs(), lessThan(1));
     });
 
-    testWidgets('夜市街：路人會在街上來回散步；減少動態效果時站著不動', (tester) async {
-      Finder walker() => find.byWidgetPredicate((w) =>
-          w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/street/walker_1.png');
+    testWidgets('夜市街：路人在街上散步；減少動態效果時站著不動', (tester) async {
       await pumpHome(tester);
       await tapAndSettle(tester, find.byKey(const ValueKey('play')));
-      expect(
-          find.byWidgetPredicate((w) =>
-              w is Image &&
-              w.image is AssetImage &&
-              (w.image as AssetImage).assetName.startsWith('assets/street/walker_')),
-          findsNWidgets(6));
-      final before = tester.getCenter(walker()).dx;
+      int moved(Map<String, Rect> a, Map<String, Rect> b) =>
+          a.keys.where((w) => b.containsKey(w) && (a[w]!.center.dx - b[w]!.center.dx).abs() > 5).length;
+      final before = streetPeople(tester);
+      expect(before, hasLength(StreetCrowd.size), reason: '一進來街上就有人，散在整條街');
       await tester.pump(const Duration(seconds: 2));
-      expect((tester.getCenter(walker()).dx - before).abs(), greaterThan(5), reason: '兩秒後走了一段');
+      expect(moved(before, streetPeople(tester)), greaterThan(2), reason: '兩秒後走了一段');
 
       tester.platformDispatcher.accessibilityFeaturesTestValue =
           const FakeAccessibilityFeatures(disableAnimations: true);
       addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300)); // 身體回到站姿
-      final still = tester.getCenter(walker()).dx;
+      final still = streetPeople(tester);
       await tester.pump(const Duration(seconds: 2));
-      expect(tester.getCenter(walker()).dx, still, reason: '減少動態效果時不走');
+      expect(moved(still, streetPeople(tester)), 0, reason: '減少動態效果時不走');
+    });
+
+    testWidgets('夜市街：客人輪流進來逛街、離開，街上一直有人，也不會有兩個一樣的', (tester) async {
+      await pumpHome(tester, saved: {
+        'coins': 1000,
+        'stall_last': DateTime.now().toIso8601String(),
+        'stall_flavors': ['original', 'saltPepper', 'spicy'],
+        'stall_stock': 40,
+      });
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      final names = {for (final g in StallCustomers.groups) ...g.map((c) => c.image)};
+      final seen = <String>{};
+      for (var t = 0; t < 1200; t++) {
+        await tester.pump(const Duration(milliseconds: 500));
+        final now = [
+          for (final e in find.byType(Image).evaluate())
+            if ((e.widget as Image).image case AssetImage(:final assetName) when names.contains(assetName)) assetName
+        ];
+        expect(now.toSet(), hasLength(now.length), reason: '第 ${t / 2} 秒：$now');
+        expect(now.length, greaterThanOrEqualTo(3), reason: '第 ${t / 2} 秒街上太空');
+        seen.addAll(now);
+      }
+      expect(seen.length, greaterThanOrEqualTo(17), reason: '會來買的人平常都會來逛街：$seen');
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('夜市街：左右滑動放手後，小人走到畫面中間最近的那一攤；滑一點點就彈回原攤', (tester) async {
@@ -6520,21 +6560,18 @@ void main() {
     testWidgets('夜市街：路人會在我的攤位、翻牌攤前停下來說話；台詞看攤位生意', (tester) async {
       // 同一個地方的台詞會輪流換，出現其中一句就算
       Future<bool> waitFor(String text, [List<String> others = const []]) async {
-        for (var i = 0; i < 160; i++) {
+        for (var i = 0; i < 1600; i++) {
           if ([text, ...others].any((t) => find.text(t).evaluate().isNotEmpty)) return true;
           await tester.pump(const Duration(milliseconds: 500));
         }
         return false;
       }
 
-      Finder boy() => find.byWidgetPredicate((w) =>
-          w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/street/walker_1.png');
       await pumpHome(tester);
       await tapAndSettle(tester, find.byKey(const ValueKey('play')));
-      final streetFeet = tester.getRect(boy()).bottom;
       expect(await waitFor('這攤還沒開耶。', ['咦？這攤還沒營業。']), isTrue, reason: '還沒開張');
       expect(await waitFor('來玩翻牌囉！'), isTrue);
-      expect(tester.getRect(boy()).bottom, lessThan(streetFeet - 20), reason: '往上走到翻牌攤前面');
+      expect(speakerAbove(tester, '來玩翻牌囉！'), greaterThan(60), reason: '往上走到翻牌攤前面');
       expect(await waitFor('我也來翻一下！', ['記憶力大考驗！', '看我一次翻對！']), isTrue);
 
       await tapAndSettle(tester, find.byKey(const ValueKey('back')));
@@ -6554,7 +6591,7 @@ void main() {
 
     testWidgets('夜市街：生意好時路人會稱讚我的攤位；沒開的攤位前也會說話；台詞每圈換一句', (tester) async {
       Future<bool> waitFor(String text) async {
-        for (var i = 0; i < 500; i++) {
+        for (var i = 0; i < 1600; i++) {
           if (find.text(text).evaluate().isNotEmpty) return true;
           await tester.pump(const Duration(milliseconds: 500));
         }
@@ -6580,22 +6617,17 @@ void main() {
 
     testWidgets('夜市街：路人會走到撈金魚攤前面撈、在金幣攤前停下，各 5 句台詞每圈換一句', (tester) async {
       Future<bool> waitFor(String text) async {
-        for (var i = 0; i < 600; i++) {
+        for (var i = 0; i < 1600; i++) {
           if (find.text(text).evaluate().isNotEmpty) return true;
           await tester.pump(const Duration(milliseconds: 500));
         }
         return false;
       }
 
-      Finder walker(String image) => find
-          .byWidgetPredicate((w) => w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == image);
-
       await pumpHome(tester);
       await tapAndSettle(tester, find.byKey(const ValueKey('play')));
-      final streetFeet = tester.getRect(walker('assets/street/walker_7.png')).bottom;
       expect(await waitFor('撈到一隻了！'), isTrue, reason: '撈金魚攤');
-      expect(tester.getRect(walker('assets/street/walker_7.png')).bottom, lessThan(streetFeet - 20),
-          reason: '往上走到撈金魚攤前面');
+      expect(speakerAbove(tester, '撈到一隻了！'), greaterThan(60), reason: '往上走到撈金魚攤前面');
       expect(find.text('這攤什麼時候開啊？').evaluate().length, lessThanOrEqualTo(2), reason: '撈金魚攤不再說還沒開');
       expect(await waitFor('紙網又破了啦～'), isTrue, reason: '下一圈換一句');
       expect(await waitFor('換點金幣來玩！'), isTrue, reason: '金幣攤');
