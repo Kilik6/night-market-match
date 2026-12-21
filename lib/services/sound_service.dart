@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 
@@ -38,7 +40,81 @@ abstract class SoundService {
 const defaultMusicVolume = 0.5;
 const defaultSfxVolume = 1.0;
 
-/// 用 audioplayers 播放。每種音效建一個小型播放池，連續快速翻牌也不會卡。
+/// 一個音效播放器：[restart] 從頭播一次（正在播就打斷重來）。
+abstract class SfxPlayer {
+  Future<void> restart(double volume);
+}
+
+class _AudioSfxPlayer implements SfxPlayer {
+  _AudioSfxPlayer(this._player);
+  final AudioPlayer _player;
+
+  static Future<SfxPlayer> create(String path) async {
+    final player = AudioPlayer();
+    try {
+      await player.setPlayerMode(PlayerMode.lowLatency);
+      await player.setReleaseMode(ReleaseMode.stop); // 播完留著音檔，下次不用重新載入
+      await player.setSource(AssetSource(path));
+    } catch (_) {
+      unawaited(player.dispose().catchError((Object _) {}));
+      rethrow;
+    }
+    return _AudioSfxPlayer(player);
+  }
+
+  @override
+  Future<void> restart(double volume) async {
+    await _player.stop();
+    await _player.setVolume(volume);
+    await _player.resume();
+  }
+}
+
+/// 同一種音效輪流用固定幾個播放器，最多 [size] 個，永遠不會再多開。
+///
+/// 不用 audioplayers 的 AudioPool：低延遲模式下它不知道什麼時候播完，每播一次就多開一個、不會收回，
+/// 大胃王翻久了累積好幾百個，iPhone 的音訊系統撐不住，整個畫面會卡死。
+class SfxPool {
+  SfxPool({required this.size, required this.create});
+  final int size;
+  final Future<SfxPlayer> Function() create;
+
+  final _players = <SfxPlayer>[];
+  final _busy = <SfxPlayer>{};
+  bool _creating = false;
+  int _next = 0;
+
+  /// 先準備好一個，第一次播才不會慢。
+  Future<void> warmUp() => _grow();
+
+  Future<void> _grow() async {
+    if (_creating || _players.length >= size) return;
+    _creating = true;
+    try {
+      _players.add(await create());
+    } finally {
+      _creating = false;
+    }
+  }
+
+  /// 播一次。輪到的播放器還沒處理完上一次的指令（音訊系統卡住）就略過這聲，不要一直往後排。
+  Future<void> play(double volume) async {
+    // 照順序輪；輪完一圈還有名額就再開一個
+    final needMore = _next >= _players.length && _players.length < size && !_creating;
+    if (needMore) await _grow();
+    final player = _turn();
+    if (player == null || !_busy.add(player)) return;
+    try {
+      await player.restart(volume);
+    } finally {
+      _busy.remove(player);
+    }
+  }
+
+  SfxPlayer? _turn() => _players.isEmpty ? null : _players[_next++ % _players.length];
+}
+
+/// 用 audioplayers 播放。每種音效有固定幾個播放器輪流播（[SfxPool]），連續快速翻牌也不會卡。
 class AudioSoundService implements SoundService {
   AudioSoundService({
     bool muted = false,
@@ -53,7 +129,7 @@ class AudioSoundService implements SoundService {
   /// 背景音樂滑桿拉到最大時的播放音量。背景音樂要比音效小聲，滑桿中間就是原本的 0.35。
   static const maxMusicVolume = 0.7;
 
-  final Map<Sfx, AudioPool> _pools = {};
+  final Map<Sfx, SfxPool> _pools = {};
   final AudioPlayer _music = AudioPlayer();
   bool _muted;
   bool _musicOn;
@@ -120,6 +196,13 @@ class AudioSoundService implements SoundService {
     });
   }
 
+  /// 會連續播、尾音可能重疊的才給兩個以上。
+  static int _poolSize(Sfx sfx) => switch (sfx) {
+        Sfx.flip => 3,
+        Sfx.match || Sfx.combo || Sfx.coin => 2,
+        _ => 1,
+      };
+
   Future<void> init() async {
     // iOS 用 ambient 類別：會遵守靜音開關，也不打斷玩家正在聽的音樂
     // （通用的 AudioContextConfig 不允許 respectSilence 和 mixWithOthers 同時設定）
@@ -132,12 +215,10 @@ class AudioSoundService implements SoundService {
       debugPrint('音訊設定失敗：$e');
     }
     for (final sfx in Sfx.values) {
+      final path = 'sounds/${sfx == Sfx.hurryTock ? 'hurry_tock' : sfx.name}.wav';
+      final pool = _pools[sfx] = SfxPool(size: _poolSize(sfx), create: () => _AudioSfxPlayer.create(path));
       try {
-        _pools[sfx] = await AudioPool.createFromAsset(
-          path: 'sounds/${sfx == Sfx.hurryTock ? 'hurry_tock' : sfx.name}.wav',
-          maxPlayers: sfx == Sfx.flip ? 4 : 2,
-          playerMode: PlayerMode.lowLatency,
-        );
+        await pool.warmUp();
       } catch (e) {
         debugPrint('音效 ${sfx.name} 載入失敗：$e');
       }
@@ -154,9 +235,8 @@ class AudioSoundService implements SoundService {
   @override
   void play(Sfx sfx) {
     if (_muted || _sfxVolume <= 0) return;
-    _pools[sfx]?.start(volume: _sfxVolume).catchError((Object e) {
+    _pools[sfx]?.play(_sfxVolume).catchError((Object e) {
       debugPrint('音效 ${sfx.name} 播放失敗：$e');
-      return () async {};
     });
   }
 }
