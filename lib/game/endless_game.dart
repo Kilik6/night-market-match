@@ -9,6 +9,7 @@ import 'night_market_data.dart';
 /// - 桌子固定 [columns]×[rows] = [capacity] 格，開局先上一組並翻開讓玩家記。
 /// - 老闆一直上菜：每翻一次牌（兩張）累積 [serveRate] 組，滿一組就蓋著上桌；每吃一組，上菜就再快一點。
 /// - 每翻錯 [missesPerPenalty] 次，老闆多加一組菜。
+/// - 吃滿 [mixedServeFrom] 組後老闆認真了：新上桌的兩張不再是一對，要記得之前翻過的牌（見 [_serveMixed]）。
 /// - 要上菜但桌子已經塞滿，遊戲結束（可以看廣告「喝酸梅湯」收掉幾組繼續，每輪一次）。
 /// - 連續配對拿連擊；連續配對 [feverAt] 組進入「大胃王時間」，接下來 [feverMatches] 組分數 ×[feverMultiplier]。
 /// - 把桌上全部吃光拿獎勵（[allClearBonusFor]），下一波一次上好幾組並翻開讓玩家記。
@@ -44,6 +45,10 @@ class EndlessGame {
   /// 每吃一組再快 [serveRateStep]，最快每翻一次就上一組。
   static const serveRateStart = 0.2;
   static const serveRateStep = 0.003;
+
+  /// 吃滿幾組後，新上桌的兩張不再是一對。前面故意讓新的兩張一定成對，翻起來爽快；
+  /// 一直這樣的話，只翻新的牌就永遠不會輸。
+  static const mixedServeFrom = 100;
 
   /// 連續配對幾組進入「大胃王時間」。
   static const feverAt = 5;
@@ -229,6 +234,9 @@ class EndlessGame {
   /// 最近一次配對剛好開啟「大胃王時間」。
   bool feverJustStarted = false;
 
+  /// 最近一次配對剛好滿 [mixedServeFrom] 組：老闆認真了。
+  bool mixedJustStarted = false;
+
   /// 最近一次吃光拿到的分數。
   int lastClearBonus = 0;
 
@@ -304,6 +312,7 @@ class EndlessGame {
     lastCombo = 1;
     lastFever = false;
     feverJustStarted = false;
+    mixedJustStarted = false;
     lastClearBonus = 0;
     lastServedPairs = 0;
     _serveWave();
@@ -335,6 +344,63 @@ class EndlessGame {
       servedId[i] = _serveCounter;
     }
     return true;
+  }
+
+  /// 桌上的小吃各有幾張。
+  Map<Food, int> get _counts {
+    final counts = <Food, int>{};
+    for (final f in slots.whereType<Food>()) {
+      counts[f] = (counts[f] ?? 0) + 1;
+    }
+    return counts;
+  }
+
+  /// 桌上落單的小吃：另一半還沒上桌（最多兩種）。
+  List<Food> get _singles => [
+        for (final MapEntry(:key, :value) in _counts.entries)
+          if (value == 1) key
+      ];
+
+  /// 上兩張不一樣的菜：一張是桌上某張落單的另一半，一張是新的小吃（換它落單，下次再補）；
+  /// 桌上沒有落單的就上兩種新的小吃。沒有兩個空位時回傳 false。
+  bool _serveMixed() {
+    if (capacity - cardCount < 2) return false;
+    final singles = _singles;
+    final onTable = _counts.keys.toSet();
+    final fresh = _pool.where((f) => !onTable.contains(f)).toList()..shuffle(_random);
+    if (singles.isEmpty) {
+      if (fresh.length < 2) return _servePair();
+      _place(fresh.take(2));
+    } else if (fresh.isEmpty) {
+      _place(singles);
+    } else {
+      _place([singles[_random.nextInt(singles.length)], fresh.first]);
+    }
+    return true;
+  }
+
+  /// 蓋著放到隨機的空位。
+  void _place(Iterable<Food> foods) {
+    final empty = [
+      for (var i = 0; i < capacity; i++)
+        if (slots[i] == null) i
+    ]..shuffle(_random);
+    _serveCounter++;
+    for (final (n, food) in foods.indexed) {
+      slots[empty[n]] = food;
+      isOpen[empty[n]] = false;
+      servedId[empty[n]] = _serveCounter;
+    }
+  }
+
+  /// 桌上只剩落單的牌、沒有一對可以配：馬上把另一半都端上來，上菜進度重算。
+  void _completeSingles() {
+    if (isEnded || boardCleared) return;
+    final counts = _counts;
+    if (counts.isEmpty || counts.values.any((c) => c > 1)) return;
+    _place(counts.keys.toList());
+    serveProgress = 0;
+    lastServedPairs++;
   }
 
   /// 吃光的慶祝動畫放完後呼叫：上下一波菜（畫面會先翻開讓玩家記）。
@@ -369,12 +435,13 @@ class EndlessGame {
       pairs++;
     }
     for (var i = 0; i < pairs; i++) {
-      if (!_servePair()) {
+      if (!(matches >= mixedServeFrom ? _serveMixed() : _servePair())) {
         isEnded = true;
         return;
       }
       lastServedPairs++;
     }
+    _completeSingles();
   }
 
   PickResult pick(int index) {
@@ -433,6 +500,7 @@ class EndlessGame {
     score += lastPoints;
     combo = min(combo + 1, comboCap);
     matches++;
+    mixedJustStarted = matches == mixedServeFrom;
     consecutiveMisses = 0;
     matchesSinceBossHint++;
 
@@ -470,10 +538,17 @@ class EndlessGame {
     switch (type) {
       case ItemType.magnifier:
         lastServedPairs = 0; // 用道具不算翻牌，老闆不上菜
-        // 已經翻開一張就配那一張，否則配第一組（桌上每一組都不一樣，一定找得到另一半）
-        final a = firstPickedIndex ?? slots.indexWhere((f) => f != null);
+        // 已經翻開一張就配那一張，否則配第一組；翻開的那張落單（另一半還沒上桌）就蓋回去，改配別組
+        final counts = _counts;
+        var first = firstPickedIndex;
+        if (first != null && counts[slots[first]] == 1) {
+          isOpen[first] = false;
+          firstPickedIndex = first = null;
+        }
+        final a = first ?? slots.indexWhere((f) => f != null && counts[f]! > 1);
         final b = List.generate(capacity, (i) => i).firstWhere((i) => i != a && slots[i] == slots[a]);
         _match(a, b);
+        _completeSingles();
       case ItemType.hourglass:
         break;
       case ItemType.charm:
@@ -553,13 +628,18 @@ class EndlessGame {
     for (var i = 0; i < capacity; i++) {
       isOpen[i] = false;
     }
-    final onTable = slots.whereType<Food>().toSet().toList()..shuffle(_random);
+    // 只收成對的，落單的留著等另一半
+    final onTable = [
+      for (final MapEntry(:key, :value) in _counts.entries)
+        if (value > 1) key
+    ]..shuffle(_random);
     for (final food in onTable.take(reviveRemovePairs)) {
       for (var i = 0; i < capacity; i++) {
         if (slots[i] == food) slots[i] = null;
       }
     }
     serveProgress = 0;
+    _completeSingles();
     return true;
   }
 }

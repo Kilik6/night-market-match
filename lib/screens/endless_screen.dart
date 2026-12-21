@@ -647,6 +647,7 @@ class EndlessScreenState extends State<EndlessScreen> with WidgetsBindingObserve
         _store.recordFever();
         _message = l10n.endless24(EndlessGame.feverMatches, EndlessGame.feverMultiplier);
       }
+      if (_game.mixedJustStarted) _message = l10n.endlessMixed(EndlessGame.mixedServeFrom);
     });
     _restockFrom(food, _game.lastMatchedCards[1]);
     if (_game.boardCleared) _store.recordAllClear();

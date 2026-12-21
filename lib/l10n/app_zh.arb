@@ -1063,6 +1063,13 @@
       "feverMultiplier": {}
     }
   },
+  "endlessMixed": "吃滿 {count} 組，老闆認真了！新菜不再成對",
+  "@endlessMixed": {
+    "description": "endless_screen.dart：吃滿 100 組，新上桌的兩張不再是一對",
+    "placeholders": {
+      "count": {}
+    }
+  },
   "endless25": "全部吃光 +{bonus}！記住新的牌",
   "@endless25": {
     "description": "endless_screen.dart",

@@ -1440,6 +1440,12 @@ abstract class AppLocalizations {
   /// **'大胃王時間！接下來 {feverMatches} 組分數 ×{feverMultiplier}'**
   String endless24(Object feverMatches, Object feverMultiplier);
 
+  /// endless_screen.dart：吃滿 100 組，新上桌的兩張不再是一對
+  ///
+  /// In zh, this message translates to:
+  /// **'吃滿 {count} 組，老闆認真了！新菜不再成對'**
+  String endlessMixed(Object count);
+
   /// endless_screen.dart
   ///
   /// In zh, this message translates to:

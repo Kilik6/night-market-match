@@ -829,6 +829,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String endlessMixed(Object count) {
+    return '吃滿 $count 組，老闆認真了！新菜不再成對';
+  }
+
+  @override
   String endless25(Object bonus) {
     return '全部吃光 +$bonus！記住新的牌';
   }
