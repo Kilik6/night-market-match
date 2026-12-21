@@ -4959,6 +4959,18 @@ abstract class AppLocalizations {
   /// **'這家真的好吃～'**
   String get seatLine3;
 
+  /// No description provided for @streetSeeSit.
+  ///
+  /// In zh, this message translates to:
+  /// **'好香喔，坐下來吃吧！'**
+  String get streetSeeSit;
+
+  /// No description provided for @streetSeeQueue.
+  ///
+  /// In zh, this message translates to:
+  /// **'咦，好香！去排隊～'**
+  String get streetSeeQueue;
+
   /// No description provided for @street74.
   ///
   /// In zh, this message translates to:

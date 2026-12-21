@@ -2938,6 +2938,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get seatLine3 => '這家真的好吃～';
 
   @override
+  String get streetSeeSit => '好香喔，坐下來吃吧！';
+
+  @override
+  String get streetSeeQueue => '咦，好香！去排隊～';
+
+  @override
   String get street74 => '趁熱吃～';
 
   @override

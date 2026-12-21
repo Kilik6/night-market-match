@@ -6447,6 +6447,9 @@ void main() {
       await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_coins')));
       expect(find.byKey(const ValueKey('street_panel_coins')), findsOneWidget);
       expect(find.byType(ShopScreen), findsNothing, reason: '走過去不會自己打開');
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 100)); // 走比較遠
+      }
       await tapAndSettle(tester, find.byKey(const ValueKey('street_stall_coins')));
       expect(find.byType(ShopScreen), findsOneWidget);
       expect(find.text('金幣攤'), findsWidgets);
@@ -6664,8 +6667,8 @@ void main() {
       await tapAndSettle(tester, find.byKey(const ValueKey('play')));
       await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_mine')));
       expect(store.stallOrder?.foodId, 'chicken_cutlet', reason: '在夜市街也會有客人點餐');
-      expect(find.byKey(const ValueKey('street_order_wait')), findsNothing, reason: '剛從右邊走來，還沒開口');
-      for (var i = 0; i < 25; i++) {
+      expect(find.byKey(const ValueKey('street_order_wait')), findsNothing, reason: '還在走過來，還沒開口');
+      for (var i = 0; i < 120; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
       expect(find.byKey(const ValueKey('street_queue_waiting')), findsOneWidget, reason: '站在櫃台前等');
@@ -6728,6 +6731,62 @@ void main() {
       }
       expect(outside(), expected(start + 1, 2));
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('夜市街：走到哪一攤，街景都一樣大', (tester) async {
+      await pumpHome(tester, saved: {'coins': 1000, 'stall_last': DateTime.now().toIso8601String()});
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      double height() => tester.getSize(find.byKey(const ValueKey('street_scroll'))).height;
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_mine')));
+      final first = height();
+      for (final s in StreetStall.values) {
+        await tapAndSettle(tester, find.byKey(ValueKey('street_dot_${s.name}')));
+        expect(height(), first, reason: s.name);
+      }
+    });
+
+    testWidgets('夜市街：客人都是用走的，不會突然出現或消失', (tester) async {
+      await pumpHome(tester, saved: {
+        'coins': 1000,
+        'stall_last': DateTime.now().toIso8601String(),
+        'stall_flavors': ['original', 'saltPepper', 'spicy'],
+        'stall_stock': 40,
+      });
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_mine')));
+      final screen = tester.getRect(find.byKey(const ValueKey('street_scroll')));
+      final sitOf = {for (final d in StallDiners.all) d.sit: d.image};
+      Map<String, double> people() {
+        final at = <String, double>{};
+        for (final e in find.byType(Image).evaluate()) {
+          if ((e.widget as Image).image case AssetImage(:final assetName)
+              when sitOf.containsKey(assetName) || StallDiners.all.any((d) => d.image == assetName)) {
+            at[sitOf[assetName] ?? assetName] = tester.getCenter(find.byWidget(e.widget)).dx;
+          }
+        }
+        return at;
+      }
+
+      bool inside(double x) => x > screen.left + 5 && x < screen.right - 5;
+      var last = people();
+      var noticed = false, moved = 0;
+      for (var t = 0; t < 1200; t++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        final now = people();
+        for (final who in {...last.keys, ...now.keys}) {
+          final a = last[who], b = now[who];
+          if (a != null && b != null) {
+            if (inside(a) || inside(b)) expect((a - b).abs(), lessThan(30), reason: '第 $t 格 $who：$a → $b');
+          } else {
+            expect(inside((a ?? b)!), isFalse, reason: '第 $t 格 $who 突然${a == null ? '出現' : '消失'}在 ${a ?? b}');
+            moved++;
+          }
+        }
+        noticed |= find.byKey(const ValueKey('street_notice')).evaluate().isNotEmpty;
+        last = now;
+      }
+      expect(noticed, isTrue, reason: '看到攤位會停下來說一句');
+      expect(moved, greaterThan(0), reason: '有人從畫面外走進來或走出去');
     });
 
     testWidgets('夜市街：三張板凳隨機輪流坐不同客人；同一個人不會同時坐兩張、也不會又坐又在街上', (tester) async {
