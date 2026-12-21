@@ -381,10 +381,16 @@ class WoodMeterPainter extends CustomPainter {
 /// 撒胡椒粉：紙袋裡的雞排，上面左右擺的胡椒罐；撒中的地方留下胡椒點。
 class PepperPainter extends CustomPainter {
   PepperPainter(
-      {required this.doneness, required this.position, required this.spots, required this.puff, this.image, this.flavor = CutletFlavor.original, this.showCan = true});
+      {required this.doneness, required this.position, required this.spots, required this.puff, this.bagImage, this.topImage, this.canImage, this.flavor = CutletFlavor.original, this.showCan = true});
 
   final double doneness;
-  final ui.Image? image;
+
+  /// 裝在紙袋裡的雞排，和只有雞排那一塊（疊在上面照熟度變色）。
+  final ui.Image? bagImage;
+  final ui.Image? topImage;
+
+  /// 粉罐的圖；還沒載入時用程式畫的代替。
+  final ui.Image? canImage;
 
   /// 拿的是哪一罐粉；[showCan] false 是還沒拿。
   final CutletFlavor flavor;
@@ -402,14 +408,22 @@ class PepperPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
-    final cutletC = Offset(w / 2, size.height * 0.66);
-    final cutletW = w * 0.5;
-    // 紙袋
-    final bag = Rect.fromCenter(center: cutletC + Offset(0, cutletW * 0.32), width: cutletW * 1.15, height: cutletW * 0.55);
-    canvas.drawRRect(RRect.fromRectAndRadius(bag, const Radius.circular(6)), Paint()..color = const Color(0xFFE8D7B5));
-    _paintCutlet(canvas, cutletC, cutletW, doneness, image: image, squash: 0.8);
-    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTRB(bag.left, bag.center.dy - 6, bag.right, bag.bottom), const Radius.circular(6)),
-        Paint()..color = const Color(0xFFF3E6C8));
+    // 紙袋裡的雞排：放在下半部，留上面給粉罐
+    const aspect = 440 / 550;
+    final bagH = min(size.height * 0.66, w * 0.66 / aspect);
+    final bag = Rect.fromLTWH((w - bagH * aspect) / 2, size.height * 0.97 - bagH, bagH * aspect, bagH);
+    // 露在紙袋外面的那塊雞排中間
+    final cutletC = Offset(w / 2, bag.top + bagH * 0.32);
+    void layer(ui.Image img, [ColorFilter? filter]) => canvas.drawImageRect(
+        img,
+        Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+        bag,
+        Paint()
+          ..filterQuality = FilterQuality.medium
+          ..colorFilter = filter);
+    if (bagImage case final img?) layer(img);
+    // 只有雞排照熟度變色，紙袋不變
+    if (topImage case final img?) layer(img, cutletFilter(doneness));
     if (!showCan) return;
     // 撒中的範圍提示（雞排正上方）
     final travel = w * 0.38;
@@ -422,8 +436,8 @@ class PepperPainter extends CustomPainter {
     for (final s in spots) {
       final cx = w / 2 + s.at * travel;
       for (var i = 0; i < 14; i++) {
-        final p = Offset(cx + (r.nextDouble() - 0.5) * 34, cutletC.dy + (r.nextDouble() - 0.5) * (s.hit ? 30 : 10) +
-            (s.hit ? 0 : cutletW * 0.5));
+        final p = Offset(cx + (r.nextDouble() - 0.5) * 34, cutletC.dy + (r.nextDouble() - 0.5) * (s.hit ? bagH * 0.3 : 10) +
+            (s.hit ? 0 : bag.bottom - cutletC.dy));
         canvas.drawCircle(p, 2.4, Paint()..color = s.hit ? flavor.powder : const Color(0xFF9A8A7A));
       }
     }
@@ -433,7 +447,7 @@ class PepperPainter extends CustomPainter {
     canvas.save();
     canvas.translate(sx, top + 40);
     canvas.rotate(pi * (0.85 + 0.05 * puff));
-    paintPowderCan(canvas, flavor);
+    paintPowderCan(canvas, flavor, image: canImage);
     canvas.restore();
     // 粉霧
     if (puff > 0) {
@@ -450,8 +464,15 @@ class PepperPainter extends CustomPainter {
   bool shouldRepaint(PepperPainter old) => true;
 }
 
-/// 一罐粉，瓶底朝上（[0, -40] 到 [0, 34]），標籤是口味的顏色。撒的時候整罐倒過來畫。
-void paintPowderCan(Canvas canvas, CutletFlavor flavor) {
+/// 一罐正著放的粉，撒的時候整罐倒過來畫。圖還沒載入時畫簡單的瓶子，標籤是口味的顏色。
+void paintPowderCan(Canvas canvas, CutletFlavor flavor, {ui.Image? image}) {
+  if (image != null) {
+    const h = 96.0;
+    final w = h * image.width / image.height;
+    canvas.drawImageRect(image, Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
+        Rect.fromLTWH(-w / 2, -44, w, h), Paint()..filterQuality = FilterQuality.medium);
+    return;
+  }
   final body = RRect.fromRectAndRadius(const Rect.fromLTWH(-20, -40, 40, 62), const Radius.circular(10));
   canvas.drawRRect(body, Paint()..color = const Color(0xFFF4F1EA));
   canvas.drawRRect(
@@ -463,25 +484,6 @@ void paintPowderCan(Canvas canvas, CutletFlavor flavor) {
   canvas.drawRect(const Rect.fromLTWH(-20, -14, 40, 16), Paint()..color = flavor.can);
   final cap = RRect.fromRectAndRadius(const Rect.fromLTWH(-17, 20, 34, 14), const Radius.circular(5));
   canvas.drawRRect(cap, Paint()..color = const Color(0xFF9AA0A8));
-}
-
-/// 正著放的粉罐（選粉罐的按鈕用）。
-class PowderCanPainter extends CustomPainter {
-  const PowderCanPainter(this.flavor);
-  final CutletFlavor flavor;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final k = min(size.width / 44, size.height / 78);
-    canvas.translate(size.width / 2, size.height / 2);
-    canvas.scale(k);
-    canvas.rotate(pi);
-    canvas.translate(0, 3);
-    paintPowderCan(canvas, flavor);
-  }
-
-  @override
-  bool shouldRepaint(PowderCanPainter old) => old.flavor != flavor;
 }
 
 /// 飲料杯：杯子、紅色刻度線、倒進去的飲料；[shake] 時封好膜、左右搖。

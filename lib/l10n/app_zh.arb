@@ -1063,6 +1063,13 @@
       "feverMultiplier": {}
     }
   },
+  "endlessMixed": "吃滿 {count} 組，老闆認真了！新菜不再成對",
+  "@endlessMixed": {
+    "description": "endless_screen.dart：吃滿 100 組，新上桌的兩張不再是一對",
+    "placeholders": {
+      "count": {}
+    }
+  },
   "endless25": "全部吃光 +{bonus}！記住新的牌",
   "@endless25": {
     "description": "endless_screen.dart",
@@ -2130,7 +2137,7 @@
   "@shop05": {
     "description": "shop_screen.dart"
   },
-  "shop06": "金幣攤即將開放，敬請期待",
+  "shop06": "連不上商店，請檢查網路後再試一次",
   "@shop06": {
     "description": "shop_screen.dart"
   },
@@ -3723,8 +3730,8 @@
     }
   },
   "rival27": "大勝，本週稱號「夜市新霸主」",
-  "event01": "🚓 警察來了！",
-  "event02": "快把 {count} 樣小吃收進推車！",
+  "event01": "警察來了！",
+  "event02": "快把 {count} 樣東西收進推車！",
   "@event02": {
     "placeholders": {
       "count": {
@@ -3733,39 +3740,18 @@
     }
   },
   "event03": "躲過了！",
-  "event04": "反應真快，機靈獎 🪙 {coins}",
-  "@event04": {
-    "placeholders": {
-      "coins": {
-        "type": "int"
-      }
-    }
-  },
+  "event04": "反應真快，警察沒抓到你！",
+  "eventPoliceRun": "快溜！",
+  "eventPoliceReward": "機靈獎",
+  "eventPoliceTaken": "被沒收",
   "event05": "被抓到了…",
-  "event06": "沒收 🪙 {coins}，暫停營業 1 小時",
-  "@event06": {
-    "placeholders": {
-      "coins": {
-        "type": "int"
-      }
-    }
-  },
+  "event06": "暫停營業 1 小時，先休息一下吧",
   "event07": "好",
-  "event08": "📸 網紅來打卡！",
-  "event09": "網紅幫你拍照上傳，接下來 2 小時客人加倍！",
-  "event10": "🚌 觀光團來了！",
-  "event11": "一口氣買了 {portions} 份，多賺 🪙 {coins}！",
-  "@event11": {
-    "placeholders": {
-      "portions": {
-        "type": "int"
-      },
-      "coins": {
-        "type": "int"
-      }
-    }
-  },
-  "event12": "觀光團來了，可惜食材賣完了…快去翻牌補貨！",
+  "event08": "網紅來打卡！",
+  "event09": "網紅幫你拍照上傳了，好多人想來吃！",
+  "event10": "觀光團來了！",
+  "event11": "收入放進攤位了，記得去領！",
+  "event12": "可惜食材賣完了…快去翻牌補貨！",
   "event13": "暫停營業・還剩 {minutes} 分",
   "@event13": {
     "placeholders": {
@@ -3802,6 +3788,8 @@
   "seatLine1": "外酥內嫩！",
   "seatLine2": "呼～好燙好燙！",
   "seatLine3": "這家真的好吃～",
+  "streetSeeSit": "好香喔，坐下來吃吧！",
+  "streetSeeQueue": "咦，好香！去排隊～",
   "street74": "趁熱吃～",
   "street75": "下次還要來！",
   "event30": "各位團員，這攤超有名喔！",
@@ -3812,8 +3800,13 @@
   "event35": "老闆，十份！",
   "event36": "賣完了？下次再來吧！",
   "event37": "下一站，出發！",
-  "event38": "觀光團想買 {want} 份，庫存只剩 {portions} 份…多賺 🪙 {coins}，快去翻牌補貨！",
-  "@event38": {"placeholders": {"want": {"type": "int"}, "portions": {"type": "int"}, "coins": {"type": "int"}}},
+  "event38": "觀光團想買 {want} 份，庫存只剩 {portions} 份…快去翻牌補貨！",
+  "@event38": {"placeholders": {"want": {"type": "int"}, "portions": {"type": "int"}}},
+  "eventStarPerk": "客人加倍",
+  "eventStarHours": "{hours} 小時",
+  "@eventStarHours": {"placeholders": {"hours": {"type": "int"}}},
+  "eventTourSold": "賣出 {portions} 份",
+  "@eventTourSold": {"placeholders": {"portions": {"type": "int"}}},
   "event39": "只剩 {portions} 份了…",
   "@event39": {"placeholders": {"portions": {"type": "int"}}},
   "event40": "那就全部包了！",
@@ -4025,10 +4018,22 @@
   "@stallPopularityPerk": {"placeholders": {"mood": {"type": "String"}, "group": {"type": "String"}, "count": {"type": "int"}}},
   "stallSoldOutHint": "食材賣光了！翻牌翻到雞排就能補貨",
   "@stallSoldOutHint": {"description": "stall_screen.dart：人氣條下面，食材賣光時"},
+  "stallSoldOutNext": "補貨後客人就會上門",
+  "stallSoldOutIncome": "食材賣光了，補貨後才有收入",
+  "stallSoldOutLine1": "好想吃雞排…",
+  "stallSoldOutLine2": "什麼時候補貨？",
   "stallPopularityHint": "做點單人氣會上升，太久沒顧攤會慢慢下降（最低 {floor}%）",
   "@stallPopularityHint": {"placeholders": {"floor": {"type": "int"}}},
   "cookPopularity": "人氣 +{points}",
   "@cookPopularity": {"placeholders": {"points": {"type": "int"}}},
   "cookStreak": "生意興隆！連續 {count} 張完美，小費 +{percent}%",
-  "@cookStreak": {"placeholders": {"count": {"type": "int"}, "percent": {"type": "int"}}}
+  "@cookStreak": {"placeholders": {"count": {"type": "int"}, "percent": {"type": "int"}}},
+  "ticket10": "還沒開始玩，遊戲券退給你了",
+  "ticket11": "重新開始要再用一張遊戲券。",
+  "reminder10": "攤位的收入",
+  "reminder11": "攤位的收入滿了！",
+  "reminder12": "攤位的收入等你來領，順便看看今天有沒有客人！",
+  "reminder13": "簽到獎勵和免費轉盤等你來領！",
+  "reminder15": "攤位的食材賣光了，收入等你來領！",
+  "reminder14": "好久不見！回來逛夜市，簽到和免費轉盤都等著你。"
 }

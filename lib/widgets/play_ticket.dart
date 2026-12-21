@@ -28,12 +28,25 @@ Future<bool> usePlayTicket(BuildContext context, ProgressStore store, AdService 
       } finally {
         sounds.resumeMusic();
       }
-      if (!earned || !await store.addPlayTicketByAd()) return false;
+      if (!earned) {
+        if (context.mounted) _toast(context, l10n.shop14);
+        return false;
+      }
+      if (!await store.addPlayTicketByAd()) return false;
     case null:
       return false;
   }
   return store.usePlayTicket();
 }
+
+/// 還沒開始玩就離開：退回遊戲券並提示。
+Future<void> refundPlayTicket(BuildContext context, ProgressStore store) async {
+  if (await store.refundPlayTicket() && context.mounted) _toast(context, l10n.ticket10);
+}
+
+void _toast(BuildContext context, String text) => ScaffoldMessenger.of(context)
+  ..hideCurrentSnackBar()
+  ..showSnackBar(SnackBar(content: Text(text), duration: const Duration(seconds: 2)));
 
 enum _TicketChoice { buy, ad }
 

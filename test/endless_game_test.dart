@@ -482,6 +482,146 @@ void main() {
     });
   });
 
+  group('吃滿 100 組：新菜不再成對', () {
+    Map<Food, int> counts(EndlessGame g) {
+      final m = <Food, int>{};
+      for (final f in g.slots.whereType<Food>()) {
+        m[f] = (m[f] ?? 0) + 1;
+      }
+      return m;
+    }
+
+    /// 最近一次上桌的牌（要在還沒被翻走之前看）。
+    List<Food> newest(EndlessGame g) {
+      final last = g.servedId.reduce(max);
+      return [
+        for (var i = 0; i < EndlessGame.capacity; i++)
+          if (g.servedId[i] == last && g.slots[i] != null) g.slots[i]!
+      ];
+    }
+
+    (int, int) pair(EndlessGame g) {
+      for (var a = 0; a < EndlessGame.capacity; a++) {
+        for (var b = a + 1; b < EndlessGame.capacity; b++) {
+          if (g.slots[a] != null && g.slots[a] == g.slots[b]) return (a, b);
+        }
+      }
+      throw StateError('桌上沒有一對');
+    }
+
+    void playTo(EndlessGame g, int matches) {
+      while (g.matches < matches) {
+        final (a, b) = pair(g);
+        g.pick(a);
+        g.pick(b);
+        if (g.boardCleared) g.nextWave();
+      }
+    }
+
+    test('滿 100 組之前新的兩張是一對；之後不一樣，而且桌上一定有一對可以配、落單最多兩張、照樣能吃光', () {
+      var cleared = 0, full = 0;
+      for (var seed = 0; seed < 60; seed++) {
+        final g = EndlessGame(random: Random(seed));
+        final r = Random(seed);
+        var id = g.servedId.reduce(max);
+        for (var turn = 0; turn < 600 && !g.isEnded; turn++) {
+          final before = g.matches;
+          final (a, b) = pair(g);
+          if (before > 5 && r.nextInt(6) == 0) {
+            final other = [
+              for (var i = 0; i < EndlessGame.capacity; i++)
+                if (g.slots[i] != null && g.slots[i] != g.slots[a]) i
+            ];
+            if (other.isEmpty) continue;
+            g.pick(a);
+            g.pick(other.first);
+            g.hideMismatched();
+          } else {
+            g.pick(a);
+            g.pick(b);
+          }
+          expect(g.mixedJustStarted, g.matches == 100, reason: '只提示一次');
+          if (g.boardCleared) {
+            if (g.matches > 100) cleared++;
+            g.nextWave();
+            id = g.servedId.reduce(max);
+            continue;
+          }
+          if (g.isEnded) {
+            full++;
+            expect(g.cardCount, EndlessGame.capacity);
+            break;
+          }
+          final now = g.servedId.reduce(max);
+          if (now != id) {
+            id = now;
+            final two = newest(g);
+            expect(two, hasLength(2));
+            expect(two[0] == two[1], g.matches < 100, reason: '第 ${g.matches} 組');
+          }
+          final c = counts(g);
+          expect(c.values.every((n) => n <= 2), isTrue);
+          expect(c.values.where((n) => n == 1).length, lessThanOrEqualTo(2));
+          expect(c.values, contains(2), reason: '不會只剩配不了的牌');
+        }
+      }
+      expect(cleared, greaterThan(0), reason: '變難以後也能吃光');
+      expect(full, greaterThan(0));
+    });
+
+    test('翻開的那張落單時用放大鏡：蓋回去，改配別組', () {
+      var tried = 0;
+      for (var seed = 0; seed < 40; seed++) {
+        final g = EndlessGame(random: Random(seed));
+        playTo(g, 101);
+        for (var i = 0; i < 10 && counts(g).values.every((n) => n == 2) && !g.isEnded; i++) {
+          playTo(g, g.matches + 1);
+        }
+        if (g.isEnded) continue;
+        final single = g.slots.indexWhere((f) => f != null && counts(g)[f] == 1);
+        if (single < 0) continue;
+        tried++;
+        final food = g.slots[single];
+        g.pick(single);
+        expect(g.useItem(ItemType.magnifier), isTrue);
+        expect(g.slots[single], food, reason: '還在桌上');
+        expect(g.isOpen[single], isFalse);
+        expect(g.firstPickedIndex, isNull);
+        expect(g.lastMatched, isNot(food));
+        expect(counts(g).values, contains(2));
+      }
+      expect(tried, greaterThan(5));
+    });
+
+    test('塞滿時有落單的牌，喝酸梅湯只收成對的，還能繼續配', () {
+      var tried = 0;
+      for (var seed = 0; seed < 30; seed++) {
+        final g = EndlessGame(random: Random(seed));
+        playTo(g, 101);
+        while (!g.isEnded) {
+          final (a, _) = pair(g);
+          final other = List.generate(EndlessGame.capacity, (i) => i)
+              .where((i) => g.slots[i] != null && g.slots[i] != g.slots[a]);
+          if (other.isEmpty) {
+            playTo(g, g.matches + 1);
+            continue;
+          }
+          g.pick(a);
+          g.pick(other.first);
+          g.hideMismatched();
+        }
+        final singles = counts(g).entries.where((e) => e.value == 1).map((e) => e.key).toSet();
+        if (singles.isEmpty) continue;
+        tried++;
+        expect(g.revive(), isTrue);
+        expect(g.cardCount, 10);
+        expect(counts(g).keys, containsAll(singles));
+        expect(counts(g).values, contains(2));
+      }
+      expect(tried, greaterThan(5));
+    });
+  });
+
   test('小吃池夠多：桌子塞滿時每一組都能是不同的小吃', () {
     expect(foods.length, greaterThanOrEqualTo(EndlessGame.capacity ~/ 2));
   });

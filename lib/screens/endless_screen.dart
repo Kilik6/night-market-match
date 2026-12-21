@@ -138,7 +138,7 @@ class _Merge {
   final int points;
 }
 
-class EndlessScreenState extends State<EndlessScreen> {
+class EndlessScreenState extends State<EndlessScreen> with WidgetsBindingObserver {
   static const peekDuration = Duration(seconds: 2);
 
   /// 每玩幾輪播一次插頁廣告。
@@ -223,6 +223,18 @@ class EndlessScreenState extends State<EndlessScreen> {
   /// 這一輪是否已經算進「累積玩幾輪」。廣告失敗會重開結算視窗、喝酸梅湯後會再結算一次，都只算一次。
   bool _roundCounted = false;
 
+  /// 這一輪已經發了多少金幣。桌子塞滿就先發，喝酸梅湯繼續吃的話，下次只補多賺的。
+  int _paidCoins = 0;
+
+  /// 桌子塞滿時存成績的工作，離開和結算視窗都要等它做完。
+  Future<void>? _saved;
+
+  /// App 不在前景：翻牌記憶的倒數先停住。
+  bool _away = false;
+
+  /// 正在離開這個畫面。
+  bool _leaving = false;
+
   /// 播廣告、問要不要離開、結算時暫停翻牌記憶的倒數。
   bool _paused = false;
   String _message = _intro;
@@ -254,15 +266,20 @@ class EndlessScreenState extends State<EndlessScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _startRound();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     Diagnostics.roundEnded(score: _game.score, matches: _game.matches);
     _cancelTimers();
     super.dispose();
   }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) => _away = state != AppLifecycleState.resumed;
 
   void _cancelTimers() {
     _hideTimer?.cancel();
@@ -319,6 +336,8 @@ class EndlessScreenState extends State<EndlessScreen> {
         if (_store.isAchieved(a)) a.id
     };
     _roundCounted = false;
+    _paidCoins = 0;
+    _saved = null;
     _message = _introText;
     // 每日挑戰一天只能玩一次，一開始就記下來
     if (widget.dailyChallenge) _store.startDailyChallenge();
@@ -343,7 +362,7 @@ class EndlessScreenState extends State<EndlessScreen> {
     // 等牌翻開（開局還有換頁動畫）跑完才開始倒數，玩家才看得滿秒數
     _previewTimer = Timer(previewStartDelay, () {
       _previewTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-        if (!mounted || _paused) return; // 問要不要離開時先停住
+        if (!mounted || _paused || _away) return; // 問要不要離開、切到背景時先停住
         setState(() => _previewLeft--);
         if (_previewLeft > 0) {
           if (!quick) _sounds.play(Sfx.countdown);
@@ -364,13 +383,28 @@ class EndlessScreenState extends State<EndlessScreen> {
       ..showSnackBar(SnackBar(content: Text(text), duration: const Duration(seconds: 2)));
   }
 
-  void _leave() => Navigator.of(context).pop();
+  void _leave() {
+    if (_leaving) return;
+    _leaving = true;
+    _cancelTimers();
+    Navigator.of(context).pop();
+  }
+
+  /// 這一輪還沒動過：沒翻過牌、沒用過道具和偷看。
+  bool get _untouched =>
+      _game.steps == 0 && _game.firstPickedIndex == null && _game.usedItems.isEmpty && !_game.hintUsed;
 
   /// 按重新開始：先確認，這一輪的分數和金幣存好再從頭開始。
   Future<void> _onRestart() async {
     if (_game.isEnded) return;
-    if (_game.score > 0 && !await _confirm(title: l10n.endless06, ok: l10n.endless09, okKey: 'confirm_restart')) return;
-    if (!mounted) return;
+    if (_untouched) {
+      // 還沒開始玩：重新上菜就好，不用再一張券
+      _sounds.play(Sfx.flip);
+      setState(() => _startRound(feverStart: _feverStart));
+      return;
+    }
+    final ok = await _confirm(title: l10n.endless06, ok: l10n.endless09, okKey: 'confirm_restart', note: l10n.ticket11);
+    if (!ok || !mounted) return;
     // 新的一局要再用一張遊戲券；沒拿到券就繼續玩這一局
     setState(() => _paused = true);
     final ticket = await usePlayTicket(context, _store, widget.ads, _sounds);
@@ -385,7 +419,13 @@ class EndlessScreenState extends State<EndlessScreen> {
 
   /// 按返回鍵：問一下避免誤觸，離開時分數和金幣照樣存。還沒有分數就直接離開。
   Future<void> _onBack() async {
-    if (!_game.isEnded) {
+    if (_game.isEnded) {
+      await _saved; // 桌子剛塞滿：成績存好才離開
+      if (!mounted) return;
+    } else {
+      // 還沒開始玩就離開：退回遊戲券（看廣告再來的那輪沒用券）
+      if (_untouched && !widget.dailyChallenge && !_feverStart) await refundPlayTicket(context, _store);
+      if (!mounted) return;
       final ask = widget.dailyChallenge || _game.score > 0;
       if (ask && !await _confirm(title: l10n.endless10, ok: l10n.endless12, okKey: 'confirm_leave')) return;
       _cancelTimers();
@@ -396,7 +436,8 @@ class EndlessScreenState extends State<EndlessScreen> {
   }
 
   /// 中途離開、重新開始的確認視窗；開著時遊戲暫停。
-  Future<bool> _confirm({required String title, required String ok, required String okKey}) async {
+  /// [note] 多寫一行提醒；還沒有分數時只寫這一行。
+  Future<bool> _confirm({required String title, required String ok, required String okKey, String? note}) async {
     setState(() => _paused = true);
     final score = _game.score;
     final yes = await showDialog<bool>(
@@ -409,11 +450,15 @@ class EndlessScreenState extends State<EndlessScreen> {
           StallDialogButton(key: ValueKey(okKey), label: ok, onTap: () => Navigator.of(context).pop(true)),
         ],
         children: [
-          StallDialogNote(widget.dailyChallenge
-              ? l10n.endless11(score)
-              : score > _bestAtStart
-                  ? l10n.endless79(score, _game.coinsSoFar)
-                  : l10n.endless07(score, _game.coinsSoFar)),
+          StallDialogNote([
+            if (widget.dailyChallenge)
+              l10n.endless11(score)
+            else if (score > _bestAtStart)
+              l10n.endless79(score, _game.coinsSoFar)
+            else if (score > 0)
+              l10n.endless07(score, _game.coinsSoFar),
+            if (note != null) note,
+          ].join('\n')),
         ],
       ),
     );
@@ -434,7 +479,7 @@ class EndlessScreenState extends State<EndlessScreen> {
       _roundCounted = true;
       await _store.recordEndlessRound();
     }
-    await _store.addCoins(_game.coinsEarned, source: _coinSource);
+    await _payCoins();
     // 沒有網路時排行榜可能要等很久，不要卡住離開
     if (widget.leaderboards.available) unawaited(widget.leaderboards.submit(_board, _game.score));
     if (_game.coinsEarned > 0) _sounds.play(Sfx.coin);
@@ -446,7 +491,33 @@ class EndlessScreenState extends State<EndlessScreen> {
     await _store.recordDailyChallenge(_game.score);
     _roundCounted = true;
     if (widget.leaderboards.available) await widget.leaderboards.submit(_board, _game.score);
-    await _store.addCoins(_game.coinsEarned, source: _coinSource);
+    await _payCoins();
+  }
+
+  /// 發這一輪還沒發的金幣。
+  Future<void> _payCoins() async {
+    final owed = max(0, _game.coinsEarned - _paidCoins);
+    _paidCoins += owed;
+    if (owed > 0) await _store.addCoins(owed, source: _coinSource);
+  }
+
+  /// 桌子塞滿（或每日挑戰翻完）當下就存分數、發金幣：結算視窗還沒跳出來就離開、或看廣告時 App 被關掉，都不會白玩。
+  Future<void> _saveRound() async {
+    if (widget.dailyChallenge) {
+      await _store.recordDailyChallenge(_game.score);
+    } else {
+      await _store.recordEndlessScore(_game.score, matches: _game.matches);
+    }
+    if (!_roundCounted) {
+      _roundCounted = true;
+      if (widget.dailyChallenge) {
+        await _store.bumpToday('challenge_rounds');
+      } else {
+        await _store.recordEndlessRound();
+      }
+    }
+    await _payCoins();
+    if (widget.leaderboards.available) unawaited(widget.leaderboards.submit(_board, _game.score));
   }
 
   /// 播全螢幕廣告時暫停背景音樂。
@@ -576,6 +647,7 @@ class EndlessScreenState extends State<EndlessScreen> {
         _store.recordFever();
         _message = l10n.endless24(EndlessGame.feverMatches, EndlessGame.feverMultiplier);
       }
+      if (_game.mixedJustStarted) _message = l10n.endlessMixed(EndlessGame.mixedServeFrom);
     });
     _restockFrom(food, _game.lastMatchedCards[1]);
     if (_game.boardCleared) _store.recordAllClear();
@@ -622,6 +694,7 @@ class EndlessScreenState extends State<EndlessScreen> {
   /// 桌子塞滿（或每日挑戰翻完了）：停一下讓玩家看到桌面，再跳出結算。
   void _onFull() {
     _hideTimer?.cancel();
+    _saved = _saveRound();
     _sounds.play(_game.outOfTurns ? Sfx.win : Sfx.lose);
     setState(() {
       _bossHint = const [];
@@ -630,7 +703,7 @@ class EndlessScreenState extends State<EndlessScreen> {
     });
     _endTimer?.cancel();
     _endTimer = Timer(fullPause, () {
-      if (mounted) _showEndDialog();
+      if (mounted && !_leaving) _showEndDialog();
     });
   }
 
@@ -758,24 +831,11 @@ class EndlessScreenState extends State<EndlessScreen> {
     }
   }
 
-  /// 桌子塞滿：先存最高分（喝酸梅湯後分數只會更高），再問要不要喝酸梅湯；按右上角 X 確認後離開（每日挑戰用回到首頁）。
+  /// 桌子塞滿：成績已經存好（[_saveRound]），問要不要喝酸梅湯；按右上角 X 確認後離開（每日挑戰用回到首頁）。
   Future<void> _showEndDialog() async {
     Diagnostics.roundEnded(score: _game.score, matches: _game.matches);
-    if (widget.dailyChallenge) {
-      await _store.recordDailyChallenge(_game.score);
-    } else {
-      await _store.recordEndlessScore(_game.score, matches: _game.matches);
-    }
-    if (!_roundCounted) {
-      _roundCounted = true;
-      if (widget.dailyChallenge) {
-        await _store.bumpToday('challenge_rounds');
-      } else {
-        await _store.recordEndlessRound();
-      }
-    }
-    if (widget.leaderboards.available) await widget.leaderboards.submit(_board, _game.score);
-    if (!mounted) return;
+    await _saved;
+    if (!mounted || _leaving) return;
     final newAchievements = achievements.where((a) => _store.isAchieved(a) && !_achievedAtStart.contains(a.id));
     final isRecord = _game.score > _bestAtStart;
     final coins = _game.coinsEarned * (_coinsDoubled ? 2 : 1);
@@ -833,7 +893,7 @@ class EndlessScreenState extends State<EndlessScreen> {
       if (!mounted) return;
       if (earned) {
         _coinsDoubled = true;
-        await _store.addCoins(coins * 2, source: _coinSource, ad: true);
+        await _store.addCoins(coins, source: _coinSource, ad: true); // 結算時發過一份，再補一份
         if (!mounted) return;
         _sounds.play(Sfx.coin);
         _toast(l10n.endless54(coins * 2));
@@ -860,17 +920,12 @@ class EndlessScreenState extends State<EndlessScreen> {
         await _showEndDialog(); // 廣告沒播成功，回到結算視窗
         return;
       }
-      // 看廣告再來一輪：先發這一輪的金幣，新的一輪開局就是大胃王時間（剛看過廣告，不播插頁廣告）
-      await _store.addCoins(coins, source: _coinSource);
-      if (!mounted) return;
+      // 看廣告再來一輪：新的一輪開局就是大胃王時間（剛看過廣告，不播插頁廣告）
       _sounds.play(Sfx.coin);
       setState(() => _startRound(feverStart: true));
       return;
     }
 
-    // 決定不喝酸梅湯了才發金幣，喝酸梅湯後分數還會變
-    await _store.addCoins(coins, source: _coinSource);
-    if (!mounted) return;
     _sounds.play(Sfx.coin);
 
     // 每玩 [interstitialEvery] 輪播一次插頁廣告；這一輪看過喝酸梅湯的廣告、或買了移除廣告就不播

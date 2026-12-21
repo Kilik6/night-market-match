@@ -90,6 +90,13 @@ class CookingScreenState extends State<CookingScreen> with SingleTickerProviderS
   /// 雞排插圖（載入前用程式畫的）。
   ui.Image? _cutletImage;
 
+  /// 裝在紙袋裡的雞排、只有雞排那一塊。
+  ui.Image? _bagImage;
+  ui.Image? _bagTopImage;
+
+  /// 上架口味的粉罐圖。
+  final _canImages = <CutletFlavor, ui.Image>{};
+
   /// 空炸鍋插圖。
   ui.Image? _wokImage;
 
@@ -112,8 +119,13 @@ class CookingScreenState extends State<CookingScreen> with SingleTickerProviderS
       });
     }
     if (_dish == CookDish.cutlet) {
-      if (_food.image case final path?) _loadArt(path, (img) => _cutletImage = img);
+      _loadArt('assets/street/cutlet.png', (img) => _cutletImage = img);
       _loadArt('assets/street/wok.png', (img) => _wokImage = img);
+      _loadArt('assets/street/cutlet_bag.png', (img) => _bagImage = img);
+      _loadArt('assets/street/cutlet_bag_top.png', (img) => _bagTopImage = img);
+      for (final f in {CutletFlavor.original, ...flavors}) {
+        _loadArt(f.canImage, (img) => _canImages[f] = img);
+      }
     }
   }
 
@@ -130,6 +142,11 @@ class CookingScreenState extends State<CookingScreen> with SingleTickerProviderS
   @override
   void dispose() {
     _cutletImage?.dispose();
+    _bagImage?.dispose();
+    _bagTopImage?.dispose();
+    for (final img in _canImages.values) {
+      img.dispose();
+    }
     _wokImage?.dispose();
     _pause?.cancel();
     _ticker.dispose();
@@ -496,7 +513,9 @@ class CookingScreenState extends State<CookingScreen> with SingleTickerProviderS
             puff: _puff,
             flavor: _can ?? CutletFlavor.original,
             showCan: !_pickingCan,
-            image: _cutletImage,
+            bagImage: _bagImage,
+            topImage: _bagTopImage,
+            canImage: _canImages[_can ?? CutletFlavor.original],
           )),
       (CookDish.drink, 0) => CustomPaint(
           key: const ValueKey('cook_pour'),
@@ -545,7 +564,7 @@ class CookingScreenState extends State<CookingScreen> with SingleTickerProviderS
             ),
             child: Column(
               children: [
-                Expanded(child: CustomPaint(size: const Size(44, 70), painter: PowderCanPainter(flavor))),
+                Expanded(child: Image.asset(flavor.canImage, excludeFromSemantics: true)),
                 const SizedBox(height: 4),
                 FittedBox(
                   fit: BoxFit.scaleDown,

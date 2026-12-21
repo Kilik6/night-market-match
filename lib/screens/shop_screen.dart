@@ -179,6 +179,10 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
       _deliveredLater = purchases.deliveredLater.listen((_) {
         if (mounted) setState(() {});
       });
+      // 開 App 時沒網路就還沒有商品和價格，進商店時再載入一次
+      purchases.ensureLoaded().then((_) {
+        if (mounted) setState(() {});
+      });
     }
   }
 

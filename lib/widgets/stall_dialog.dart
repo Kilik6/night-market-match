@@ -18,11 +18,11 @@ class StallDialog extends StatelessWidget {
 
   final String title;
 
-  /// 探頭的主角圖（assets/street/player_*.png）。
-  final String face;
+  /// 探頭的人物圖（assets/street/player_*.png）；null 是沒人探頭，位置照樣留著。
+  final String? face;
   final List<Widget> children;
 
-  /// 並排的按鈕，每顆一樣寬。
+  /// 並排的按鈕，每顆一樣寬；沒有按鈕就傳空的。
   final List<Widget> actions;
 
   static const _awningH = 34.0;
@@ -46,7 +46,7 @@ class StallDialog extends StatelessWidget {
         child: SingleChildScrollView(
           child: Stack(
             children: [
-              if (roomy)
+              if (face case final face? when roomy)
                 Positioned(
                   top: 0,
                   left: 0,
@@ -79,15 +79,17 @@ class StallDialog extends StatelessWidget {
                         ),
                         const SizedBox(height: 10),
                         ...children,
-                        const SizedBox(height: 14),
-                        Row(
-                          children: [
-                            for (final (i, a) in actions.indexed) ...[
-                              if (i > 0) const SizedBox(width: 10),
-                              Expanded(child: a),
+                        if (actions.isNotEmpty) ...[
+                          const SizedBox(height: 14),
+                          Row(
+                            children: [
+                              for (final (i, a) in actions.indexed) ...[
+                                if (i > 0) const SizedBox(width: 10),
+                                Expanded(child: a),
+                              ],
                             ],
-                          ],
-                        ),
+                          ),
+                        ],
                       ],
                     ),
                   ),

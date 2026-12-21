@@ -1440,6 +1440,12 @@ abstract class AppLocalizations {
   /// **'大胃王時間！接下來 {feverMatches} 組分數 ×{feverMultiplier}'**
   String endless24(Object feverMatches, Object feverMultiplier);
 
+  /// endless_screen.dart：吃滿 100 組，新上桌的兩張不再是一對
+  ///
+  /// In zh, this message translates to:
+  /// **'吃滿 {count} 組，老闆認真了！新菜不再成對'**
+  String endlessMixed(Object count);
+
   /// endless_screen.dart
   ///
   /// In zh, this message translates to:
@@ -2662,7 +2668,7 @@ abstract class AppLocalizations {
   /// shop_screen.dart
   ///
   /// In zh, this message translates to:
-  /// **'金幣攤即將開放，敬請期待'**
+  /// **'連不上商店，請檢查網路後再試一次'**
   String get shop06;
 
   /// shop_screen.dart
@@ -4734,13 +4740,13 @@ abstract class AppLocalizations {
   /// No description provided for @event01.
   ///
   /// In zh, this message translates to:
-  /// **'🚓 警察來了！'**
+  /// **'警察來了！'**
   String get event01;
 
   /// No description provided for @event02.
   ///
   /// In zh, this message translates to:
-  /// **'快把 {count} 樣小吃收進推車！'**
+  /// **'快把 {count} 樣東西收進推車！'**
   String event02(int count);
 
   /// No description provided for @event03.
@@ -4752,8 +4758,26 @@ abstract class AppLocalizations {
   /// No description provided for @event04.
   ///
   /// In zh, this message translates to:
-  /// **'反應真快，機靈獎 🪙 {coins}'**
-  String event04(int coins);
+  /// **'反應真快，警察沒抓到你！'**
+  String get event04;
+
+  /// No description provided for @eventPoliceRun.
+  ///
+  /// In zh, this message translates to:
+  /// **'快溜！'**
+  String get eventPoliceRun;
+
+  /// No description provided for @eventPoliceReward.
+  ///
+  /// In zh, this message translates to:
+  /// **'機靈獎'**
+  String get eventPoliceReward;
+
+  /// No description provided for @eventPoliceTaken.
+  ///
+  /// In zh, this message translates to:
+  /// **'被沒收'**
+  String get eventPoliceTaken;
 
   /// No description provided for @event05.
   ///
@@ -4764,8 +4788,8 @@ abstract class AppLocalizations {
   /// No description provided for @event06.
   ///
   /// In zh, this message translates to:
-  /// **'沒收 🪙 {coins}，暫停營業 1 小時'**
-  String event06(int coins);
+  /// **'暫停營業 1 小時，先休息一下吧'**
+  String get event06;
 
   /// No description provided for @event07.
   ///
@@ -4776,31 +4800,31 @@ abstract class AppLocalizations {
   /// No description provided for @event08.
   ///
   /// In zh, this message translates to:
-  /// **'📸 網紅來打卡！'**
+  /// **'網紅來打卡！'**
   String get event08;
 
   /// No description provided for @event09.
   ///
   /// In zh, this message translates to:
-  /// **'網紅幫你拍照上傳，接下來 2 小時客人加倍！'**
+  /// **'網紅幫你拍照上傳了，好多人想來吃！'**
   String get event09;
 
   /// No description provided for @event10.
   ///
   /// In zh, this message translates to:
-  /// **'🚌 觀光團來了！'**
+  /// **'觀光團來了！'**
   String get event10;
 
   /// No description provided for @event11.
   ///
   /// In zh, this message translates to:
-  /// **'一口氣買了 {portions} 份，多賺 🪙 {coins}！'**
-  String event11(int portions, int coins);
+  /// **'收入放進攤位了，記得去領！'**
+  String get event11;
 
   /// No description provided for @event12.
   ///
   /// In zh, this message translates to:
-  /// **'觀光團來了，可惜食材賣完了…快去翻牌補貨！'**
+  /// **'可惜食材賣完了…快去翻牌補貨！'**
   String get event12;
 
   /// No description provided for @event13.
@@ -4935,6 +4959,18 @@ abstract class AppLocalizations {
   /// **'這家真的好吃～'**
   String get seatLine3;
 
+  /// No description provided for @streetSeeSit.
+  ///
+  /// In zh, this message translates to:
+  /// **'好香喔，坐下來吃吧！'**
+  String get streetSeeSit;
+
+  /// No description provided for @streetSeeQueue.
+  ///
+  /// In zh, this message translates to:
+  /// **'咦，好香！去排隊～'**
+  String get streetSeeQueue;
+
   /// No description provided for @street74.
   ///
   /// In zh, this message translates to:
@@ -4998,8 +5034,26 @@ abstract class AppLocalizations {
   /// No description provided for @event38.
   ///
   /// In zh, this message translates to:
-  /// **'觀光團想買 {want} 份，庫存只剩 {portions} 份…多賺 🪙 {coins}，快去翻牌補貨！'**
-  String event38(int want, int portions, int coins);
+  /// **'觀光團想買 {want} 份，庫存只剩 {portions} 份…快去翻牌補貨！'**
+  String event38(int want, int portions);
+
+  /// No description provided for @eventStarPerk.
+  ///
+  /// In zh, this message translates to:
+  /// **'客人加倍'**
+  String get eventStarPerk;
+
+  /// No description provided for @eventStarHours.
+  ///
+  /// In zh, this message translates to:
+  /// **'{hours} 小時'**
+  String eventStarHours(int hours);
+
+  /// No description provided for @eventTourSold.
+  ///
+  /// In zh, this message translates to:
+  /// **'賣出 {portions} 份'**
+  String eventTourSold(int portions);
 
   /// No description provided for @event39.
   ///
@@ -5643,6 +5697,30 @@ abstract class AppLocalizations {
   /// **'食材賣光了！翻牌翻到雞排就能補貨'**
   String get stallSoldOutHint;
 
+  /// No description provided for @stallSoldOutNext.
+  ///
+  /// In zh, this message translates to:
+  /// **'補貨後客人就會上門'**
+  String get stallSoldOutNext;
+
+  /// No description provided for @stallSoldOutIncome.
+  ///
+  /// In zh, this message translates to:
+  /// **'食材賣光了，補貨後才有收入'**
+  String get stallSoldOutIncome;
+
+  /// No description provided for @stallSoldOutLine1.
+  ///
+  /// In zh, this message translates to:
+  /// **'好想吃雞排…'**
+  String get stallSoldOutLine1;
+
+  /// No description provided for @stallSoldOutLine2.
+  ///
+  /// In zh, this message translates to:
+  /// **'什麼時候補貨？'**
+  String get stallSoldOutLine2;
+
   /// No description provided for @stallPopularityHint.
   ///
   /// In zh, this message translates to:
@@ -5660,6 +5738,54 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'生意興隆！連續 {count} 張完美，小費 +{percent}%'**
   String cookStreak(int count, int percent);
+
+  /// No description provided for @ticket10.
+  ///
+  /// In zh, this message translates to:
+  /// **'還沒開始玩，遊戲券退給你了'**
+  String get ticket10;
+
+  /// No description provided for @ticket11.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新開始要再用一張遊戲券。'**
+  String get ticket11;
+
+  /// No description provided for @reminder10.
+  ///
+  /// In zh, this message translates to:
+  /// **'攤位的收入'**
+  String get reminder10;
+
+  /// No description provided for @reminder11.
+  ///
+  /// In zh, this message translates to:
+  /// **'攤位的收入滿了！'**
+  String get reminder11;
+
+  /// No description provided for @reminder12.
+  ///
+  /// In zh, this message translates to:
+  /// **'攤位的收入等你來領，順便看看今天有沒有客人！'**
+  String get reminder12;
+
+  /// No description provided for @reminder13.
+  ///
+  /// In zh, this message translates to:
+  /// **'簽到獎勵和免費轉盤等你來領！'**
+  String get reminder13;
+
+  /// No description provided for @reminder15.
+  ///
+  /// In zh, this message translates to:
+  /// **'攤位的食材賣光了，收入等你來領！'**
+  String get reminder15;
+
+  /// No description provided for @reminder14.
+  ///
+  /// In zh, this message translates to:
+  /// **'好久不見！回來逛夜市，簽到和免費轉盤都等著你。'**
+  String get reminder14;
 }
 
 class _AppLocalizationsDelegate

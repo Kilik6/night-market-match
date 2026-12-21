@@ -20,6 +20,9 @@ enum CutletFlavor {
   final Color powder;
   final Color can;
 
+  /// 粉罐的圖（正著放，蓋子在上面）。
+  String get canImage => 'assets/street/powder_${this == saltPepper ? 'salt_pepper' : name}.png';
+
   /// 口味名稱，例如「香辣」。
   String get label => l10n.flavorName(name);
 

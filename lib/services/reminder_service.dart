@@ -30,27 +30,49 @@ class Reminder {
 /// 每天提醒的時間（晚上 8 點）。
 const reminderHour = 20;
 
-/// 依目前的進度決定下一則提醒（一天最多一則，太多玩家會關掉通知）：
-/// - 還沒到今天晚上 8 點、而且今天還有獎勵沒領：今天 8 點提醒，寫出還沒領的是什麼。
-/// - 其他情況：明天晚上 8 點提醒。
-Reminder planReminder(ProgressStore store, DateTime now) {
+/// 第 1 則之後隔幾天再提醒一次；都沒回來就不再吵玩家。
+const reminderFollowUpDays = [2, 6];
+
+/// 依目前的進度排好接下來的提醒（都在晚上 8 點，一天最多一則，太多玩家會關掉通知）：
+/// - 第 1 則：今天 8 點前、而且到時候還有獎勵沒領，就今天提醒並寫出是什麼；其他情況明天提醒。
+/// - 之後 2 天、6 天各一則，給一直沒回來的玩家。每次開 App 或切到背景都會全部重排，天天玩的人看不到。
+List<Reminder> planReminders(ProgressStore store, DateTime now) {
+  final first = _firstReminder(store, now);
+  DateTime later(int days) => DateTime(first.at.year, first.at.month, first.at.day + days, reminderHour);
+  final second = later(reminderFollowUpDays[0]);
+  return [
+    first,
+    Reminder(
+      at: second,
+      title: l10n.reminder04,
+      body: store.stallPendingAt(second) > 0 ? l10n.reminder12 : l10n.reminder13,
+    ),
+    Reminder(at: later(reminderFollowUpDays[1]), title: l10n.reminder04, body: l10n.reminder14),
+  ];
+}
+
+Reminder _firstReminder(ProgressStore store, DateTime now) {
   final today = DateTime(now.year, now.month, now.day, reminderHour);
   if (now.isBefore(today)) {
     final pending = [
       if (store.canClaimMonthCard) l10n.reminder01,
       if (store.canCheckIn) l10n.reminder02,
       if (store.wheelFreeAvailable) l10n.reminder03,
+      if (store.stallFullAt(today) || store.stallSoldOutAt(today)) l10n.reminder10,
     ];
     if (pending.isNotEmpty) {
       return Reminder(at: today, title: l10n.reminder04, body: l10n.reminder05(pending.join('、')));
     }
   }
   final tomorrow = DateTime(now.year, now.month, now.day + 1, reminderHour);
-  return Reminder(
-    at: tomorrow,
-    title: l10n.reminder04,
-    body: store.monthCardActive ? l10n.reminder06 : l10n.reminder07,
-  );
+  final body = store.monthCardActive ? l10n.reminder06 : l10n.reminder07;
+  // 攤位停下來了（食材賣光或收入存滿）就先說，領了才會繼續賺
+  final stall = store.stallSoldOutAt(tomorrow)
+      ? l10n.reminder15
+      : store.stallFullAt(tomorrow)
+          ? l10n.reminder11
+          : '';
+  return Reminder(at: tomorrow, title: l10n.reminder04, body: '$stall$body');
 }
 
 /// 每日提醒。畫面只依賴這個介面，測試時換成假的。
@@ -65,7 +87,7 @@ abstract class ReminderService {
   /// 目前是不是 iOS 的安靜通知（還沒升級成一般通知）。
   Future<bool> isQuiet();
 
-  /// 依目前進度重新排下一則提醒（會先取消之前排的）。
+  /// 依目前進度重新排接下來的提醒（會先取消之前排的）。
   Future<void> reschedule(ProgressStore store);
 
   /// 取消所有提醒（關掉每日提醒時）。
@@ -77,7 +99,6 @@ class LocalReminderService implements ReminderService {
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _ready = false;
 
-  static const _id = 1;
 
   /// 白色燈籠剪影（android/app/src/main/res/drawable/ic_notification.xml）。
   /// 狀態列只顯示形狀，用彩色的 App 圖示會變成一塊白色方塊。
@@ -159,17 +180,19 @@ class LocalReminderService implements ReminderService {
   Future<void> reschedule(ProgressStore store) async {
     if (!_ready) return;
     try {
-      await _plugin.cancel(_id);
-      final reminder = planReminder(store, DateTime.now());
-      await _plugin.zonedSchedule(
-        _id,
-        reminder.title,
-        reminder.body,
-        tz.TZDateTime.from(reminder.at, tz.local),
-        _details,
-        // 不需要精準到秒，用省電的排程，也不用跟使用者要「精確鬧鐘」權限
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      );
+      // 編號從 1 開始；舊版只排編號 1，會被新的蓋掉
+      for (final (i, reminder) in planReminders(store, DateTime.now()).indexed) {
+        await _plugin.cancel(i + 1);
+        await _plugin.zonedSchedule(
+          i + 1,
+          reminder.title,
+          reminder.body,
+          tz.TZDateTime.from(reminder.at, tz.local),
+          _details,
+          // 不需要精準到秒，用省電的排程，也不用跟使用者要「精確鬧鐘」權限
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        );
+      }
     } catch (e) {
       debugPrint('排程提醒失敗：$e');
     }

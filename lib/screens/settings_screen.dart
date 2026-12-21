@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../services/ad_service.dart';
 import '../services/haptics.dart';
@@ -42,7 +43,23 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  static const appVersion = '1.0.0';
+  /// 實際安裝的版本，例如「1.0.14 (27)」；讀不到就空白。
+  String _version = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadVersion();
+  }
+
+  Future<void> _loadVersion() async {
+    try {
+      final info = await PackageInfo.fromPlatform();
+      if (mounted) setState(() => _version = '${info.version} (${info.buildNumber})');
+    } catch (e) {
+      debugPrint('讀不到版本：$e');
+    }
+  }
 
   ProgressStore get _store => widget.store;
   SoundService get _sounds => widget.sounds;
@@ -348,7 +365,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ListTile(
               leading: Icon(Icons.info_outline_rounded, color: Wood.ink),
               title: Text(l10n.settings26, style: labelStyle),
-              trailing: Text(appVersion, style: WoodText.body),
+              trailing: Text(_version, key: const ValueKey('app_version'), style: WoodText.body),
             ),
             ListTile(
               key: const ValueKey('licenses'),

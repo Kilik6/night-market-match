@@ -55,6 +55,20 @@ class StorePurchaseService implements PurchaseService {
       _onPurchases,
       onError: (Object e) => debugPrint('購買串流錯誤：$e'),
     );
+    await ensureLoaded();
+  }
+
+  /// 商品都載入了，可以買。
+  bool get _loaded => _available && _products.isNotEmpty;
+  Future<void>? _loading;
+
+  /// 商品還沒載入（開 App 時沒網路）就再試一次；已經載入、或正在載入時不會重複。
+  Future<void> ensureLoaded() async {
+    if (_loaded) return;
+    await (_loading ??= _load().whenComplete(() => _loading = null));
+  }
+
+  Future<void> _load() async {
     try {
       _available = await _iap.isAvailable();
       if (!_available) return;
@@ -70,6 +84,7 @@ class StorePurchaseService implements PurchaseService {
 
   @override
   Future<PurchaseResult> buy(String productId) async {
+    if (!_loaded) await ensureLoaded();
     if (!_available) return PurchaseResult.unavailable;
     final product = _products[productId];
     if (product == null) return PurchaseResult.unavailable;
@@ -91,6 +106,7 @@ class StorePurchaseService implements PurchaseService {
 
   @override
   Future<Set<String>?> restore() async {
+    if (!_loaded) await ensureLoaded();
     if (!_available) return null;
     _restored.clear();
     try {
