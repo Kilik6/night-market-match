@@ -3577,4 +3577,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String unlockNext(int level, String name) {
     return '下一個解鎖：Lv.$level $name';
   }
+
+  @override
+  String stallLowStock(int count, int minutes) {
+    return '食材只剩 $count 份，大約 $minutes 分鐘後賣光，記得去翻牌補貨！';
+  }
 }

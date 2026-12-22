@@ -40,6 +40,12 @@ class _CardModesScreenState extends State<CardModesScreen> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    _launcher.store.noteTutorialStep('card_modes');
+  }
+
+  @override
   Widget build(BuildContext context) {
     final store = _launcher.store;
     final daily = store.dailyChallengePlayed;

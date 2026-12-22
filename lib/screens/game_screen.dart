@@ -152,6 +152,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     _cancelTimers();
     _paused = false;
     _levelIndex = index;
+    Economy.levelStart('tour', level: index + 1);
+    if (index == 0) _store.noteTutorialStep('first_level');
     _bursts.clear();
     _restock = null;
     _win = null;
@@ -232,6 +234,10 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       ..showSnackBar(SnackBar(content: CoinText(text), duration: const Duration(seconds: 2)));
   }
 
+  /// 這一局沒玩完就離開或重來。
+  void _logQuit() => Economy.levelEnd('tour',
+      success: false, level: _levelIndex + 1, stars: 0, revived: _game.revived, quit: true);
+
   void _leave() {
     if (_leaving) return;
     _leaving = true;
@@ -264,6 +270,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     if (!mounted) return;
     if (restart == true) {
       _sounds.play(Sfx.flip);
+      _logQuit();
       setState(() => _startLevel(_levelIndex));
     } else {
       setState(() => _paused = false);
@@ -300,6 +307,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     if (!mounted) return;
     if (leave == true) {
       _cancelTimers();
+      _logQuit();
       _leave();
     } else {
       setState(() => _paused = false);
@@ -514,6 +522,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     await _store.addClear();
     final games = await _store.addLevelGame();
     await _store.recordWin(stars: _game.stars, mistakes: _game.mistakes);
+    Economy.levelEnd('tour', success: true, level: _levelIndex + 1, stars: _game.stars, revived: _game.revived);
     await _store.addCoins(earned, source: CoinSource.tour);
     return (previousBest: previousBest, earned: earned, isRecord: isRecord, games: games);
   }
@@ -608,6 +617,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         final earned = await _watchRewarded();
         if (!mounted) return;
         if (earned && _game.revive()) {
+          Economy.event('revive', {'mode': 'tour', 'level': _levelIndex + 1});
           setState(() => _message = l10n.game42(MatchingGame.reviveSeconds));
           _startClock();
         } else {
@@ -626,6 +636,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
 
   /// 時間到、沒有續命：這一局算玩完，每玩完 3 局播一次插頁式廣告（買了移除廣告不播）。
   Future<void> _endLostGame() async {
+    Economy.levelEnd('tour', success: false, level: _levelIndex + 1, stars: 0, revived: _game.revived);
     final games = await _store.addLevelGame();
     if (games % interstitialEvery == 0 && !_store.adsRemoved && mounted) {
       await _duringAd(widget.ads.showInterstitial);

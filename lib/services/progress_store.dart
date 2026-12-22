@@ -932,6 +932,7 @@ class ProgressStore {
     await _prefs.setString(_stallEventDayKey, _today);
     await settleStall();
     final event = force ?? rollStallEvent(random, pending: stallPending);
+    if (event != null) Economy.event('stall_event', {'event': event.name, 'stall_level': stallLevel});
     switch (event) {
       case null:
         return null;
@@ -955,11 +956,15 @@ class ProgressStore {
     final taken = confiscation(stallPending);
     await _prefs.setInt(_stallPendingKey, stallPending - taken);
     await _prefs.setString(_stallPauseUntilKey, _clock().add(StallEventRules.pause).toIso8601String());
+    Economy.event('stall_police', {'escaped': 0, 'taken': taken});
     return taken;
   }
 
   /// 躲過警察：拿機靈獎。
-  Future<void> policeEscaped() => addCoins(StallEventRules.escapeReward, source: CoinSource.stallEvent);
+  Future<void> policeEscaped() {
+    Economy.event('stall_police', {'escaped': 1, 'taken': 0});
+    return addCoins(StallEventRules.escapeReward, source: CoinSource.stallEvent);
+  }
 
   // ---------- 客人點餐 ----------
 
@@ -979,6 +984,7 @@ class ProgressStore {
     // 走掉的時候食材已經賣光了：想做也做不了，不扣人氣
     final soldOut = _stockAt(expired) <= 0;
     await _clearStallOrder(expired);
+    Economy.event('stall_order_missed', {'sold_out': soldOut ? 1 : 0, 'stall_level': stallLevel});
     if (soldOut) return;
     await _prefs.setInt(_stallStreakKey, 0);
     // 沒顧攤時一直有客人走掉也只扣一次，做好下一張單才會再算
@@ -1024,6 +1030,9 @@ class ProgressStore {
 
   /// 到 [at] 那時還剩幾份食材（扣掉還沒結算的生意）。
   int _stockAt(DateTime at) => max(0, stallStock - _salesSinceLast(at).portions);
+
+  /// 現在還剩幾份食材（算上次結算到現在賣掉的）。
+  int get stallStockNow => _stockAt(_clock());
 
   /// 食材現在賣光了：沒東西可以做，不會有新的點單。
   bool get stallSoldOut => stallOpened && _stockAt(_clock()) <= 0;
@@ -1146,6 +1155,13 @@ class ProgressStore {
     await _prefs.setInt(_stallStockKey, max(0, stallStock - portions));
     await addCoins(tip, source: CoinSource.stallOrder, ad: doubled);
     await _spendCoins(min(cost, coins), 'stall_order_cost');
+    Economy.event('stall_order_served', {
+      'tip': tip,
+      'streak': streak,
+      'perfect': grades.where((g) => g == CookGrade.perfect).length,
+      'steps': grades.length,
+      'ad': doubled ? 1 : 0,
+    });
     return (tip: tip, cost: cost, streak: streak);
   }
 
@@ -1188,7 +1204,21 @@ class ProgressStore {
     if (tutorialDone) return;
     await _prefs.setBool(_tutorialDoneKey, true);
     if (!skipped) await _prefs.setInt(_homeTourKey, 0);
-    Economy.tutorial(skipped ? 'skip' : 'complete');
+    Economy.tutorial(skipped ? 'skip' : 'complete', step: tutorialSteps.lastOrNull);
+  }
+
+  static const _tutorialStepsKey = 'tutorial_steps';
+
+  /// 新手導覽走過的步驟（統計玩家在哪一步離開）。
+  List<String> get tutorialSteps => _prefs.getStringList(_tutorialStepsKey) ?? const [];
+
+  /// 新手導覽走到 [step]：每一步只記一次，走完導覽後不再記。
+  Future<void> noteTutorialStep(String step) async {
+    if (tutorialDone) return;
+    final steps = tutorialSteps;
+    if (steps.contains(step)) return;
+    await _prefs.setStringList(_tutorialStepsKey, [...steps, step]);
+    Economy.event('tutorial_step', {'step': step, 'index': steps.length + 1});
   }
 
   /// 首頁導覽有幾步（星星、金幣、上排三格、下排三格）。
@@ -1214,6 +1244,7 @@ class ProgressStore {
   bool get streetIntroSeen => _prefs.getBool(_streetIntroKey) ?? false;
   Future<void> markStreetIntroSeen() async {
     await _prefs.setBool(_streetIntroKey, true);
+    await noteTutorialStep('street_intro');
     if (stallName == null) await _prefs.setBool(_stallNamePendingKey, true);
   }
 
@@ -1232,6 +1263,7 @@ class ProgressStore {
     ]);
     await _prefs.setStringList(_stallFlavorsKey, [CutletFlavor.original.name]);
     await syncRival();
+    Economy.event('stall_open');
     return true;
   }
 
@@ -1241,6 +1273,10 @@ class ProgressStore {
     await _expireStallOrder();
     final sales = _salesSinceLast();
     final pending = stallPending + sales.coins;
+    // 這次結算把食材賣光：記一次（之後賣光期間再結算 portions 是 0，不會重複記）
+    if (sales.portions > 0 && stallStock - sales.portions <= 0) {
+      Economy.event('stall_stock_out', {'stall_level': stallLevel, 'stock_max': stallStats.maxStock});
+    }
     // 還沒有收入就不必累積時間：舊版食材賣光時會把時間累積滿、收入卻是 0，領不了也不會再賣，在這裡解開
     final minutes = pending > 0 ? stallPendingMinutes + sales.minutes : 0.0;
     // 先全部算好、一起寫：翻牌補貨和過關結算可能同時進來，中間不能停，不然同一段生意會算兩次
@@ -1263,6 +1299,17 @@ class ProgressStore {
     await settleStall();
     final pending = stallPending;
     final got = pending * (doubled ? 2 : 1);
+    if (pending > 0) {
+      final minutes = stallPendingMinutes.round();
+      Economy.event('stall_collect', {
+        'amount': pending,
+        'minutes': minutes,
+        'capped': minutes >= StallStats.maxHours * 60 ? 1 : 0,
+        'ad': doubled ? 1 : 0,
+        'stock_left': stallStock,
+        'stall_level': stallLevel,
+      });
+    }
     // 發金幣和歸零一起做，中間不能停，不然連點兩次會領到兩份
     await Future.wait([
       if (pending > 0) _prefs.setInt('stall_income_total', stallIncomeTotal + pending),
@@ -1364,7 +1411,12 @@ class ProgressStore {
     final cost = stallStats.upgradeCost;
     if (cost == null || coins < cost) return false;
     final next = stallLevel + 1;
+    final wasOpen = {for (final f in StallFeature.values) if (stallFeatureOpen(f)) f};
     await Future.wait([_spendCoins(cost, 'stall_level_$next'), _prefs.setInt(_stallLevelKey, next)]);
+    Economy.event('stall_level_up', {'stall_level': next});
+    if (StallFeature.unlockedAt(next) case final f? when !wasOpen.contains(f)) {
+      Economy.event('feature_unlock', {'feature': f.name, 'stall_level': next});
+    }
     return true;
   }
 
@@ -1435,7 +1487,9 @@ class ProgressStore {
 
   Future<void> markStallFeatureSeen(StallFeature feature) async {
     final seen = _prefs.getStringList(_stallFeatureSeenKey) ?? const [];
-    if (!seen.contains(feature.name)) await _prefs.setStringList(_stallFeatureSeenKey, [...seen, feature.name]);
+    if (seen.contains(feature.name)) return;
+    Economy.event('feature_first_open', {'feature': feature.name, 'stall_level': stallLevel});
+    await _prefs.setStringList(_stallFeatureSeenKey, [...seen, feature.name]);
   }
 
   /// 正在擺出來的裝潢。
@@ -1478,6 +1532,12 @@ class ProgressStore {
       for (final s in DecorSet.values)
         if (decorSetShown(s) >= s.pieces.length && !done.contains(s)) s
     };
+    for (final s in newFound) {
+      Economy.event('decor_set', {'set': s.name, 'stage': 'found'});
+    }
+    for (final s in newDone) {
+      Economy.event('decor_set', {'set': s.name, 'stage': 'done'});
+    }
     if (newFound.isNotEmpty) await _prefs.setStringList(_decorSetsFoundKey, [for (final s in {...found, ...newFound}) s.name]);
     if (newDone.isNotEmpty) await _prefs.setStringList(_decorSetsDoneKey, [for (final s in {...done, ...newDone}) s.name]);
     return (found: newFound, done: newDone);
@@ -1489,6 +1549,7 @@ class ProgressStore {
   Future<bool> notePopularityOverflow() async {
     if (!stallOpened || !stallStats.overflowing || (_prefs.getBool(_popularityOverflowSeenKey) ?? false)) return false;
     await _prefs.setBool(_popularityOverflowSeenKey, true);
+    Economy.event('popularity_overflow', {'cap': stallStats.popularityCap, 'stall_level': stallLevel});
     return true;
   }
 

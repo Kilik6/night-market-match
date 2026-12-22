@@ -72,6 +72,12 @@ class StallStats {
 
   bool get soldOut => stock <= 0;
 
+  /// 剩 [left] 份食材時，大約再幾分鐘會賣光（照現在每小時的客人數）。
+  int minutesUntilSoldOut(int left) => (left * 60 / customersPerHour).ceil();
+
+  /// 食材剩不到這麼多分鐘的量，就提醒補貨。
+  static const lowStockMinutes = 120;
+
   /// 攤位前沒什麼人：人氣冷清，或食材賣光了沒東西賣。
   bool get deserted => soldOut || quiet;
 

@@ -155,7 +155,10 @@ class GoldfishScreenState extends State<GoldfishScreen> with SingleTickerProvide
     _pointer = e.pointer;
     final starting = !game.started;
     game.dip(_toPool(e.localPosition));
-    if (starting && game.started) _useItem();
+    if (starting && game.started) {
+      _useItem();
+      Economy.levelStart('goldfish');
+    }
     final n = game.net;
     if (n == null) return;
     _ripples.add((at: n, age: 0));
@@ -266,6 +269,7 @@ class GoldfishScreenState extends State<GoldfishScreen> with SingleTickerProvide
     if (game.caught.isEmpty) {
       _closing = true;
       if (!game.started) unawaited(refundPlayTicket(context, widget.launcher.store)); // 還沒下網就離開：退回遊戲券
+      if (game.started) Economy.levelEnd('goldfish', success: false, score: 0, quit: true);
       Navigator.of(context).pop();
     } else {
       setState(game.finish);
@@ -297,6 +301,7 @@ class GoldfishScreenState extends State<GoldfishScreen> with SingleTickerProvide
     final coins = game.coins;
     final best = store.fishBest;
     final usedItem = game.item != null;
+    Economy.levelEnd('goldfish', success: true, score: coins);
     // 用了道具的那局只算個人紀錄（撈幾隻），不送排行榜
     await store.recordFishCatch(game.caught.map((f) => f.kind));
     final isBest = await store.recordFishRound(count, score: usedItem ? 0 : coins);

@@ -11,6 +11,7 @@ import '../game/stall_customers.dart';
 import '../game/stall_decor.dart';
 import '../game/stall_unlock.dart';
 import '../l10n/l10n.dart';
+import '../services/economy.dart';
 import '../services/progress_store.dart';
 import '../services/purchase_service.dart';
 import '../services/sound_service.dart';
@@ -482,6 +483,7 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
       _toast(l10n.unlockLocked(f.level, f.label));
       return;
     }
+    if (tab != _tab) Economy.screen('stall_${tab.name}');
     if (tab.feature case final f?) {
       _store.markStallFeatureSeen(f);
       if (_guideTab == f) {
@@ -1632,6 +1634,12 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
           ),
           const SizedBox(height: 4),
           if (pending == 0) Text(stats.soldOut ? l10n.stallSoldOutIncome : l10n.stall33, style: _sub),
+          // 快賣光了先提醒：賣光後收入就停了，玩家常不知道為什麼一直是 0
+          if (_store.stallStockNow case final left when left > 0 && _store.stallPausedUntil == null)
+            if (stats.minutesUntilSoldOut(left) case final m when m <= StallStats.lowStockMinutes)
+              Text(l10n.stallLowStock(left, m),
+                  key: const ValueKey('stall_low_stock'),
+                  style: _sub.copyWith(color: StreetColors.red, fontWeight: FontWeight.w900)),
           Wrap(
             spacing: 10,
             children: [

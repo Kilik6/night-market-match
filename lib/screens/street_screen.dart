@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 
 import '../l10n/l10n.dart';
+import '../services/economy.dart';
 import '../services/sound_service.dart';
 import '../widgets/play_ticket.dart';
 import 'daily_screen.dart';
@@ -76,7 +77,6 @@ enum _Mood {
 
 class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMixin {
   /// 夜市街插畫（3:1），高度撐滿街景區，左右捲動。
-  static const _art = 'assets/street/street.jpg';
   static const _artAspect = 1728 / 576;
 
   /// 各攤在插畫上的中心 x（以圖寬 1728 計）。
@@ -1366,6 +1366,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
 
   void _goTo(StreetStall s) {
     if (s == _at || _opening || _intro || _eventRunning) return;
+    Economy.screen('street_${s.name}');
     _launcher.sounds.play(Sfx.flip);
     setState(() {
       _walkTime = Duration(milliseconds: 150 + 350 * (s.index - _at.index).abs());
@@ -1816,7 +1817,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        Positioned.fill(child: Image.asset(_art, fit: BoxFit.fill, excludeFromSemantics: true)),
+        Positioned.fill(child: Image(image: streetArtImage(context, 1728 * k), fit: BoxFit.fill, excludeFromSemantics: true)),
         // 攤車升級後換成新的外觀（整塊蓋掉插畫上原本的攤位）
         if (look.streetArt != null)
           Positioned(
@@ -2399,7 +2400,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
           child: ClipPath(
             key: key,
             clipper: _PolygonClipper(_gatePillar, k),
-            child: Image.asset(_art, fit: BoxFit.fill, excludeFromSemantics: true),
+            child: Image(image: streetArtImage(context, 1728 * k), fit: BoxFit.fill, excludeFromSemantics: true),
           ),
         ),
       );

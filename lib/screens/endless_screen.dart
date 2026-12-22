@@ -297,6 +297,8 @@ class EndlessScreenState extends State<EndlessScreen> with WidgetsBindingObserve
   /// 開新的一輪。[feverStart]：看廣告再來一輪，開局就是大胃王時間。
   void _startRound({bool feverStart = false}) {
     _cancelTimers();
+    _endLogged = false;
+    Economy.levelStart(_diagMode);
     _feverStart = feverStart && !widget.dailyChallenge;
     _paused = false;
     _bursts.clear();
@@ -473,6 +475,7 @@ class EndlessScreenState extends State<EndlessScreen> with WidgetsBindingObserve
   /// 大胃王還沒結束就離開或重來：最高分、金幣照目前的算，存好。
   Future<void> _settleEarly() async {
     if (_game.isEnded || _game.score <= 0) return;
+    _logEnd(quit: true);
     _game.isEnded = true;
     await _store.recordEndlessScore(_game.score, matches: _game.matches);
     if (!_roundCounted && _game.matches >= _roundMatches) {
@@ -486,7 +489,17 @@ class EndlessScreenState extends State<EndlessScreen> with WidgetsBindingObserve
   }
 
   /// 每日挑戰中途離開：今天的機會已經用掉，照目前的分數記錄、發金幣。
+  /// 這一輪的結果只記一次（續命後再結束不再記，分數是第一次結束時的）。
+  bool _endLogged = false;
+
+  void _logEnd({bool quit = false}) {
+    if (_endLogged) return;
+    _endLogged = true;
+    Economy.levelEnd(_diagMode, success: !quit, score: _game.score, revived: _game.revived, quit: quit);
+  }
+
   Future<void> _settleDaily() async {
+    _logEnd(quit: !_game.isEnded);
     _game.isEnded = true; // 金幣要結束後才算得出來
     await _store.recordDailyChallenge(_game.score);
     _roundCounted = true;
@@ -503,6 +516,7 @@ class EndlessScreenState extends State<EndlessScreen> with WidgetsBindingObserve
 
   /// 桌子塞滿（或每日挑戰翻完）當下就存分數、發金幣：結算視窗還沒跳出來就離開、或看廣告時 App 被關掉，都不會白玩。
   Future<void> _saveRound() async {
+    _logEnd();
     if (widget.dailyChallenge) {
       await _store.recordDailyChallenge(_game.score);
     } else {
@@ -910,6 +924,7 @@ class EndlessScreenState extends State<EndlessScreen> with WidgetsBindingObserve
       if (!mounted) return;
       if (revive) {
         if (earned && _game.revive()) {
+          Economy.event('revive', {'mode': _diagMode});
           setState(() => _message = l10n.endless55(EndlessGame.reviveRemovePairs * 2));
         } else {
           await _showEndDialog(); // 廣告沒播成功，回到結算視窗

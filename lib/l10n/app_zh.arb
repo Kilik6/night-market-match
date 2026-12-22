@@ -4092,5 +4092,7 @@
   "unlockLocked": "攤車 Lv.{level} 解鎖{name}",
   "@unlockLocked": {"placeholders": {"level": {"type": "int"}, "name": {"type": "String"}}},
   "unlockNext": "下一個解鎖：Lv.{level} {name}",
-  "@unlockNext": {"placeholders": {"level": {"type": "int"}, "name": {"type": "String"}}}
+  "@unlockNext": {"placeholders": {"level": {"type": "int"}, "name": {"type": "String"}}},
+  "stallLowStock": "食材只剩 {count} 份，大約 {minutes} 分鐘後賣光，記得去翻牌補貨！",
+  "@stallLowStock": {"description": "stall_screen.dart：攤位收入卡，食材快賣光時", "placeholders": {"count": {"type": "int"}, "minutes": {"type": "int"}}}
 }

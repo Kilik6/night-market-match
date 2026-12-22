@@ -6038,6 +6038,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'下一個解鎖：Lv.{level} {name}'**
   String unlockNext(int level, String name);
+
+  /// stall_screen.dart：攤位收入卡，食材快賣光時
+  ///
+  /// In zh, this message translates to:
+  /// **'食材只剩 {count} 份，大約 {minutes} 分鐘後賣光，記得去翻牌補貨！'**
+  String stallLowStock(int count, int minutes);
 }
 
 class _AppLocalizationsDelegate
