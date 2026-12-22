@@ -1031,6 +1031,9 @@ class ProgressStore {
   /// 到 [at] 那時還剩幾份食材（扣掉還沒結算的生意）。
   int _stockAt(DateTime at) => max(0, stallStock - _salesSinceLast(at).portions);
 
+  /// 現在還剩幾份食材（算上次結算到現在賣掉的）。
+  int get stallStockNow => _stockAt(_clock());
+
   /// 食材現在賣光了：沒東西可以做，不會有新的點單。
   bool get stallSoldOut => stallOpened && _stockAt(_clock()) <= 0;
 
@@ -1201,7 +1204,21 @@ class ProgressStore {
     if (tutorialDone) return;
     await _prefs.setBool(_tutorialDoneKey, true);
     if (!skipped) await _prefs.setInt(_homeTourKey, 0);
-    Economy.tutorial(skipped ? 'skip' : 'complete');
+    Economy.tutorial(skipped ? 'skip' : 'complete', step: tutorialSteps.lastOrNull);
+  }
+
+  static const _tutorialStepsKey = 'tutorial_steps';
+
+  /// 新手導覽走過的步驟（統計玩家在哪一步離開）。
+  List<String> get tutorialSteps => _prefs.getStringList(_tutorialStepsKey) ?? const [];
+
+  /// 新手導覽走到 [step]：每一步只記一次，走完導覽後不再記。
+  Future<void> noteTutorialStep(String step) async {
+    if (tutorialDone) return;
+    final steps = tutorialSteps;
+    if (steps.contains(step)) return;
+    await _prefs.setStringList(_tutorialStepsKey, [...steps, step]);
+    Economy.event('tutorial_step', {'step': step, 'index': steps.length + 1});
   }
 
   /// 首頁導覽有幾步（星星、金幣、上排三格、下排三格）。
@@ -1227,6 +1244,7 @@ class ProgressStore {
   bool get streetIntroSeen => _prefs.getBool(_streetIntroKey) ?? false;
   Future<void> markStreetIntroSeen() async {
     await _prefs.setBool(_streetIntroKey, true);
+    await noteTutorialStep('street_intro');
     if (stallName == null) await _prefs.setBool(_stallNamePendingKey, true);
   }
 

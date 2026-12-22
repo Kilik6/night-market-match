@@ -1003,7 +1003,7 @@ class _StreetStallPicture extends StatelessWidget {
               top: -_top * k,
               width: 1728 * k,
               height: 576 * k,
-              child: Image.asset('assets/street/street.jpg', fit: BoxFit.fill, excludeFromSemantics: true),
+              child: Image(image: streetArtImage(context, 1728 * k), fit: BoxFit.fill, excludeFromSemantics: true),
             ),
           ],
         ),

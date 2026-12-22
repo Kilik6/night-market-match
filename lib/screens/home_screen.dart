@@ -156,7 +156,10 @@ class _HomeScreenState extends State<HomeScreen> {
       ));
 
   /// 開始遊戲：進夜市街，站在記憶翻牌攤前面。
-  void _openStreet() => _open(StreetScreen(launcher: _launcher, onTopUp: _openShopTopUp));
+  void _openStreet() {
+    _store.noteTutorialStep('home_play');
+    _open(StreetScreen(launcher: _launcher, onTopUp: _openShopTopUp));
+  }
 
   @override
   Widget build(BuildContext context) {

@@ -203,4 +203,22 @@ void main() {
     expect(events[2].$2, containsPair('level_name', 'endless'));
     expect(events[2].$2, containsPair('quit', 1));
   });
+
+  test('新手導覽：每一步只記一次；跳過或走完時帶最後一步；走完後不再記', () async {
+    final store = await load({});
+    await store.beginTutorial();
+    await store.noteTutorialStep('home_play');
+    await store.noteTutorialStep('home_play');
+    await store.markStreetIntroSeen();
+    await store.noteTutorialStep('card_modes');
+    await store.finishTutorial(skipped: true);
+    await store.noteTutorialStep('level_select');
+    final steps = [
+      for (final (n, p) in events)
+        if (n == 'tutorial_step') (p['step'], p['index'])
+    ];
+    expect(steps, [('home_play', 1), ('street_intro', 2), ('card_modes', 3)]);
+    final skip = events.singleWhere((e) => e.$1 == 'tutorial_skip');
+    expect(skip.$2, {'step': 'card_modes'});
+  });
 }

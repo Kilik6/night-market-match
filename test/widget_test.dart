@@ -4400,7 +4400,9 @@ void main() {
 
     testWidgets('新手導覽：開始遊戲 → 走透透 → 第一攤 → 手指指著牌，配對成功就走完', (tester) async {
       final events = <String>[];
-      Economy.debugSink = (name, _) => events.add(name);
+      // 導覽步驟記成「tutorial_step:步驟」，看得出走過哪幾步
+      Economy.debugSink = (name, params) =>
+          events.add(params['step'] is String && name == 'tutorial_step' ? '$name:${params['step']}' : name);
       addTearDown(() => Economy.debugSink = null);
       await pumpHome(tester, saved: {'tutorial_done': false}); // 新玩家
       await tester.pump();
@@ -4433,7 +4435,14 @@ void main() {
       await settle(tester);
       expect(store.tutorialDone, isTrue);
       expect(find.byKey(const ValueKey('tutorial_tip')), findsNothing);
-      expect(events.where((e) => e.startsWith('tutorial')), ['tutorial_begin', 'tutorial_complete']);
+      expect(events.where((e) => e.startsWith('tutorial')), [
+        'tutorial_begin',
+        'tutorial_step:home_play',
+        // 開場白在這個測試裡當作看過了；選玩法頁不在導覽路線上（木板直接按走透透）
+        'tutorial_step:level_select',
+        'tutorial_step:first_level',
+        'tutorial_complete',
+      ]);
       await tester.pump(const Duration(seconds: 5)); // 過關後結算視窗的延遲跑完
     });
 
@@ -5865,6 +5874,27 @@ void main() {
         expect(find.byKey(ValueKey(key)), findsOneWidget);
       }
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('攤位收入卡：食材快賣光時提醒剩幾份、多久賣光；食材還多就不提醒', (tester) async {
+      await pumpHome(tester, saved: {
+        'stall_last': DateTime.now().toIso8601String(),
+        'stall_name': '阿嬤雞排',
+        'stall_stock': 3,
+      });
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_mine')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('open_stall')));
+      final warn = find.byKey(const ValueKey('stall_low_stock'));
+      expect(warn, findsOneWidget);
+      final minutes = store.stallStats.minutesUntilSoldOut(3);
+      expect(tester.widget<Text>(warn).data, '食材只剩 3 份，大約 $minutes 分鐘後賣光，記得去翻牌補貨！');
+
+      for (var i = 0; i < 30; i++) {
+        await store.restockFromMatch(foods.firstWhere((f) => f.id == stallShopFood));
+      }
+      await tester.pump(const Duration(seconds: 2));
+      expect(warn, findsNothing, reason: '補了貨就不提醒');
     });
 
     testWidgets('新玩家分階段解鎖：攤車 Lv.4 突發事件、Lv.7 裝潢、Lv.10 擂台；變身後跳提示、手指帶去分頁', (tester) async {

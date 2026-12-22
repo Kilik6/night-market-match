@@ -67,17 +67,20 @@ class Economy {
   }
 
   /// 新手導覽：begin（第一次看到）、complete（走完）、skip（跳過），用 Google 建議的教學事件。
-  static void tutorial(String stage) {
+  ///
+  /// [step] 是走到哪一步（[ProgressStore.noteTutorialStep] 記的最後一步），看玩家在哪裡跳過或結束。
+  static void tutorial(String stage, {String? step}) {
     if (!enabled) return;
     final name =
         switch (stage) { 'begin' => 'tutorial_begin', 'complete' => 'tutorial_complete', _ => 'tutorial_skip' };
+    final params = <String, Object>{if (step != null) 'step': step};
     _send(
         name,
-        {},
+        params,
         (a) => switch (stage) {
-              'begin' => a.logTutorialBegin(),
-              'complete' => a.logTutorialComplete(),
-              _ => a.logEvent(name: 'tutorial_skip'),
+              'begin' => a.logTutorialBegin(parameters: params.isEmpty ? null : params),
+              'complete' => a.logTutorialComplete(parameters: params.isEmpty ? null : params),
+              _ => a.logEvent(name: 'tutorial_skip', parameters: params.isEmpty ? null : params),
             });
   }
 

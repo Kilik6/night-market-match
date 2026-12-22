@@ -153,6 +153,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     _paused = false;
     _levelIndex = index;
     Economy.levelStart('tour', level: index + 1);
+    if (index == 0) _store.noteTutorialStep('first_level');
     _bursts.clear();
     _restock = null;
     _win = null;

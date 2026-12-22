@@ -7,6 +7,19 @@ import '../l10n/l10n.dart';
 import 'coin.dart';
 import 'home_buttons.dart';
 
+/// 夜市街的大插畫（原圖 4096×1365）。
+const streetArtAsset = 'assets/street/street.jpg';
+
+/// 夜市街插畫，照畫面上實際要的寬度 [displayWidth]（邏輯像素）解碼。
+///
+/// 原圖整張解碼約 22MB，低階手機第一次畫會卡好幾秒；改成只解碼螢幕需要的大小。
+/// 寬度取 256 的倍數，捲動或稍微改變大小時共用同一份快取，不會一直重新解碼。
+ImageProvider streetArtImage(BuildContext context, double displayWidth) {
+  final px = displayWidth * MediaQuery.devicePixelRatioOf(context);
+  final width = min(4096, max(256, (px / 256).ceil() * 256));
+  return ResizeImage(const AssetImage(streetArtAsset), width: width, policy: ResizeImagePolicy.fit);
+}
+
 /// 夜市街和我的攤位共用的顏色與圖：Q 版小人、對話泡泡、燈串。全部用程式畫，不另外放圖檔。
 abstract final class StreetColors {
   static const night = Color(0xFF241D47);

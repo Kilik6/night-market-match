@@ -42,6 +42,12 @@ class _LevelSelectScreenState extends State<LevelSelectScreen> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    widget.store.noteTutorialStep('level_select');
+  }
+
+  @override
   Widget build(BuildContext context) {
     final store = widget.store;
     return NightScaffold(
