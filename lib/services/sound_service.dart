@@ -204,12 +204,15 @@ class AudioSoundService implements SoundService {
       };
 
   Future<void> init() async {
-    // iOS 用 ambient 類別：會遵守靜音開關，也不打斷玩家正在聽的音樂
-    // （通用的 AudioContextConfig 不允許 respectSilence 和 mixWithOthers 同時設定）
+    // iOS 用 playback 類別：側邊靜音開關打開也照樣有音樂和音效（音量鍵、遊戲內開關仍可關）；
+    // 加 mixWithOthers，不打斷玩家正在聽的音樂。沒開背景音訊，App 切到背景就會停。
     try {
       await AudioPlayer.global.setAudioContext(AudioContext(
         android: AudioContextConfig(focus: AudioContextConfigFocus.mixWithOthers).build().android,
-        iOS: AudioContextIOS(category: AVAudioSessionCategory.ambient),
+        iOS: AudioContextIOS(
+          category: AVAudioSessionCategory.playback,
+          options: const {AVAudioSessionOptions.mixWithOthers},
+        ),
       ));
     } catch (e) {
       debugPrint('音訊設定失敗：$e');
