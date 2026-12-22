@@ -897,6 +897,11 @@ class ProgressStore {
 
   static const _stallOpenedAtKey = 'stall_opened_at';
   static const _stallEventDayKey = 'stall_event_day';
+  static const _stallEventAtKey = 'stall_event_at';
+
+  /// [at] 屬於哪個事件時段（例如 2026-12-22|pm）。存在 stall_event_day，舊版存的是日期，換新版後當天會再發生一次。
+  static String stallEventSlot(DateTime at) =>
+      '${_dateKey(at)}|${at.hour < StallEventRules.splitHour ? 'am' : 'pm'}';
   static const _stallPauseUntilKey = 'stall_pause_until';
   static const _stallBoostUntilKey = 'stall_boost_until';
 
@@ -927,12 +932,18 @@ class ProgressStore {
       if (!stallFeatureOpen(StallFeature.events)) return null;
       // 上一個事件還在生效（例如晚上的網紅加持跨過午夜）：先不抽
       if (stallBoostUntil != null || stallPausedUntil != null) return null;
-      if (_prefs.getString(_stallEventDayKey) == _today) return null;
+      if (_prefs.getString(_stallEventDayKey) == stallEventSlot(now)) return null;
+      // 上一次事件才剛過：等隔夠久再發生（不算這個時段發生過）
+      final last = _time(_stallEventAtKey);
+      if (last != null && now.difference(last) < StallEventRules.minGap) return null;
     }
-    await _prefs.setString(_stallEventDayKey, _today);
+    await _prefs.setString(_stallEventDayKey, stallEventSlot(now));
     await settleStall();
     final event = force ?? rollStallEvent(random, pending: stallPending);
-    if (event != null) Economy.event('stall_event', {'event': event.name, 'stall_level': stallLevel});
+    if (event != null) {
+      Economy.event('stall_event', {'event': event.name, 'stall_level': stallLevel});
+      await _prefs.setString(_stallEventAtKey, now.toIso8601String());
+    }
     switch (event) {
       case null:
         return null;
@@ -1503,6 +1514,59 @@ class ProgressStore {
 
   /// 這一套現在擺出幾件。
   int decorSetShown(DecorSet set) => set.pieces.where(shownDecor.contains).length;
+
+  // ---------- 分頁紅點 ----------
+
+  static const _decorDotSeenKey = 'decor_dot_seen';
+  static const _rivalDotSeenKey = 'rival_dot_seen';
+
+  /// 裝潢分頁現在可以做的事：買得起、還沒買的裝潢；擺出來的搭配再一件就能揭曉或湊齊（那件已經有或買得起）。
+  /// 每一件事看過裝潢分頁一次就不再亮紅點，之後有新的才會再亮。
+  Set<String> get _decorActions {
+    if (!stallFeatureOpen(StallFeature.decor)) return const {};
+    final owned = ownedDecor, shown = shownDecor, coins = this.coins;
+    bool canUse(StallDecor d) => owned.contains(d) || d.price <= coins;
+    return {
+      for (final d in StallDecor.values)
+        if (!owned.contains(d) && d.price <= coins) 'buy_${d.name}',
+      for (final s in DecorSet.values)
+        if (decorSetShown(s) case final n when n > 0 && n < s.pieces.length)
+          if (s.pieces.any((p) => !shown.contains(p) && canUse(p))) 'set_${s.name}_$n',
+    };
+  }
+
+  /// 裝潢分頁要不要亮紅點。
+  bool get decorDot {
+    final seen = (_prefs.getStringList(_decorDotSeenKey) ?? const []).toSet();
+    return _decorActions.difference(seen).isNotEmpty;
+  }
+
+  /// 看過裝潢分頁：現在能做的事都算看過了。
+  Future<void> markDecorDotSeen() async {
+    final actions = _decorActions;
+    if (actions.isEmpty) return;
+    final seen = (_prefs.getStringList(_decorDotSeenKey) ?? const []).toSet();
+    if (seen.containsAll(actions)) return;
+    await _prefs.setStringList(_decorDotSeenKey, [...seen, ...actions]);
+  }
+
+  /// 擂台分頁要不要亮紅點：現在領收入就能拿下一面獎牌；或這週剩不到一天還沒拿到銅牌（看過擂台就不再亮）。
+  bool get rivalDot {
+    if (!stallFeatureOpen(StallFeature.rival)) return false;
+    final week = rivalWeek;
+    final next = week?.nextTier;
+    if (week == null || next == null) return false;
+    final pending = stallPendingPreview;
+    if (pending > 0 && week.earned + pending >= week.goal(next)) return true;
+    final lastDay = week.weekEnd.difference(_clock()) <= const Duration(days: 1);
+    return lastDay && week.tier == RivalTier.none && _prefs.getString(_rivalDotSeenKey) != _dateKey(week.weekStart);
+  }
+
+  /// 看過擂台分頁：這週最後一天的提醒不再亮。
+  Future<void> markRivalDotSeen() async {
+    final week = rivalWeek;
+    if (week != null) await _prefs.setString(_rivalDotSeenKey, _dateKey(week.weekStart));
+  }
 
   static const _decorSetsFoundKey = 'decor_sets_found';
   static const _decorSetsDoneKey = 'decor_sets_done';

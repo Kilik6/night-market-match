@@ -3582,4 +3582,23 @@ class AppLocalizationsZh extends AppLocalizations {
   String stallLowStock(int count, int minutes) {
     return '食材只剩 $count 份，大約 $minutes 分鐘後賣光，記得去翻牌補貨！';
   }
+
+  @override
+  String get shopDecorStall => '攤位裝潢';
+
+  @override
+  String get shopDecorNote => '招牌・燈串・擺飾';
+
+  @override
+  String get shopDecorNoStall => '先到夜市街開攤位，才能裝潢';
+
+  @override
+  String shopDecorBought(String name) {
+    return '買下「$name」，已經換上攤位了！';
+  }
+
+  @override
+  String shopDecorUsed(String name) {
+    return '攤位換上「$name」了';
+  }
 }

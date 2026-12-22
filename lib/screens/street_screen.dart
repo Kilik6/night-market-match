@@ -2988,6 +2988,8 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
             color: StreetColors.green,
             edge: StreetColors.greenInk,
             onTap: _enterStall,
+            // 攤位裡有事可做（客人點餐、領收入拿擂台獎牌、新的裝潢）
+            dot: store.stallOrder != null || store.rivalDot || store.decorDot,
           ),
         ];
       case StreetStall.cards:
@@ -3131,11 +3133,12 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
           required String label,
           required Color color,
           required Color edge,
-          required VoidCallback onTap}) =>
+          required VoidCallback onTap,
+          bool dot = false}) =>
       PressScale(
         key: ValueKey(key),
         onTap: onTap,
-        child: Container(
+        child: _withDot(dot, key, Container(
           height: 46,
           alignment: Alignment.center,
           decoration: BoxDecoration(
@@ -3153,8 +3156,29 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
                     fontWeight: FontWeight.w900,
                     shadows: outline(edge, width: 1.2))),
           ),
-        ),
+        )),
       );
+
+  /// 按鈕右上角的紅點（有事可做）。
+  static Widget _withDot(bool dot, String key, Widget child) => !dot
+      ? child
+      : Stack(
+          clipBehavior: Clip.none,
+          children: [
+            child,
+            Positioned(
+              right: 6,
+              top: -4,
+              child: Container(
+                key: ValueKey('${key}_dot'),
+                width: 14,
+                height: 14,
+                decoration: BoxDecoration(
+                    color: StreetColors.red, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
+              ),
+            ),
+          ],
+        );
 }
 
 /// 翻牌攤裡的一種玩法：彩色方塊，上面玩法名稱、下面一行小字。

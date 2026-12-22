@@ -275,6 +275,10 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
     if (before == 0 && _store.stallLine > 0) _customersArrive();
     setState(() {});
     await _showRivalResult();
+    // 在夜市商店買的裝潢：回到攤位才慶祝發現的搭配、人氣破 100%
+    if (!mounted || !_store.stallFeatureOpen(StallFeature.decor)) return;
+    await _checkDecorSets();
+    if (mounted) await _checkOverflow();
   }
 
   /// 上週的擂台還沒領獎就跳結算。
@@ -484,6 +488,9 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
       return;
     }
     if (tab != _tab) Economy.screen('stall_${tab.name}');
+    // 進出裝潢、擂台分頁：裡面能做的事都看過了，紅點熄掉
+    if (tab == _StallTab.decor || _tab == _StallTab.decor) _store.markDecorDotSeen();
+    if (tab == _StallTab.rival) _store.markRivalDotSeen();
     if (tab.feature case final f?) {
       _store.markStallFeatureSeen(f);
       if (_guideTab == f) {
@@ -800,10 +807,14 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
           tab(_StallTab.manage, l10n.stallTabManage, Image.asset(StallLook.of(stats.level).art),
               dot: _tab != _StallTab.manage && _store.stallOrder != null),
           const SizedBox(width: 8),
+          // 現在領收入就能拿獎牌、或最後一天還沒拿到銅牌就亮紅點
           tab(_StallTab.rival, l10n.stallTabRival,
-              rival == null ? const Center(child: Text('⚔️')) : rivalAvatar(rival, 32)),
+              rival == null ? const Center(child: Text('⚔️')) : rivalAvatar(rival, 32),
+              dot: _tab != _StallTab.rival && _store.rivalDot),
           const SizedBox(width: 8),
-          tab(_StallTab.decor, l10n.stallTabDecor, Image.asset(StallDecor.luckyCat.image)),
+          // 有新買得起的裝潢、或搭配差一件就亮紅點
+          tab(_StallTab.decor, l10n.stallTabDecor, Image.asset(StallDecor.luckyCat.image),
+              dot: _tab != _StallTab.decor && _store.decorDot),
         ],
       ),
     );

@@ -11,6 +11,8 @@ import '../services/purchase_service.dart';
 import '../services/sound_service.dart';
 import '../services/store_purchase_service.dart';
 import '../theme.dart';
+import '../game/stall_decor.dart';
+import '../game/stall_unlock.dart';
 import '../widgets/card_widget.dart';
 import '../widgets/coin.dart';
 import '../widgets/home_buttons.dart';
@@ -100,12 +102,14 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
     length: switch (widget.stall) {
       ShopStall.cards => 3,
       ShopStall.goldfish => 1,
+      ShopStall.decor => DecorSlot.values.length,
       null => _hasTopUpTab ? 2 : 1,
     },
     vsync: this,
     initialIndex: switch (widget.stall) {
       ShopStall.cards => widget.initialTab,
       ShopStall.goldfish => 0,
+      ShopStall.decor => 0,
       null => _hasTopUpTab ? widget.initialTab : ShopScreen.stallsTab,
     },
   );
@@ -121,6 +125,15 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
 
   /// 打開一攤（記憶翻牌攤、撈金魚攤），回來時更新金幣；在裡面按了去儲值就切到儲值分頁。
   Future<void> _openStall(ShopStall stall) async {
+    if (stall == ShopStall.decor) {
+      // 攤位裝潢：要先開攤位、攤車升到解鎖等級
+      if (!_store.stallOpened) return _toast(l10n.shopDecorNoStall);
+      if (!_store.stallFeatureOpen(StallFeature.decor)) {
+        return _toast(l10n.unlockLocked(StallFeature.decor.level, StallFeature.decor.label));
+      }
+      await _store.markDecorDotSeen();
+      if (!mounted) return;
+    }
     widget.sounds.play(Sfx.flip);
     final result = await Navigator.of(context).push(MaterialPageRoute<Object?>(
       builder: (_) => ShopScreen(
@@ -506,6 +519,21 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
     if (mounted) setState(() {});
   }
 
+  /// 攤位裝潢：沒買過就買下並換上；買過的換上。
+  Future<void> _onDecor(StallDecor decor) async {
+    final owned = _store.ownedDecor.contains(decor);
+    if (!owned && !await _store.buyDecor(decor)) {
+      if (mounted) _notEnough(decor.price);
+      return;
+    }
+    await _store.useDecor(decor);
+    await _store.markDecorDotSeen();
+    widget.sounds.play(owned ? Sfx.flip : Sfx.coin);
+    if (!mounted) return;
+    setState(() {});
+    _toast(owned ? l10n.shopDecorUsed(decor.label) : l10n.shopDecorBought(decor.label));
+  }
+
   Future<void> _buyFishItem(FishItem item) async {
     if (!await _store.buyFishItem(item)) {
       if (mounted) _notEnough(item.price);
@@ -567,6 +595,7 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
             switch (widget.stall) {
               ShopStall.cards => l10n.street04,
               ShopStall.goldfish => l10n.shop55,
+              ShopStall.decor => l10n.shopDecorStall,
               null => l10n.shop30,
             },
             style: WoodText.page),
@@ -593,6 +622,8 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
                     Tab(text: l10n.shop31),
                     Tab(text: l10n.shop32),
                     Tab(text: l10n.shop33),
+                  ] else if (widget.stall == ShopStall.decor) ...[
+                    for (final slot in DecorSlot.values) Tab(key: ValueKey('tab_decor_${slot.name}'), text: slot.label),
                   ] else ...[
                     Tab(key: const ValueKey('tab_stalls'), text: l10n.shop53),
                     if (_hasTopUpTab) Tab(key: const ValueKey('tab_top_up'), text: _open ? l10n.shop34 : l10n.shop03),
@@ -614,6 +645,9 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
                   _skinsTab(),
                 ] else if (widget.stall == ShopStall.goldfish)
                   _fishItemsTab()
+                else if (widget.stall == ShopStall.decor) ...[
+                  for (final slot in DecorSlot.values) _decorTab(slot),
+                ]
                 else ...[
                   _stallsTab(),
                   if (_hasTopUpTab)
@@ -699,6 +733,8 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
         const SizedBox(height: 12),
         _stallCard(ShopStall.goldfish, l10n.shop55, l10n.shop56),
         const SizedBox(height: 12),
+        _stallCard(ShopStall.decor, l10n.shopDecorStall, _decorStallNote),
+        const SizedBox(height: 12),
         _row(
           icon: const TicketIcon(),
           title: l10n.shop36(l10n.rename06, _store.renameTickets),
@@ -728,7 +764,7 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: Wood.outline, width: 2.5),
                 ),
-                child: _StreetStallPicture(stall),
+                child: stall == ShopStall.decor ? _DecorStallPicture(_store.stallLevel) : _StreetStallPicture(stall),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -759,6 +795,42 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
           ),
         ),
       ),
+    );
+  }
+
+  /// 攤位裝潢那一格的小字：還沒開放時寫怎麼解鎖。
+  String get _decorStallNote {
+    if (!_store.stallOpened) return '🔒 ${l10n.shopDecorNoStall}';
+    if (!_store.stallFeatureOpen(StallFeature.decor)) {
+      return '🔒 ${l10n.unlockLocked(StallFeature.decor.level, StallFeature.decor.label)}';
+    }
+    return l10n.shopDecorNote;
+  }
+
+  /// 攤位裝潢的一個位置（招牌、燈串、擺飾）：便宜的在前。買過才看得到加多少人氣上限。
+  Widget _decorTab(DecorSlot slot) {
+    final decors = StallDecor.values.where((d) => d.slot == slot).toList()..sort((a, b) => a.price.compareTo(b.price));
+    final owned = _store.ownedDecor;
+    final on = _store.decorOn(slot);
+    return ListView.separated(
+      padding: const EdgeInsets.all(16),
+      itemCount: decors.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 10),
+      itemBuilder: (context, i) {
+        final d = decors[i];
+        final has = owned.contains(d);
+        return _row(
+          key: ValueKey('shop_decor_${d.name}'),
+          icon: Image.asset(d.image, width: 44, height: 44, fit: BoxFit.contain),
+          title: d.label,
+          subtitle: has ? l10n.decorCardBonus(d.bonus) : l10n.decorCardBonusHidden,
+          action: _buyButton(
+            ValueKey('buy_decor_${d.name}'),
+            d == on ? l10n.shop40 : (has ? l10n.shop41 : '🪙 ${d.price}'),
+            d == on ? null : () => _onDecor(d),
+          ),
+        );
+      },
     );
   }
 
@@ -968,7 +1040,23 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
 }
 
 /// 商店裡的各攤（記憶翻牌攤、撈金魚攤）。
-enum ShopStall { cards, goldfish }
+enum ShopStall { cards, goldfish, decor }
+
+/// 攤位裝潢那一格的圖：自己攤車現在的樣子，大小和 [_StreetStallPicture] 一樣。
+class _DecorStallPicture extends StatelessWidget {
+  const _DecorStallPicture(this.level);
+
+  final int level;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 96,
+        height: 305 * 96 / 210,
+        decoration: BoxDecoration(color: StreetColors.night, borderRadius: BorderRadius.circular(12)),
+        padding: const EdgeInsets.all(6),
+        child: Image.asset(StallLook.of(level).art, fit: BoxFit.contain, excludeFromSemantics: true),
+      );
+}
 
 /// 夜市街插畫裡的那一攤（從整張街景裁出來）。
 class _StreetStallPicture extends StatelessWidget {
@@ -985,6 +1073,7 @@ class _StreetStallPicture extends StatelessWidget {
   double get _left => switch (stall) {
         ShopStall.cards => 400,
         ShopStall.goldfish => 622,
+        ShopStall.decor => 0, // 用 [_DecorStallPicture]
       };
 
   @override

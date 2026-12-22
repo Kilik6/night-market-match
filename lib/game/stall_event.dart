@@ -1,6 +1,6 @@
 import 'dart:math';
 
-/// 我的攤位的突發事件：每天最多一次，進攤位時抽。
+/// 我的攤位的突發事件：一天兩個時段（中午 12 點前、後）各一次，進夜市街時發生。
 enum StallEvent {
   /// 警察來了：5 秒「快收攤！」小遊戲，失敗沒收還沒領的收入、暫停營業。
   police,
@@ -13,8 +13,14 @@ enum StallEvent {
 }
 
 abstract final class StallEventRules {
-  /// 當天第一次進攤位有多少機率發生事件。
-  static const chance = 0.5;
+  /// 每個時段第一次進夜市街有多少機率發生事件（1 是一定發生）。
+  static const chance = 1.0;
+
+  /// 一天分兩個時段：這個鐘點以前、以後各一次。
+  static const splitHour = 12;
+
+  /// 兩次事件至少隔多久（跨時段也不會一個接一個）。
+  static const minGap = Duration(hours: 3);
 
   /// 還沒領的收入少於這個數不派警察（抓到也沒什麼好扣），改抽其他事件。
   static const policeMinPending = 10;
