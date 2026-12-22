@@ -105,6 +105,44 @@ class Economy {
     });
   }
 
+  /// 一般事件（參數只能是數字或字串）。不記玩家名字、攤位名稱這類個人資料。
+  static void event(String name, [Map<String, Object> params = const {}]) {
+    if (!enabled) return;
+    _send(name, params, (a) => a.logEvent(name: name, parameters: params.isEmpty ? null : params));
+  }
+
+  /// 開始一局：[mode] 是 tour／endless／daily／goldfish，走透透再帶第幾攤 [level]（從 1 開始）。
+  static void levelStart(String mode, {int? level}) {
+    if (!enabled) return;
+    final name = level == null ? mode : '${mode}_$level';
+    final params = <String, Object>{'level_name': name, 'mode': mode, if (level != null) 'level': level};
+    _send('level_start', params, (a) => a.logLevelStart(levelName: name, parameters: params));
+  }
+
+  /// 一局結束：[success] 過關（走透透）或正常玩完（其他玩法）；[revived] 有沒有看廣告續命。
+  static void levelEnd(String mode,
+      {required bool success, int? level, int? stars, int? score, bool revived = false, bool quit = false}) {
+    if (!enabled) return;
+    final name = level == null ? mode : '${mode}_$level';
+    final params = <String, Object>{
+      'level_name': name,
+      'mode': mode,
+      'success': success ? 1 : 0,
+      if (level != null) 'level': level,
+      if (stars != null) 'stars': stars,
+      if (score != null) 'score': score,
+      'revived': revived ? 1 : 0,
+      'quit': quit ? 1 : 0,
+    };
+    _send('level_end', params, (a) => a.logLevelEnd(levelName: name, success: success ? 1 : 0, parameters: params));
+  }
+
+  /// 打開哪一頁（Firebase 報表的「畫面」）。
+  static void screen(String name) {
+    if (!enabled) return;
+    _send('screen_view', {'screen_name': name}, (a) => a.logScreenView(screenName: name, screenClass: name));
+  }
+
   /// 金幣存量分組（使用者屬性只能是字串）。
   static String coinsRange(int coins) => switch (coins) {
         < 1000 => '0-999',

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 
 import '../l10n/l10n.dart';
+import '../services/economy.dart';
 import '../services/sound_service.dart';
 import '../widgets/play_ticket.dart';
 import 'daily_screen.dart';
@@ -1366,6 +1367,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
 
   void _goTo(StreetStall s) {
     if (s == _at || _opening || _intro || _eventRunning) return;
+    Economy.screen('street_${s.name}');
     _launcher.sounds.play(Sfx.flip);
     setState(() {
       _walkTime = Duration(milliseconds: 150 + 350 * (s.index - _at.index).abs());

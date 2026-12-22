@@ -11,6 +11,7 @@ import '../game/stall_customers.dart';
 import '../game/stall_decor.dart';
 import '../game/stall_unlock.dart';
 import '../l10n/l10n.dart';
+import '../services/economy.dart';
 import '../services/progress_store.dart';
 import '../services/purchase_service.dart';
 import '../services/sound_service.dart';
@@ -482,6 +483,7 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
       _toast(l10n.unlockLocked(f.level, f.label));
       return;
     }
+    if (tab != _tab) Economy.screen('stall_${tab.name}');
     if (tab.feature case final f?) {
       _store.markStallFeatureSeen(f);
       if (_guideTab == f) {

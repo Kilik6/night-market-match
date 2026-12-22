@@ -16,6 +16,7 @@ import 'services/progress_store.dart';
 import 'services/purchase_service.dart';
 import 'services/reminder_service.dart';
 import 'services/review_service.dart';
+import 'services/screen_tracker.dart';
 import 'services/sound_service.dart';
 import 'services/store_purchase_service.dart';
 import 'services/update_service.dart';
@@ -191,10 +192,14 @@ class _NightMarketMatchAppState extends State<NightMarketMatchApp> with WidgetsB
     }
   }
 
+  /// 換頁統計（Firebase 的 screen_view）。
+  final _screens = ScreenTracker();
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       scaffoldMessengerKey: _messenger,
+      navigatorObservers: [_screens],
       title: l10n.app02,
       debugShowCheckedModeBanner: false,
       // 多語系：文字在 lib/l10n/*.arb；語言依手機設定挑選，和 [l10n] 用同一套規則

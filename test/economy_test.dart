@@ -1,5 +1,9 @@
 import 'package:night_market_match/game/cutlet_flavor.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:night_market_match/game/stall_unlock.dart';
+import 'package:night_market_match/screens/how_to_play_screen.dart';
+import 'package:night_market_match/services/screen_tracker.dart';
 import 'package:night_market_match/game/items.dart';
 import 'package:night_market_match/game/stall.dart';
 import 'package:night_market_match/services/economy.dart';
@@ -101,5 +105,102 @@ void main() {
     expect(Economy.coinsRange(6400), '5k-20k');
     expect(Economy.coinsRange(0), '0-999');
     expect(Economy.coinsRange(80000), '50k+');
+  });
+
+  test('攤位：開張、食材賣光、領收入（有沒有放到上限、看廣告）、升級和解鎖新功能都記', () async {
+    final store = await load({'stall_unlock_checked': true, 'coins': 10000});
+    await store.openStall();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('stall_stock', 3);
+    events.clear();
+    now = now.add(const Duration(hours: 2));
+    await store.settleStall();
+    expect(events.map((e) => e.$1), ['stall_stock_out']);
+    await store.settleStall();
+    expect(events.where((e) => e.$1 == 'stall_stock_out'), hasLength(1), reason: '賣光期間再結算不重複記');
+
+    events.clear();
+    await store.collectStall();
+    final collect = events.firstWhere((e) => e.$1 == 'stall_collect').$2;
+    expect(collect, containsPair('amount', 9));
+    expect(collect, containsPair('capped', 0));
+    expect(collect, containsPair('ad', 0));
+    expect(collect, containsPair('stock_left', 0));
+
+    events.clear();
+    for (var i = 0; i < 3; i++) {
+      await store.upgradeStall();
+    }
+    final named = [
+      for (final (n, p) in events)
+        if (n != 'spend_virtual_currency') (n, p['feature'] ?? p['stall_level'])
+    ];
+    expect(named, [
+      ('stall_level_up', 2),
+      ('stall_level_up', 3),
+      ('stall_level_up', 4),
+      ('feature_unlock', 'events'),
+    ]);
+
+    events.clear();
+    await store.markStallFeatureSeen(StallFeature.events);
+    await store.markStallFeatureSeen(StallFeature.events);
+    expect(events.map((e) => e.$1), ['feature_first_open']);
+  });
+
+  test('老玩家升到 Lv.4 不記解鎖（本來就開了）；放滿 8 小時領收入記 capped', () async {
+    final store = await load({
+      'stall_last': now.toIso8601String(),
+      'stall_menu': ['chicken_cutlet'],
+      'stall_level': 3,
+      'stall_stock': 500,
+      'coins': 10000,
+    });
+    now = now.add(const Duration(hours: 9));
+    events.clear();
+    await store.collectStall(doubled: true);
+    final collect = events.firstWhere((e) => e.$1 == 'stall_collect').$2;
+    expect(collect, containsPair('capped', 1));
+    expect(collect, containsPair('minutes', 480));
+    expect(collect, containsPair('ad', 1));
+    events.clear();
+    await store.upgradeStall();
+    expect(events.map((e) => e.$1), isNot(contains('feature_unlock')));
+  });
+
+  test('頁面名字：認得的頁面才有名字', () {
+    expect(screenName(const HowToPlayScreen()), 'how_to_play');
+    expect(screenName(const SizedBox()), isNull);
+  });
+
+  testWidgets('換頁統計：打開頁面記名字', (tester) async {
+    final nav = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(MaterialApp(
+      navigatorKey: nav,
+      navigatorObservers: [ScreenTracker()],
+      home: const SizedBox(),
+    ));
+    nav.currentState!.push(MaterialPageRoute<void>(builder: (_) => const HowToPlayScreen()));
+    await tester.pumpAndSettle();
+    expect(events.where((e) => e.$1 == 'screen_view').map((e) => e.$2['screen_name']), ['how_to_play']);
+  });
+
+  test('一局開始、結束（過關、續命、中途離開）', () {
+    Economy.levelStart('tour', level: 3);
+    Economy.levelEnd('tour', success: true, level: 3, stars: 2, revived: true);
+    Economy.levelEnd('endless', success: false, score: 120, quit: true);
+    expect(events[0].$1, 'level_start');
+    expect(events[0].$2, {'level_name': 'tour_3', 'mode': 'tour', 'level': 3});
+    expect(events[1].$2, {
+      'level_name': 'tour_3',
+      'mode': 'tour',
+      'success': 1,
+      'level': 3,
+      'stars': 2,
+      'revived': 1,
+      'quit': 0,
+    });
+    expect(events[2].$2, containsPair('level_name', 'endless'));
+    expect(events[2].$2, containsPair('quit', 1));
   });
 }
