@@ -6044,6 +6044,36 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'食材只剩 {count} 份，大約 {minutes} 分鐘後賣光，記得去翻牌補貨！'**
   String stallLowStock(int count, int minutes);
+
+  /// shop_screen.dart：夜市攤位分頁裡賣攤位裝潢的那一攤
+  ///
+  /// In zh, this message translates to:
+  /// **'攤位裝潢'**
+  String get shopDecorStall;
+
+  /// shop_screen.dart：攤位裝潢那一格的小字
+  ///
+  /// In zh, this message translates to:
+  /// **'招牌・燈串・擺飾'**
+  String get shopDecorNote;
+
+  /// shop_screen.dart：還沒開攤位就點攤位裝潢
+  ///
+  /// In zh, this message translates to:
+  /// **'先到夜市街開攤位，才能裝潢'**
+  String get shopDecorNoStall;
+
+  /// shop_screen.dart：買了攤位裝潢
+  ///
+  /// In zh, this message translates to:
+  /// **'買下「{name}」，已經換上攤位了！'**
+  String shopDecorBought(String name);
+
+  /// shop_screen.dart：換上買過的攤位裝潢
+  ///
+  /// In zh, this message translates to:
+  /// **'攤位換上「{name}」了'**
+  String shopDecorUsed(String name);
 }
 
 class _AppLocalizationsDelegate

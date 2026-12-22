@@ -4094,5 +4094,15 @@
   "unlockNext": "下一個解鎖：Lv.{level} {name}",
   "@unlockNext": {"placeholders": {"level": {"type": "int"}, "name": {"type": "String"}}},
   "stallLowStock": "食材只剩 {count} 份，大約 {minutes} 分鐘後賣光，記得去翻牌補貨！",
-  "@stallLowStock": {"description": "stall_screen.dart：攤位收入卡，食材快賣光時", "placeholders": {"count": {"type": "int"}, "minutes": {"type": "int"}}}
+  "@stallLowStock": {"description": "stall_screen.dart：攤位收入卡，食材快賣光時", "placeholders": {"count": {"type": "int"}, "minutes": {"type": "int"}}},
+  "shopDecorStall": "攤位裝潢",
+  "@shopDecorStall": {"description": "shop_screen.dart：夜市攤位分頁裡賣攤位裝潢的那一攤"},
+  "shopDecorNote": "招牌・燈串・擺飾",
+  "@shopDecorNote": {"description": "shop_screen.dart：攤位裝潢那一格的小字"},
+  "shopDecorNoStall": "先到夜市街開攤位，才能裝潢",
+  "@shopDecorNoStall": {"description": "shop_screen.dart：還沒開攤位就點攤位裝潢"},
+  "shopDecorBought": "買下「{name}」，已經換上攤位了！",
+  "@shopDecorBought": {"description": "shop_screen.dart：買了攤位裝潢", "placeholders": {"name": {"type": "String"}}},
+  "shopDecorUsed": "攤位換上「{name}」了",
+  "@shopDecorUsed": {"description": "shop_screen.dart：換上買過的攤位裝潢", "placeholders": {"name": {"type": "String"}}}
 }
