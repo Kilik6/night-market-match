@@ -14,6 +14,7 @@ import 'services/economy.dart';
 import 'services/leaderboard_service.dart';
 import 'services/progress_store.dart';
 import 'services/purchase_service.dart';
+import 'services/push_service.dart';
 import 'services/reminder_service.dart';
 import 'services/review_service.dart';
 import 'services/screen_tracker.dart';
@@ -76,7 +77,12 @@ Future<void> main() async {
   }
   // 每日提醒：設定時區和通知（不會跳權限詢問）；有開就重排，沒設定過的玩家預設開啟（iOS 安靜通知）
   final reminders = LocalReminderService();
-  reminders.init().then((_) => startReminders(store, reminders));
+  reminders.init().then((_) {
+    startReminders(store, reminders);
+    // 遠端推播（新版上架、活動消息）：只有正式版開；debug 版要測時加 --dart-define=PUSH=true
+    // 通知頻道和本機通知要等上面的 init 好了才能用
+    if (kReleaseMode || const bool.fromEnvironment('PUSH')) PushService.init();
+  });
   // 排行榜：iPhone 用 Game Center；Android 等 Play 遊戲服務設定好再接
   final LeaderboardService leaderboards = defaultTargetPlatform == TargetPlatform.iOS
       ? GameCenterLeaderboardService(

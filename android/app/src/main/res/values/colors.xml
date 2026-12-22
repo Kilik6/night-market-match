@@ -2,4 +2,6 @@
 <resources>
     <!-- 啟動畫面的夜空色，跟 Flutter 開場動畫一致，切換時才不會閃白 -->
     <color name="launch_background">#2C2350</color>
+    <!-- 通知展開時圖示的燈籠紅（遠端推播用，跟每日提醒一樣） -->
+    <color name="notification_red">#E8432F</color>
 </resources>
