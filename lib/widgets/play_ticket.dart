@@ -12,10 +12,18 @@ import 'street_art.dart';
 Future<bool> usePlayTicket(BuildContext context, ProgressStore store, AdService ads, SoundService sounds) async {
   if (await store.usePlayTicket()) return true;
   if (!context.mounted) return false;
-  final choice = await showDialog<_TicketChoice>(
-    context: context,
-    builder: (context) => PlayTicketDialog(store: store),
-  );
+  if (!await _getTicket(context, store, ads, sounds, PlayTicketDialog(store: store))) return false;
+  return store.usePlayTicket();
+}
+
+/// 先買一張遊戲券放著（撈金魚攤的遊戲券格子），回傳有沒有拿到。
+Future<bool> buyPlayTicket(BuildContext context, ProgressStore store, AdService ads, SoundService sounds) =>
+    _getTicket(context, store, ads, sounds, PlayTicketDialog(store: store, title: l10n.ticket04, face: null));
+
+/// 跳出買券視窗，用金幣買或看廣告換一張。
+Future<bool> _getTicket(
+    BuildContext context, ProgressStore store, AdService ads, SoundService sounds, PlayTicketDialog dialog) async {
+  final choice = await showDialog<_TicketChoice>(context: context, builder: (context) => dialog);
   switch (choice) {
     case _TicketChoice.buy:
       if (!await store.buyPlayTicket()) return false;
@@ -36,7 +44,7 @@ Future<bool> usePlayTicket(BuildContext context, ProgressStore store, AdService 
     case null:
       return false;
   }
-  return store.usePlayTicket();
+  return true;
 }
 
 /// 還沒開始玩就離開：退回遊戲券並提示。
@@ -52,16 +60,22 @@ enum _TicketChoice { buy, ad }
 
 /// 遊戲券用完時跳出來的小視窗。
 class PlayTicketDialog extends StatelessWidget {
-  const PlayTicketDialog({super.key, required this.store});
+  const PlayTicketDialog({super.key, required this.store, this.title, this.face = 'assets/street/player_panic.png'});
   final ProgressStore store;
+
+  /// 沒給是「遊戲券用完了」。
+  final String? title;
+
+  /// 標題旁的表情；先買起來放著時不用慌張的臉。
+  final String? face;
 
   @override
   Widget build(BuildContext context) {
     final canBuy = store.coins >= ProgressStore.playTicketCoins;
     final adsLeft = store.adPlayTicketsLeft;
     return StallDialog(
-      title: l10n.ticket01,
-      face: 'assets/street/player_panic.png',
+      title: title ?? l10n.ticket01,
+      face: face,
       actions: [
         StallDialogButton(
             key: const ValueKey('ticket_cancel'),

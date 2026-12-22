@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:night_market_match/game/stall.dart';
 import 'package:night_market_match/game/stall_event.dart';
+import 'package:night_market_match/game/stall_unlock.dart';
 import 'package:night_market_match/services/progress_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -91,21 +92,31 @@ void main() {
 
     setUp(() => now = DateTime(2026, 12, 18, 20));
 
-    test('開張未滿 3 天不發生；更新前開張的攤位從現在起也先給 3 天', () async {
+    test('新玩家攤車 Lv.4 才有突發事件（一升級就有，不用等天數）；更新前開過攤位的老玩家直接有', () async {
       final fresh = await load({});
       await fresh.addCoins(StallStats.openCost);
       await fresh.openStall();
+      expect(fresh.stallFeatureOpen(StallFeature.events), isFalse);
       expect(await fresh.rollDailyStallEvent(SeqRandom(always)), isNull);
-      now = now.add(const Duration(days: 3));
-      expect(await fresh.rollDailyStallEvent(SeqRandom(always)), isNotNull);
+      await prefs.setInt('stall_level', StallFeature.events.level);
+      expect(await fresh.rollDailyStallEvent(SeqRandom(always)), isNotNull, reason: '剛開張也可以，不用等 3 天');
 
-      now = DateTime(2026, 12, 18, 20);
       final legacy = await load({
         'stall_last': now.toIso8601String(),
         'stall_menu': ['chicken_cutlet']
       });
-      expect(await legacy.rollDailyStallEvent(SeqRandom(always)), isNull);
-      expect(prefs.getString('stall_opened_at'), now.toIso8601String());
+      for (final f in StallFeature.values) {
+        expect(legacy.stallFeatureOpen(f), isTrue, reason: '老玩家 ${f.name} 不會被鎖');
+        expect(legacy.stallFeatureSeen(f), isTrue, reason: '老玩家不跳 NEW');
+      }
+      expect(await legacy.rollDailyStallEvent(SeqRandom(always)), isNotNull);
+
+      // 新玩家之後開攤位，不會被當成老玩家
+      final later = await load({'stall_unlock_checked': true});
+      await later.addCoins(StallStats.openCost);
+      await later.openStall();
+      final again = await ProgressStore.load(clock: () => now);
+      expect(again.stallFeatureOpen(StallFeature.decor), isFalse);
     });
 
     test('每天只抽一次，沒抽中也算', () async {

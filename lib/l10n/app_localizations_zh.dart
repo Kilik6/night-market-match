@@ -2136,7 +2136,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get stall18 => '口味越多，客人越多';
+  String get stall18 => '口味越多，人氣值上限越高';
 
   @override
   String stall19(int cost) {
@@ -2294,7 +2294,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get stall39 => '裝潢攤位';
 
   @override
-  String get stall40 => '換招牌、燈串和擺飾';
+  String get stall40 => '換招牌、燈串和擺飾，還能提高人氣上限';
 
   @override
   String get stall41 => '去裝潢';
@@ -3420,4 +3420,161 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get reminder14 => '好久不見！回來逛夜市，簽到和免費轉盤都等著你。';
+
+  @override
+  String get streetInfoLevel => '攤車';
+
+  @override
+  String get streetInfoStock => '食材';
+
+  @override
+  String streetInfoStockValue(int count) {
+    return '$count 份';
+  }
+
+  @override
+  String get streetInfoBuyTicket => '點我買券';
+
+  @override
+  String get streetInfoBest => '個人紀錄';
+
+  @override
+  String streetInfoFishValue(int best) {
+    return '$best 隻';
+  }
+
+  @override
+  String get streetInfoNone => '還沒有';
+
+  @override
+  String get streetInfoWheelDone => '明天再來';
+
+  @override
+  String get streetInfoOpen => '點我看看';
+
+  @override
+  String streetInfoDailyReady(int count) {
+    return '$count 項可以領';
+  }
+
+  @override
+  String get streetInfoDailyDone => '今天都領完了';
+
+  @override
+  String streetInfoAdCoins(int coins) {
+    return '看廣告領 $coins';
+  }
+
+  @override
+  String streetInfoAdCoinsLeft(int count) {
+    return '今天還有 $count 次';
+  }
+
+  @override
+  String get streetInfoAdCoinsTap => '點我看廣告';
+
+  @override
+  String get decorSetOldTown => '古早味老攤';
+
+  @override
+  String get decorSetFortune => '招財開運';
+
+  @override
+  String get decorSetNeon => '霓虹夜店';
+
+  @override
+  String get stallOverflow => '人氣爆滿';
+
+  @override
+  String decorCardBonus(int bonus) {
+    return '人氣上限 +$bonus%';
+  }
+
+  @override
+  String get decorCardBonusHidden => '人氣上限 +？';
+
+  @override
+  String decorBonusNow(int cap, int bonus) {
+    return '人氣上限 $cap%（裝潢 +$bonus%）';
+  }
+
+  @override
+  String decorSetsHint(int found, int total) {
+    return '隱藏搭配 $found/$total：同一套擺在一起，人氣上限再加！';
+  }
+
+  @override
+  String get decorSetUnknown => '？？？';
+
+  @override
+  String get decorSetLocked => '尚未發現';
+
+  @override
+  String get decorSetFoundTitle => '發現隱藏搭配！';
+
+  @override
+  String decorSetFoundBody(String name, int bonus) {
+    return '「$name」擺出兩件，人氣上限 +$bonus%\n三件湊齊還有更多加成！';
+  }
+
+  @override
+  String get decorSetDoneTitle => '搭配湊齊！';
+
+  @override
+  String decorSetDoneBody(String name, int bonus) {
+    return '「$name」三件湊齊，人氣上限一共 +$bonus%';
+  }
+
+  @override
+  String get popOverflowTitle => '人氣突破 100%！';
+
+  @override
+  String popOverflowBody(int cap) {
+    return '攤位爆滿，客人比以前更多！\n口味、攤車和裝潢讓人氣上限到了 $cap%';
+  }
+
+  @override
+  String get popOverflowOk => '太棒了！';
+
+  @override
+  String get unlockEvents => '突發事件';
+
+  @override
+  String unlockTitle(String name) {
+    return '解鎖新功能：$name！';
+  }
+
+  @override
+  String get unlockGo => '去看看';
+
+  @override
+  String get unlockEventsBody =>
+      '攤車變大，開始有名氣了！\n之後進攤位可能遇到網紅打卡、觀光團上門，也可能遇到警察來取締，要快點收攤！';
+
+  @override
+  String get unlockDecorBody => '有了店面就來布置吧！\n招牌、燈串、擺飾都能換，買過的裝潢還會提高人氣上限。';
+
+  @override
+  String get unlockRivalBody => '成了夜市名店，來挑戰別家攤位！\n每週和對手比賣出份數，達標就有獎勵。';
+
+  @override
+  String unlockTapTab(String name) {
+    return '點這裡看看$name';
+  }
+
+  @override
+  String get unlockDecorGuide => '買過的裝潢會加人氣上限；同一套擺在一起，還有隱藏的搭配加成！';
+
+  @override
+  String get unlockRivalGuide => '這週的對手在這裡：做生意賣出的份數會算進擂台，達到銅、銀、金就有獎勵。';
+
+  @override
+  String unlockLocked(int level, String name) {
+    return '攤車 Lv.$level 解鎖$name';
+  }
+
+  @override
+  String unlockNext(int level, String name) {
+    return '下一個解鎖：Lv.$level $name';
+  }
 }

@@ -75,7 +75,16 @@ void main() {
     });
 
     test('攤前客人數跟著收入變多：沒收入 0 位、有就至少 1 位、大勝滿 8 位', () {
-      expect([for (final c in [0, 1, 720, 1440, 2160, 9999]) RivalStalls.crowdOf(c, 2160)], [0, 1, 3, 5, 8, 8]);
+      expect([
+        for (final c in [0, 1, 720, 1440, 2160, 9999]) RivalStalls.crowdOf(c, 2160)
+      ], [
+        0,
+        1,
+        3,
+        5,
+        8,
+        8
+      ]);
     });
 
     test('還剩多久', () {
@@ -89,7 +98,8 @@ void main() {
     late SharedPreferences prefs;
 
     Future<ProgressStore> load(Map<String, Object> saved) async {
-      SharedPreferences.setMockInitialValues(saved);
+      // 擂台要攤車 Lv.10 才開放（另外測）；這裡當作已經開放
+      SharedPreferences.setMockInitialValues({'stall_unlock_legacy': true, ...saved});
       prefs = await SharedPreferences.getInstance();
       return ProgressStore.load(clock: () => now);
     }

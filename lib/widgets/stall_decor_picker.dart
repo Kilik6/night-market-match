@@ -8,9 +8,9 @@ import 'home_buttons.dart';
 import 'street_art.dart';
 
 /// 攤位頁「裝潢」分頁的內容：三種位置（招牌／燈串／擺飾），點商品卡先在上面的攤位試擺，再決定要不要買。
-/// 買過的永久擁有，可以隨時換或收起來。
+/// 買過的永久擁有，可以隨時換或收起來。買過才看得到每件加多少人氣上限；同一套擺兩件才發現隱藏搭配。
 class StallDecorPicker extends StatefulWidget {
-  const StallDecorPicker({super.key, required this.store, required this.onTry, required this.onUsed});
+  const StallDecorPicker({super.key, required this.store, required this.onTry, required this.onUsed, this.onPutAway});
   final ProgressStore store;
 
   /// 攤位要試擺什麼（null＝這個位置不擺）。
@@ -18,6 +18,9 @@ class StallDecorPicker extends StatefulWidget {
 
   /// 換上了一件裝潢；[bought] 是剛買的。
   final void Function(StallDecor decor, {required bool bought}) onUsed;
+
+  /// 收起一件裝潢（搭配加成可能少了）。
+  final VoidCallback? onPutAway;
 
   @override
   State<StallDecorPicker> createState() => _StallDecorPickerState();
@@ -65,6 +68,7 @@ class _StallDecorPickerState extends State<StallDecorPicker> {
         await _store.removeDecor(_slot);
         _picked = null;
         widget.onTry(_slot, null);
+        widget.onPutAway?.call();
       });
 
   @override
@@ -120,7 +124,74 @@ class _StallDecorPickerState extends State<StallDecorPicker> {
             ),
           ],
         ),
+        const SizedBox(height: 12),
+        _bonusBox(),
       ],
+    );
+  }
+
+  /// 裝潢加成和隱藏搭配：發現過的顯示名字和擺了幾件，還沒發現的是問號。
+  Widget _bonusBox() {
+    final found = _store.foundDecorSets;
+    const ink = TextStyle(color: Wood.ink, fontSize: 13, fontWeight: FontWeight.w800);
+    return Container(
+      key: const ValueKey('decor_bonus'),
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+      decoration: BoxDecoration(
+        color: Wood.plaque,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Wood.plaqueEdge, width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l10n.decorBonusNow(_store.stallStats.popularityCap, _store.stallDecorBonus),
+              key: const ValueKey('decor_bonus_now'), style: ink.copyWith(fontSize: 14, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 4),
+          Text(l10n.decorSetsHint(found.length, DecorSet.values.length), style: ink),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              for (final (i, set) in DecorSet.values.indexed) ...[
+                if (i > 0) const SizedBox(width: 6),
+                Expanded(child: _setChip(set, found.contains(set))),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _setChip(DecorSet set, bool found) {
+    final shown = _store.decorSetShown(set);
+    final done = shown >= set.pieces.length;
+    return Container(
+      key: ValueKey('decor_set_chip_${set.name}'),
+      height: 44,
+      alignment: Alignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      decoration: BoxDecoration(
+        color: done ? StreetColors.gold : (found ? const Color(0xFFFFFAEE) : const Color(0xFFE9DCC4)),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: done ? StreetColors.goldEdge : Wood.plaqueEdge, width: 1.5),
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(found ? set.label : l10n.decorSetUnknown,
+                style: TextStyle(
+                    color: done ? StreetColors.goldInk : Wood.ink, fontSize: 13, fontWeight: FontWeight.w900)),
+            Text(found ? '$shown/${set.pieces.length}' : l10n.decorSetLocked,
+                style: TextStyle(
+                    color: done ? StreetColors.goldInk : Wood.ink.withValues(alpha: 0.7),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800)),
+          ],
+        ),
+      ),
     );
   }
 
@@ -160,7 +231,7 @@ class _StallDecorPickerState extends State<StallDecorPicker> {
         button: true,
         selected: picked,
         child: Container(
-          height: 128,
+          height: 144,
           padding: const EdgeInsets.fromLTRB(6, 8, 6, 6),
           decoration: BoxDecoration(
             color: const Color(0xFFFFFAEE),
@@ -187,6 +258,13 @@ class _StallDecorPickerState extends State<StallDecorPicker> {
                         : CoinText('🪙 ${d.price}',
                             style: const TextStyle(color: Wood.ink, fontSize: 13, fontWeight: FontWeight.w800)),
               ),
+              // 買過才知道加多少人氣上限
+              Text(owned ? l10n.decorCardBonus(d.bonus) : l10n.decorCardBonusHidden,
+                  key: ValueKey('decor_bonus_${d.name}'),
+                  style: TextStyle(
+                      color: owned ? const Color(0xFFC2461E) : Wood.ink.withValues(alpha: 0.55),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w900)),
             ],
           ),
         ),

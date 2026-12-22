@@ -156,12 +156,15 @@ class WoodRow extends StatelessWidget {
 
 /// 木板上的進度條：深色凹槽加邊框。
 class WoodBar extends StatelessWidget {
-  const WoodBar({super.key, required this.value, required this.color, this.barKey});
+  const WoodBar({super.key, required this.value, required this.color, this.barKey, this.background = Wood.outline});
 
   /// 0～1。
   final double value;
   final Color color;
   final Key? barKey;
+
+  /// 沒填滿的地方（人氣爆滿時是滿格的橘色，上面再疊金色）。
+  final Color background;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -170,7 +173,7 @@ class WoodBar extends StatelessWidget {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(6.5),
           child: LinearProgressIndicator(
-              key: barKey, value: value, minHeight: 12, color: color, backgroundColor: Wood.outline),
+              key: barKey, value: value, minHeight: 12, color: color, backgroundColor: background),
         ),
       );
 }

@@ -16,9 +16,6 @@ abstract final class StallEventRules {
   /// 當天第一次進攤位有多少機率發生事件。
   static const chance = 0.5;
 
-  /// 開張未滿幾天不發生（新手先熟悉攤位）。
-  static const graceDays = 3;
-
   /// 還沒領的收入少於這個數不派警察（抓到也沒什麼好扣），改抽其他事件。
   static const policeMinPending = 10;
 

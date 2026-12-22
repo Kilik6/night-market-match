@@ -7,7 +7,7 @@ import 'dart:math';
 /// 食材賣完就沒有生意（人氣照常顯示，攤位另外寫食材賣光了），只有翻牌配對到雞排才補，每對補 [restockPerMatch] 份。
 /// 離線收入最多累積 [maxHours] 小時，領走後重新累積。
 class StallStats {
-  const StallStats({required this.level, required this.dishes, required this.stock, this.heat});
+  const StallStats({required this.level, required this.dishes, required this.stock, this.heat, this.decorBonus = 0});
 
   static const maxLevel = 10;
   static const maxDishes = 5;
@@ -25,6 +25,12 @@ class StallStats {
   /// 人氣每小時掉多少（最低掉到 [popularityFloor]）。
   static const popularityDecayPerHour = 2;
 
+  /// 人氣超過這裡算爆滿（裝潢、口味可以把上限推過 100%）。
+  static const overflowFrom = 100;
+
+  /// 人氣上限最高到這裡。
+  static const maxPopularity = 200;
+
   final int level;
 
   /// 上架幾種雞排口味。
@@ -34,14 +40,18 @@ class StallStats {
   /// 存檔裡經營出來的人氣；還沒存過是 null，照舊的算法（口味和攤車）當起點。
   final double? heat;
 
+  /// 裝潢（含搭配）加的人氣上限。
+  final int decorBonus;
+
   /// 食材最多存幾份：攤車越大放越多。
   int get maxStock => 30 + 10 * level;
 
   /// 每份賣多少金幣：每升兩級多 1 枚（Lv.1 是 3、Lv.10 是 8）。
   int get price => 3 + level ~/ 2;
 
-  /// 人氣最高到多少：口味越多、攤車越大，上限越高。
-  int get popularityCap => min<int>(100, 40 + 10 * min<int>(dishes, maxDishes) + 2 * min<int>(level, maxLevel));
+  /// 人氣最高到多少：口味越多、攤車越大、裝潢越好，上限越高，可以超過 100%（最高 [maxPopularity]）。
+  int get popularityCap =>
+      min<int>(maxPopularity, 40 + 10 * min<int>(dishes, maxDishes) + 2 * min<int>(level, maxLevel) + decorBonus);
 
   /// 太久沒顧攤，人氣最低掉到這裡（上限的一半）。
   int get popularityFloor => max(10, popularityCap ~/ 2);
@@ -50,10 +60,13 @@ class StallStats {
   static double startPopularity(int level, int dishes) =>
       min<int>(100, 20 + 14 * min<int>(dishes, maxDishes) + 3 * min<int>(level, maxLevel)).toDouble();
 
-  /// 人氣 0～100，經營出來的，不看食材。
+  /// 人氣 0～[popularityCap]，經營出來的，不看食材。
   int get popularity => (heat ?? startPopularity(level, dishes)).round().clamp(0, popularityCap);
 
   bool get packed => popularity >= packedFrom;
+
+  /// 人氣衝破 100%。
+  bool get overflowing => popularity > overflowFrom;
   bool get busy => popularity >= busyFrom;
   bool get quiet => popularity < quietBelow;
 
@@ -76,7 +89,8 @@ class StallStats {
 
   /// 升一級後的每小時收入（給升級按鈕顯示）。
   int get incomeAfterUpgrade =>
-      StallStats(level: level + 1, dishes: dishes, stock: max(stock, 1), heat: heat).incomePerHour;
+      StallStats(level: level + 1, dishes: dishes, stock: max(stock, 1), heat: heat, decorBonus: decorBonus)
+          .incomePerHour;
 }
 
 /// 一段時間的生意結算結果。

@@ -16,6 +16,7 @@ import '../game/night_market_data.dart';
 import '../game/rival.dart';
 import '../game/stall.dart';
 import '../game/stall_decor.dart';
+import '../game/stall_unlock.dart';
 import '../game/stall_event.dart';
 import '../game/wheel.dart';
 import 'purchase_service.dart';
@@ -28,6 +29,7 @@ class ProgressStore {
   static Future<ProgressStore> load({DateTime Function()? clock}) async {
     final store = ProgressStore._(await SharedPreferences.getInstance(), clock ?? DateTime.now);
     await store._initTutorial();
+    await store._initStallUnlocks();
     return store;
   }
 
@@ -551,6 +553,16 @@ class ProgressStore {
     return reward;
   }
 
+  /// 每日任務頁現在有幾項可以領（簽到、免費轉盤、月卡、免廣告加碼、做完的任務、寶箱）。
+  int get dailyClaimableCount => [
+        canCheckIn,
+        wheelFreeAvailable,
+        canClaimMonthCard,
+        canClaimAdFreeBonus,
+        canOpenDailyChest,
+        ...todayTasks.map((t) => isDailyDone(t) && !isDailyClaimed(t)),
+      ].where((b) => b).length;
+
   bool get hasClaimableDaily =>
       canCheckIn ||
       canClaimMonthCard ||
@@ -819,7 +831,12 @@ class ProgressStore {
   double get stallPendingMinutes => _prefs.getDouble(_stallPendingMinutesKey) ?? 0;
 
   StallStats get stallStats =>
-      StallStats(level: stallLevel, dishes: stallFlavors.length, stock: stallStock, heat: _heatAt(_clock()));
+      StallStats(
+          level: stallLevel,
+          dishes: stallFlavors.length,
+          stock: stallStock,
+          heat: _heatAt(_clock()),
+          decorBonus: stallDecorBonus);
 
   static const _stallHeatKey = 'stall_heat';
   static const _stallHeatAtKey = 'stall_heat_at';
@@ -829,7 +846,7 @@ class ProgressStore {
   /// [at] 那時的人氣：從上次記下的值每小時掉 [StallStats.popularityDecayPerHour]，最低到上限的一半。
   /// 還沒記過（舊存檔、剛開張）就從舊的算法起算。
   double _heatAt(DateTime at) {
-    final shape = StallStats(level: stallLevel, dishes: stallFlavors.length, stock: 1);
+    final shape = StallStats(level: stallLevel, dishes: stallFlavors.length, stock: 1, decorBonus: stallDecorBonus);
     final saved = _prefs.getDouble(_stallHeatKey) ?? StallStats.startPopularity(stallLevel, stallFlavors.length);
     final since = _time(_stallHeatAtKey);
     final hours = since == null ? 0.0 : max(0.0, at.difference(since).inSeconds / 3600);
@@ -840,7 +857,8 @@ class ProgressStore {
   /// 人氣加減 [delta]（從現在的值算起，不超過上限、不低於 0）。
   Future<void> _addHeat(double delta) async {
     final now = _clock();
-    final cap = StallStats(level: stallLevel, dishes: stallFlavors.length, stock: 1).popularityCap;
+    final cap =
+        StallStats(level: stallLevel, dishes: stallFlavors.length, stock: 1, decorBonus: stallDecorBonus).popularityCap;
     await _prefs.setDouble(_stallHeatKey, (_heatAt(now) + delta).clamp(0.0, cap.toDouble()));
     await _prefs.setString(_stallHeatAtKey, now.toIso8601String());
   }
@@ -863,7 +881,8 @@ class ProgressStore {
     // 這段時間人氣一直在掉，用頭尾的平均算客人
     final heat = (_heatAt(last) + _heatAt(now)) / 2;
     return settleSales(
-      stats: StallStats(level: stallLevel, dishes: stallFlavors.length, stock: stallStock, heat: heat),
+      stats: StallStats(
+          level: stallLevel, dishes: stallFlavors.length, stock: stallStock, heat: heat, decorBonus: stallDecorBonus),
       elapsedMinutes: now.difference(last).inSeconds / 60,
       pendingMinutes: stallPendingMinutes,
       carry: _prefs.getDouble(_stallCarryKey) ?? 0,
@@ -893,7 +912,7 @@ class ProgressStore {
     return t != null && t.isAfter(_clock()) ? t : null;
   }
 
-  /// 抽今天的突發事件（每天只抽一次；開張未滿 [StallEventRules.graceDays] 天不抽）。
+  /// 抽今天的突發事件（每天只抽一次；攤車升到 [StallFeature.events] 那一級才開放）。
   /// 網紅加持或暫停營業還沒結束時不抽、也不算今天抽過，等結束後再抽，同一時間最多一個事件。
   /// 網紅、觀光團馬上生效；警察要等收攤小遊戲的結果（[policeCaught]／[policeEscaped]）。
   /// 回傳事件和觀光團多賺的金幣；沒發生回傳 null。
@@ -904,14 +923,8 @@ class ProgressStore {
       {StallEvent? force, bool everyTime = false}) async {
     if (!stallOpened) return null;
     final now = _clock();
-    final openedAt = _time(_stallOpenedAtKey);
-    if (openedAt == null) {
-      // 更新前就開張的攤位沒記開張時間：從現在算起，一樣先給幾天緩衝
-      await _prefs.setString(_stallOpenedAtKey, now.toIso8601String());
-      return null;
-    }
     if (!everyTime) {
-      if (now.difference(openedAt) < const Duration(days: StallEventRules.graceDays)) return null;
+      if (!stallFeatureOpen(StallFeature.events)) return null;
       // 上一個事件還在生效（例如晚上的網紅加持跨過午夜）：先不抽
       if (stallBoostUntil != null || stallPausedUntil != null) return null;
       if (_prefs.getString(_stallEventDayKey) == _today) return null;
@@ -1307,7 +1320,7 @@ class ProgressStore {
   /// 換週：把上一次比的那週結算成「待領的結果」，再從現在開始算新的一週。
   /// 隔了好幾週才回來，只結算最後比的那一週；還有沒領的結果就先留著，不蓋掉。
   Future<void> syncRival() async {
-    if (!stallOpened) return;
+    if (!stallOpened || !stallFeatureOpen(StallFeature.rival)) return;
     final monday = RivalWeek.mondayOf(_clock());
     final key = _dateKey(monday);
     final stored = _prefs.getString(_rivalWeekKey);
@@ -1396,6 +1409,87 @@ class ProgressStore {
   /// 換上買過的裝潢（同一個位置原本的那件會收起來）。
   Future<void> useDecor(StallDecor decor) async {
     if (ownedDecor.contains(decor)) await _prefs.setString(_stallDecorOnKey(decor.slot), decor.name);
+  }
+
+  static const _stallUnlockCheckedKey = 'stall_unlock_checked';
+  static const _stallUnlockLegacyKey = 'stall_unlock_legacy';
+  static const _stallFeatureSeenKey = 'stall_feature_seen';
+
+  /// 第一次載入有分階段解鎖的版本：更新前就開過攤位的老玩家，功能全部直接開放（也不跳 NEW）。只做一次。
+  Future<void> _initStallUnlocks() async {
+    if (_prefs.containsKey(_stallUnlockCheckedKey)) return;
+    if (stallOpened) {
+      await _prefs.setBool(_stallUnlockLegacyKey, true);
+      await _prefs.setStringList(_stallFeatureSeenKey, [for (final f in StallFeature.values) f.name]);
+    }
+    await _prefs.setBool(_stallUnlockCheckedKey, true);
+  }
+
+  /// 這個功能開放了沒：老玩家全部開放，其他照攤車等級。
+  bool stallFeatureOpen(StallFeature feature) =>
+      (_prefs.getBool(_stallUnlockLegacyKey) ?? false) || (stallOpened && stallLevel >= feature.level);
+
+  /// 解鎖後點進去看過了（分頁上的 NEW 收掉）。
+  bool stallFeatureSeen(StallFeature feature) =>
+      (_prefs.getStringList(_stallFeatureSeenKey) ?? const []).contains(feature.name);
+
+  Future<void> markStallFeatureSeen(StallFeature feature) async {
+    final seen = _prefs.getStringList(_stallFeatureSeenKey) ?? const [];
+    if (!seen.contains(feature.name)) await _prefs.setStringList(_stallFeatureSeenKey, [...seen, feature.name]);
+  }
+
+  /// 正在擺出來的裝潢。
+  Set<StallDecor> get shownDecor => {
+        for (final slot in DecorSlot.values)
+          if (decorOn(slot) case final d?) d
+      };
+
+  /// 裝潢加的人氣上限（每個位置買過最好的那件，加上擺出來的搭配）。
+  int get stallDecorBonus => decorPopularityBonus(ownedDecor, shownDecor);
+
+  /// 這一套現在擺出幾件。
+  int decorSetShown(DecorSet set) => set.pieces.where(shownDecor.contains).length;
+
+  static const _decorSetsFoundKey = 'decor_sets_found';
+  static const _decorSetsDoneKey = 'decor_sets_done';
+
+  /// 發現過的搭配（擺出過兩件）。
+  Set<DecorSet> get foundDecorSets => _setsIn(_decorSetsFoundKey);
+
+  /// 湊齊過的搭配。
+  Set<DecorSet> get doneDecorSets => _setsIn(_decorSetsDoneKey);
+
+  Set<DecorSet> _setsIn(String key) {
+    final names = _prefs.getStringList(key) ?? const [];
+    return {
+      for (final s in DecorSet.values)
+        if (names.contains(s.name)) s
+    };
+  }
+
+  /// 照現在擺的裝潢記下發現、湊齊的搭配，回傳這次才第一次發現的和第一次湊齊的。
+  Future<({Set<DecorSet> found, Set<DecorSet> done})> noteDecorSets() async {
+    final found = foundDecorSets, done = doneDecorSets;
+    final newFound = {
+      for (final s in DecorSet.values)
+        if (decorSetShown(s) >= 2 && !found.contains(s)) s
+    };
+    final newDone = {
+      for (final s in DecorSet.values)
+        if (decorSetShown(s) >= s.pieces.length && !done.contains(s)) s
+    };
+    if (newFound.isNotEmpty) await _prefs.setStringList(_decorSetsFoundKey, [for (final s in {...found, ...newFound}) s.name]);
+    if (newDone.isNotEmpty) await _prefs.setStringList(_decorSetsDoneKey, [for (final s in {...done, ...newDone}) s.name]);
+    return (found: newFound, done: newDone);
+  }
+
+  static const _popularityOverflowSeenKey = 'popularity_overflow_seen';
+
+  /// 人氣第一次衝破 100%：還沒慶祝過就回傳 true，並記下來（只慶祝一次）。
+  Future<bool> notePopularityOverflow() async {
+    if (!stallOpened || !stallStats.overflowing || (_prefs.getBool(_popularityOverflowSeenKey) ?? false)) return false;
+    await _prefs.setBool(_popularityOverflowSeenKey, true);
+    return true;
   }
 
   /// 把這個位置的裝潢收起來，恢復原樣。

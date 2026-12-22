@@ -8,6 +8,9 @@ import 'package:flutter/rendering.dart' show ScrollDirection;
 import '../l10n/l10n.dart';
 import '../services/sound_service.dart';
 import '../widgets/play_ticket.dart';
+import 'daily_screen.dart';
+import '../game/wheel.dart';
+import '../widgets/stall_dialog.dart';
 import '../widgets/coin.dart';
 import '../widgets/flavor_cutlet.dart';
 import '../widgets/home_buttons.dart';
@@ -1371,6 +1374,46 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
       _at = s;
     });
     _scrollTo(s);
+  }
+
+  /// 撈金魚攤的遊戲券格子：先買起來放著（跟用完時跳出來的是同一個視窗）。
+  Future<void> _buyTicket() async {
+    if (_opening) return;
+    await buyPlayTicket(context, _launcher.store, _launcher.ads, _launcher.sounds);
+    if (mounted) setState(() {});
+  }
+
+  /// 金幣攤的看廣告格子：看完直接拿金幣（跟金幣攤商店裡的是同一份次數）。
+  bool _watchingAd = false;
+  Future<void> _watchAdForCoins() async {
+    final store = _launcher.store;
+    if (_opening || _watchingAd || store.shopAdCoinsLeft == 0) return;
+    setState(() => _watchingAd = true);
+    _launcher.sounds.pauseMusic();
+    final bool earned;
+    try {
+      earned = await _launcher.ads.showRewarded();
+    } finally {
+      _launcher.sounds.resumeMusic();
+      if (mounted) setState(() => _watchingAd = false);
+    }
+    if (!mounted) return;
+    if (!earned) {
+      _toast(l10n.shop14);
+      return;
+    }
+    final coins = await store.claimShopAdCoins();
+    if (!mounted || coins == 0) return;
+    _launcher.sounds.play(Sfx.coin);
+    setState(() {});
+    _toast(l10n.shop15(coins));
+  }
+
+  /// 金幣攤的每日任務格子。
+  Future<void> _openDaily() async {
+    if (_opening) return;
+    await _open(
+        DailyScreen(store: _launcher.store, sounds: _launcher.sounds, ads: _launcher.ads, reviews: _launcher.reviews));
   }
 
   Future<void> _topUp() async {
@@ -2776,13 +2819,18 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
   /// 下面的木頭視窗：目前站的這一攤可以做什麼。
   /// 每一攤的視窗都先排好（看不到、按不到），高度取最高的那個：街景撐滿剩下的空間，
   /// 視窗高度固定，走到哪一攤街景都一樣大，不會忽遠忽近。
+  /// 矮的攤位視窗撐到一樣高，多出來的空間放這攤的小資訊（[_Fill]）。
   Widget _panel() => IndexedStack(
         alignment: Alignment.bottomCenter,
         sizing: StackFit.passthrough,
         children: [
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 200),
-            child: KeyedSubtree(key: ValueKey('street_panel_${_at.name}'), child: _panelBox(_at)),
+          Positioned.fill(
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 200),
+              layoutBuilder: (current, previous) =>
+                  Stack(fit: StackFit.expand, children: [...previous, if (current != null) current]),
+              child: KeyedSubtree(key: ValueKey('street_panel_${_at.name}'), child: _panelBox(_at)),
+            ),
           ),
           for (final s in StreetStall.values)
             TickerMode(enabled: false, child: ExcludeSemantics(child: _panelBox(s, measure: true))),
@@ -2797,12 +2845,19 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisSize: measure ? MainAxisSize.min : MainAxisSize.max,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _panelTitle(at),
               const SizedBox(height: 2),
-              ..._panelBody(at, measure: measure),
+              for (final w in _panelBody(at, measure: measure))
+                if (w is _Fill)
+                  // 量高度時照原本大小排；看得到的那份把剩下的空間給它、置中
+                  measure
+                      ? Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: w.child)
+                      : Expanded(child: Center(child: w.child))
+                else
+                  w,
             ],
           ),
         ),
@@ -2899,9 +2954,33 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
             ),
           ];
         }
+        final stats = store.stallStats;
         return [
           note(l10n.street19),
-          const SizedBox(height: 8),
+          _Fill(Row(children: [
+            Expanded(
+                child: _InfoTile(
+                    key: const ValueKey('street_info_level'),
+                    icon: '🏮',
+                    label: l10n.streetInfoLevel,
+                    value: 'Lv.${store.stallLevel}')),
+            const SizedBox(width: 8),
+            Expanded(
+                child: _InfoTile(
+                    key: const ValueKey('street_info_heat'),
+                    icon: '🔥',
+                    label: l10n.stall02,
+                    value: '${stats.popularity}%')),
+            const SizedBox(width: 8),
+            Expanded(
+                child: _InfoTile(
+                    key: const ValueKey('street_info_stock'),
+                    icon: Image.asset('assets/foods/chicken_cutlet.png',
+                        width: 22, height: 20, excludeFromSemantics: true),
+                    label: l10n.streetInfoStock,
+                    value: l10n.streetInfoStockValue(store.stallStock),
+                    warn: store.stallStock <= 0)),
+          ])),
           _bigButton(
             key: 'open_stall',
             label: pending > 0 ? l10n.street20(pending) : l10n.street31,
@@ -2971,9 +3050,28 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
         ];
       case StreetStall.fish:
         return [
-          note([l10n.fish23, if (store.fishBest > 0) l10n.fish25(store.fishBest), l10n.ticket09(store.playTickets)]
-              .join('\n')),
-          const SizedBox(height: 8),
+          note(l10n.fish23),
+          _Fill(Row(children: [
+            Expanded(
+              child: _InfoTile(
+                key: const ValueKey('street_info_tickets'),
+                icon: const TicketIcon(width: 26, mark: '玩'),
+                label: l10n.ticket04,
+                value: '×${store.playTickets}',
+                action: l10n.streetInfoBuyTicket,
+                onTap: measure ? null : _buyTicket,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _InfoTile(
+                key: const ValueKey('street_info_fish_best'),
+                icon: '🐟',
+                label: l10n.streetInfoBest,
+                value: store.fishBest > 0 ? l10n.streetInfoFishValue(store.fishBest) : l10n.streetInfoNone,
+              ),
+            ),
+          ])),
           _bigButton(
             key: 'start_fish',
             label: l10n.fish24,
@@ -2983,10 +3081,34 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
           ),
         ];
       case StreetStall.coins:
+        final claim = store.dailyClaimableCount;
+        final adLeft = store.shopAdCoinsLeft;
         return [
           fixedNote(l10n.street70),
+          _Fill(Row(children: [
+            Expanded(
+              child: _InfoTile(
+                key: const ValueKey('street_info_daily'),
+                icon: '📅',
+                label: l10n.home09,
+                value: claim > 0 ? l10n.streetInfoDailyReady(claim) : l10n.streetInfoDailyDone,
+                dot: claim > 0,
+                onTap: measure ? null : _openDaily,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _InfoTile(
+                key: const ValueKey('street_info_ad_coins'),
+                icon: '📺',
+                label: l10n.streetInfoAdCoins(shopAdCoins),
+                value: adLeft > 0 ? l10n.streetInfoAdCoinsLeft(adLeft) : l10n.streetInfoWheelDone,
+                action: l10n.streetInfoAdCoinsTap,
+                onTap: measure || adLeft <= 0 ? null : _watchAdForCoins,
+              ),
+            ),
+          ])),
           if (widget.onTopUp != null) ...[
-            const SizedBox(height: 8),
             _bigButton(
               key: 'start_coins',
               label: l10n.shop02,
@@ -3035,6 +3157,103 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
 }
 
 /// 翻牌攤裡的一種玩法：彩色方塊，上面玩法名稱、下面一行小字。
+/// 攤位視窗裡撐滿剩下空間的那一塊。
+class _Fill extends StatelessWidget {
+  const _Fill(this.child);
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => child;
+}
+
+/// 攤位視窗裡的小資訊格：圖示、名稱、數字；可以按的話下面有一行小字。
+class _InfoTile extends StatelessWidget {
+  const _InfoTile(
+      {super.key,
+      required this.icon,
+      required this.label,
+      required this.value,
+      this.action,
+      this.onTap,
+      this.dot = false,
+      this.warn = false});
+
+  /// 標題前的小圖：表情符號字串或圖。
+  final Object icon;
+  final String label;
+  final String value;
+
+  /// 可以按時下面的小字；沒給就用「點我看看」。
+  final String? action;
+  final VoidCallback? onTap;
+  final bool dot;
+  final bool warn;
+
+  @override
+  Widget build(BuildContext context) {
+    final tile = Container(
+      padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
+      decoration: BoxDecoration(
+        color: Wood.plaque,
+        borderRadius: BorderRadius.circular(10),
+        // 邊框一樣粗：量高度那份不能按，高度也要一樣
+        border: Border.all(color: onTap != null ? StreetColors.gold : Wood.plaqueEdge, width: 2),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (icon case final Widget w)
+                SizedBox(height: 20, child: Center(child: w))
+              else
+                Text('$icon', style: const TextStyle(fontSize: 16)),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Wood.ink, fontSize: 12, fontWeight: FontWeight.w700)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(value,
+                maxLines: 1,
+                style:
+                    TextStyle(color: warn ? StreetColors.redInk : Wood.ink, fontSize: 17, fontWeight: FontWeight.w900)),
+          ),
+          if (onTap != null)
+            Text(action ?? l10n.streetInfoOpen,
+                maxLines: 1,
+                style: const TextStyle(color: Color(0xFF8A4F0A), fontSize: 11, fontWeight: FontWeight.w800)),
+        ],
+      ),
+    );
+    final body = dot
+        ? Stack(clipBehavior: Clip.none, children: [
+            tile,
+            Positioned(
+              right: -3,
+              top: -3,
+              child: Container(
+                  width: 12,
+                  height: 12,
+                  decoration: BoxDecoration(
+                      color: StreetColors.red,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 2))),
+            ),
+          ])
+        : tile;
+    if (onTap == null) return body;
+    return PressScale(onTap: onTap!, child: body);
+  }
+}
+
 class _ModeCard extends StatelessWidget {
   const _ModeCard({
     required this.buttonKey,
