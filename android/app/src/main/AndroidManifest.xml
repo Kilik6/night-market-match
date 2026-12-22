@@ -7,6 +7,10 @@
         android:icon="@mipmap/ic_launcher">
         <!-- Firebase Analytics：預設不送，正式版由程式打開；不收集廣告 ID -->
         <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
+        <!-- 遠端推播（Firebase Cloud Messaging）：通知小圖示、顏色、預設頻道（頻道由 PushService 建立） -->
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_notification" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/notification_red" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="news" />
         <meta-data android:name="google_analytics_adid_collection_enabled" android:value="false" />
         <!-- AdMob App ID（夜市翻牌 Android）。廣告單元 ID 在 lib/services/ad_service.dart，debug 版用測試廣告 -->
         <meta-data
