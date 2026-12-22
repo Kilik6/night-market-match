@@ -3594,7 +3594,7 @@ abstract class AppLocalizations {
   /// stall_screen.dart：招牌菜說明
   ///
   /// In zh, this message translates to:
-  /// **'口味越多，客人越多'**
+  /// **'口味越多，人氣值上限越高'**
   String get stall18;
 
   /// stall_screen.dart：上架按鈕
@@ -3792,7 +3792,7 @@ abstract class AppLocalizations {
   /// stall_screen.dart：裝潢列的說明
   ///
   /// In zh, this message translates to:
-  /// **'換招牌、燈串和擺飾'**
+  /// **'換招牌、燈串和擺飾，還能提高人氣上限'**
   String get stall40;
 
   /// stall_screen.dart：裝潢列的按鈕
@@ -5786,6 +5786,258 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'好久不見！回來逛夜市，簽到和免費轉盤都等著你。'**
   String get reminder14;
+
+  /// No description provided for @streetInfoLevel.
+  ///
+  /// In zh, this message translates to:
+  /// **'攤車'**
+  String get streetInfoLevel;
+
+  /// No description provided for @streetInfoStock.
+  ///
+  /// In zh, this message translates to:
+  /// **'食材'**
+  String get streetInfoStock;
+
+  /// No description provided for @streetInfoStockValue.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 份'**
+  String streetInfoStockValue(int count);
+
+  /// No description provided for @streetInfoBuyTicket.
+  ///
+  /// In zh, this message translates to:
+  /// **'點我買券'**
+  String get streetInfoBuyTicket;
+
+  /// No description provided for @streetInfoBest.
+  ///
+  /// In zh, this message translates to:
+  /// **'個人紀錄'**
+  String get streetInfoBest;
+
+  /// No description provided for @streetInfoFishValue.
+  ///
+  /// In zh, this message translates to:
+  /// **'{best} 隻'**
+  String streetInfoFishValue(int best);
+
+  /// No description provided for @streetInfoNone.
+  ///
+  /// In zh, this message translates to:
+  /// **'還沒有'**
+  String get streetInfoNone;
+
+  /// No description provided for @streetInfoWheelDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'明天再來'**
+  String get streetInfoWheelDone;
+
+  /// No description provided for @streetInfoOpen.
+  ///
+  /// In zh, this message translates to:
+  /// **'點我看看'**
+  String get streetInfoOpen;
+
+  /// No description provided for @streetInfoDailyReady.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 項可以領'**
+  String streetInfoDailyReady(int count);
+
+  /// No description provided for @streetInfoDailyDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'今天都領完了'**
+  String get streetInfoDailyDone;
+
+  /// No description provided for @streetInfoAdCoins.
+  ///
+  /// In zh, this message translates to:
+  /// **'看廣告領 {coins}'**
+  String streetInfoAdCoins(int coins);
+
+  /// No description provided for @streetInfoAdCoinsLeft.
+  ///
+  /// In zh, this message translates to:
+  /// **'今天還有 {count} 次'**
+  String streetInfoAdCoinsLeft(int count);
+
+  /// No description provided for @streetInfoAdCoinsTap.
+  ///
+  /// In zh, this message translates to:
+  /// **'點我看廣告'**
+  String get streetInfoAdCoinsTap;
+
+  /// No description provided for @decorSetOldTown.
+  ///
+  /// In zh, this message translates to:
+  /// **'古早味老攤'**
+  String get decorSetOldTown;
+
+  /// No description provided for @decorSetFortune.
+  ///
+  /// In zh, this message translates to:
+  /// **'招財開運'**
+  String get decorSetFortune;
+
+  /// No description provided for @decorSetNeon.
+  ///
+  /// In zh, this message translates to:
+  /// **'霓虹夜店'**
+  String get decorSetNeon;
+
+  /// No description provided for @stallOverflow.
+  ///
+  /// In zh, this message translates to:
+  /// **'人氣爆滿'**
+  String get stallOverflow;
+
+  /// No description provided for @decorCardBonus.
+  ///
+  /// In zh, this message translates to:
+  /// **'人氣上限 +{bonus}%'**
+  String decorCardBonus(int bonus);
+
+  /// No description provided for @decorCardBonusHidden.
+  ///
+  /// In zh, this message translates to:
+  /// **'人氣上限 +？'**
+  String get decorCardBonusHidden;
+
+  /// No description provided for @decorBonusNow.
+  ///
+  /// In zh, this message translates to:
+  /// **'人氣上限 {cap}%（裝潢 +{bonus}%）'**
+  String decorBonusNow(int cap, int bonus);
+
+  /// No description provided for @decorSetsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'隱藏搭配 {found}/{total}：同一套擺在一起，人氣上限再加！'**
+  String decorSetsHint(int found, int total);
+
+  /// No description provided for @decorSetUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'？？？'**
+  String get decorSetUnknown;
+
+  /// No description provided for @decorSetLocked.
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未發現'**
+  String get decorSetLocked;
+
+  /// No description provided for @decorSetFoundTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'發現隱藏搭配！'**
+  String get decorSetFoundTitle;
+
+  /// No description provided for @decorSetFoundBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'「{name}」擺出兩件，人氣上限 +{bonus}%\n三件湊齊還有更多加成！'**
+  String decorSetFoundBody(String name, int bonus);
+
+  /// No description provided for @decorSetDoneTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'搭配湊齊！'**
+  String get decorSetDoneTitle;
+
+  /// No description provided for @decorSetDoneBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'「{name}」三件湊齊，人氣上限一共 +{bonus}%'**
+  String decorSetDoneBody(String name, int bonus);
+
+  /// No description provided for @popOverflowTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'人氣突破 100%！'**
+  String get popOverflowTitle;
+
+  /// No description provided for @popOverflowBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'攤位爆滿，客人比以前更多！\n口味、攤車和裝潢讓人氣上限到了 {cap}%'**
+  String popOverflowBody(int cap);
+
+  /// No description provided for @popOverflowOk.
+  ///
+  /// In zh, this message translates to:
+  /// **'太棒了！'**
+  String get popOverflowOk;
+
+  /// No description provided for @unlockEvents.
+  ///
+  /// In zh, this message translates to:
+  /// **'突發事件'**
+  String get unlockEvents;
+
+  /// No description provided for @unlockTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'解鎖新功能：{name}！'**
+  String unlockTitle(String name);
+
+  /// No description provided for @unlockGo.
+  ///
+  /// In zh, this message translates to:
+  /// **'去看看'**
+  String get unlockGo;
+
+  /// No description provided for @unlockEventsBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'攤車變大，開始有名氣了！\n之後進攤位可能遇到網紅打卡、觀光團上門，也可能遇到警察來取締，要快點收攤！'**
+  String get unlockEventsBody;
+
+  /// No description provided for @unlockDecorBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'有了店面就來布置吧！\n招牌、燈串、擺飾都能換，買過的裝潢還會提高人氣上限。'**
+  String get unlockDecorBody;
+
+  /// No description provided for @unlockRivalBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'成了夜市名店，來挑戰別家攤位！\n每週和對手比賣出份數，達標就有獎勵。'**
+  String get unlockRivalBody;
+
+  /// No description provided for @unlockTapTab.
+  ///
+  /// In zh, this message translates to:
+  /// **'點這裡看看{name}'**
+  String unlockTapTab(String name);
+
+  /// No description provided for @unlockDecorGuide.
+  ///
+  /// In zh, this message translates to:
+  /// **'買過的裝潢會加人氣上限；同一套擺在一起，還有隱藏的搭配加成！'**
+  String get unlockDecorGuide;
+
+  /// No description provided for @unlockRivalGuide.
+  ///
+  /// In zh, this message translates to:
+  /// **'這週的對手在這裡：做生意賣出的份數會算進擂台，達到銅、銀、金就有獎勵。'**
+  String get unlockRivalGuide;
+
+  /// No description provided for @unlockLocked.
+  ///
+  /// In zh, this message translates to:
+  /// **'攤車 Lv.{level} 解鎖{name}'**
+  String unlockLocked(int level, String name);
+
+  /// No description provided for @unlockNext.
+  ///
+  /// In zh, this message translates to:
+  /// **'下一個解鎖：Lv.{level} {name}'**
+  String unlockNext(int level, String name);
 }
 
 class _AppLocalizationsDelegate

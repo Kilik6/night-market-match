@@ -128,8 +128,12 @@ void main() {
       expect(start.popularityFloor, 26);
       expect(start.popularity, 37, reason: '沒存過人氣，照舊的算法');
       const full = StallStats(level: 10, dishes: 5, stock: 10, heat: 150);
-      expect(full.popularityCap, 100);
-      expect(full.popularity, 100);
+      expect(full.popularityCap, 110, reason: '口味和攤車滿了可以超過 100%');
+      expect(full.popularity, 110);
+      expect(full.overflowing, isTrue);
+      const decorated = StallStats(level: 10, dishes: 5, stock: 10, heat: 300, decorBonus: 200);
+      expect(decorated.popularityCap, StallStats.maxPopularity, reason: '最高 200%');
+      expect(const StallStats(level: 4, dishes: 5, stock: 10, decorBonus: 24).popularityCap, 122);
       expect(const StallStats(level: 10, dishes: 5, stock: 0, heat: 90).popularity, 90, reason: '賣光時人氣照常顯示');
     });
   });

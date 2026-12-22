@@ -9,6 +9,7 @@ import '../game/night_market_data.dart';
 import '../game/stall.dart';
 import '../game/stall_customers.dart';
 import '../game/stall_decor.dart';
+import '../game/stall_unlock.dart';
 import '../l10n/l10n.dart';
 import '../services/progress_store.dart';
 import '../services/purchase_service.dart';
@@ -23,6 +24,7 @@ import '../widgets/rival_card.dart';
 import '../widgets/stall_decor_picker.dart';
 import '../widgets/stall_party.dart';
 import '../widgets/stall_dialog.dart';
+import '../widgets/tutorial.dart';
 import '../widgets/served_food.dart';
 import '../widgets/street_art.dart';
 import '../widgets/wood_list.dart';
@@ -48,7 +50,18 @@ class StallScreen extends StatefulWidget {
 }
 
 /// 攤位頁下面的三個分頁。
-enum _StallTab { manage, rival, decor }
+enum _StallTab {
+  manage,
+  rival,
+  decor;
+
+  /// 要攤車到某一級才開放的分頁。
+  StallFeature? get feature => switch (this) {
+        _StallTab.manage => null,
+        _StallTab.rival => StallFeature.rival,
+        _StallTab.decor => StallFeature.decor,
+      };
+}
 
 class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin {
   ProgressStore get _store => widget.launcher.store;
@@ -153,6 +166,83 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
       _toast(l10n.cook44(net));
       _deliver(order.foodId);
       widget.onServed?.call(order.foodId);
+      await _checkOverflow();
+    }
+  }
+
+  /// 人氣第一次衝破 100%：跳出慶祝視窗（只有一次）。
+  Future<void> _checkOverflow() async {
+    if (!await _store.notePopularityOverflow() || !mounted) return;
+    final stats = _store.stallStats;
+    widget.launcher.sounds.play(Sfx.win);
+    await showDialog<void>(
+      context: context,
+      builder: (context) => StallDialog(
+        key: const ValueKey('popularity_overflow'),
+        title: l10n.popOverflowTitle,
+        face: 'assets/street/player_smug.png',
+        actions: [
+          StallDialogButton(
+              key: const ValueKey('popularity_overflow_ok'),
+              label: l10n.popOverflowOk,
+              onTap: () => Navigator.of(context).pop())
+        ],
+        children: [
+          Center(
+            child: Text('${stats.popularity}%',
+                style: TextStyle(
+                    color: StreetColors.gold,
+                    fontSize: 44,
+                    fontWeight: FontWeight.w900,
+                    shadows: outline(Wood.outline))),
+          ),
+          const SizedBox(height: 8),
+          StallDialogNote(l10n.popOverflowBody(stats.popularityCap)),
+        ],
+      ),
+    );
+  }
+
+  /// 擺裝潢後看有沒有第一次發現、湊齊的隱藏搭配；有就跳出視窗揭曉，之後再湊齊只跳提示。
+  Future<void> _checkDecorSets() async {
+    final news = await _store.noteDecorSets();
+    if (!mounted) return;
+    setState(() {});
+    for (final set in {...news.found, ...news.done}) {
+      if (!mounted) return;
+      final done = news.done.contains(set);
+      widget.launcher.sounds.play(Sfx.win);
+      await showDialog<void>(
+        context: context,
+        builder: (context) => StallDialog(
+          key: ValueKey('decor_set_${set.name}'),
+          title: done ? l10n.decorSetDoneTitle : l10n.decorSetFoundTitle,
+          face: 'assets/street/player.png',
+          actions: [
+            StallDialogButton(
+                key: const ValueKey('decor_set_ok'),
+                label: l10n.popOverflowOk,
+                onTap: () => Navigator.of(context).pop())
+          ],
+          children: [
+            Row(
+              children: [
+                for (final d in set.pieces)
+                  Expanded(
+                    child: Opacity(
+                      opacity: _store.shownDecor.contains(d) ? 1 : 0.35,
+                      child: SizedBox(height: 64, child: Image.asset(d.image, excludeFromSemantics: true)),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            StallDialogNote(done
+                ? l10n.decorSetDoneBody(set.label, set.bonusFor(set.pieces.length))
+                : l10n.decorSetFoundBody(set.label, DecorSet.pairBonus)),
+          ],
+        ),
+      );
     }
   }
 
@@ -316,6 +406,11 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
     if (_busy) return; // 連點兩次只升一級
     _busy = true;
     final before = StallLook.of(_store.stallLevel);
+    // 升級前已經開放的功能（老玩家全部都開了）不再跳解鎖
+    final wasOpen = {
+      for (final f in StallFeature.values)
+        if (_store.stallFeatureOpen(f)) f
+    };
     final done = await _store.upgradeStall();
     _busy = false;
     if (!done) {
@@ -329,11 +424,71 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
     final stats = _store.stallStats;
     _toast(l10n.stall28(stats.level, stats.price));
     final look = StallLook.of(stats.level);
-    if (look != before) _celebrateLook(before, look);
+    // 攤車換外觀的那一級：變身動畫播完，接著跳出解鎖新功能
+    if (look != before) await _celebrateLook(before, look);
+    if (StallFeature.unlockedAt(stats.level) case final feature? when mounted && !wasOpen.contains(feature)) {
+      await _showUnlock(feature);
+    }
+  }
+
+  /// 正在用手指指著哪個剛解鎖的分頁；點進去後換成分頁裡的說明。
+  StallFeature? _guideTab;
+  StallFeature? _guideInside;
+
+  /// 升級解鎖新功能：提示框說明，有分頁的接著用手指帶過去。
+  Future<void> _showUnlock(StallFeature feature) async {
+    widget.launcher.sounds.play(Sfx.win);
+    await showDialog<void>(
+      context: context,
+      builder: (context) => StallDialog(
+        key: ValueKey('stall_unlock_${feature.name}'),
+        title: l10n.unlockTitle(feature.label),
+        face: 'assets/street/player_smug.png',
+        actions: [
+          StallDialogButton(
+              key: const ValueKey('stall_unlock_ok'),
+              label: feature == StallFeature.events ? l10n.tutorial12 : l10n.unlockGo,
+              onTap: () => Navigator.of(context).pop())
+        ],
+        children: [
+          SizedBox(
+            height: 72,
+            child: Center(
+              child: switch (feature) {
+                StallFeature.events => Image.asset('assets/street/influencer.png', excludeFromSemantics: true),
+                StallFeature.decor => Image.asset(StallDecor.luckyCat.image, excludeFromSemantics: true),
+                StallFeature.rival => const Text('⚔️', style: TextStyle(fontSize: 52)),
+              },
+            ),
+          ),
+          const SizedBox(height: 8),
+          StallDialogNote(switch (feature) {
+            StallFeature.events => l10n.unlockEventsBody,
+            StallFeature.decor => l10n.unlockDecorBody,
+            StallFeature.rival => l10n.unlockRivalBody,
+          }),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    if (feature == StallFeature.rival) await _store.syncRival();
+    if (!mounted) return;
+    setState(() => _guideTab = feature == StallFeature.events ? null : feature);
   }
 
   /// 換分頁；離開裝潢時，試擺還沒買的東西收掉。
   void _openTab(_StallTab tab) {
+    if (tab.feature case final f? when !_store.stallFeatureOpen(f)) {
+      _toast(l10n.unlockLocked(f.level, f.label));
+      return;
+    }
+    if (tab.feature case final f?) {
+      _store.markStallFeatureSeen(f);
+      if (_guideTab == f) {
+        _guideTab = null;
+        _guideInside = f;
+      }
+    }
     if (tab == _tab) return;
     setState(() {
       _tab = tab;
@@ -535,7 +690,15 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
           padding: _pagePadding,
           children: [
             if (_store.rivalWeek case final week?) ...[
-              RivalCard(week: week, now: _store.now, champion: _store.rivalChampion, look: StallLook.of(stats.level)),
+              TutorialTarget(
+                active: _guideInside == StallFeature.rival,
+                above: false,
+                text: l10n.unlockRivalGuide,
+                onNext: () => setState(() => _guideInside = null),
+                nextLabel: l10n.tutorial12,
+                child: RivalCard(
+                    week: week, now: _store.now, champion: _store.rivalChampion, look: StallLook.of(stats.level)),
+              ),
               const SizedBox(height: 10),
             ],
             _income(stats),
@@ -553,10 +716,24 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
               child: SingleChildScrollView(
                 padding: _pagePadding,
                 child: PaperCard(
-                  child: StallDecorPicker(
-                    store: _store,
-                    onTry: (slot, decor) => setState(() => _trying = (slot: slot, decor: decor)),
-                    onUsed: _celebrateDecor,
+                  child: TutorialTarget(
+                    active: _guideInside == StallFeature.decor,
+                    text: l10n.unlockDecorGuide,
+                    onNext: () => setState(() => _guideInside = null),
+                    nextLabel: l10n.tutorial12,
+                    child: StallDecorPicker(
+                      store: _store,
+                      onTry: (slot, decor) => setState(() => _trying = (slot: slot, decor: decor)),
+                      onUsed: (decor, {required bool bought}) async {
+                        _celebrateDecor(decor, bought: bought);
+                        await _checkDecorSets();
+                        await _checkOverflow();
+                      },
+                      onPutAway: () async {
+                        setState(() {});
+                        await _checkOverflow();
+                      },
+                    ),
                   ),
                 ),
               ),
@@ -591,51 +768,19 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
     final rival = _store.rivalWeek?.rival;
     Widget tab(_StallTab tab, String label, Widget icon, {bool dot = false}) {
       final on = tab == _tab;
+      final feature = tab.feature;
+      final locked = feature != null && !_store.stallFeatureOpen(feature);
+      final fresh = feature != null && !locked && !_store.stallFeatureSeen(feature);
+      if (locked) {
+        // 還沒解鎖：灰色加鎖頭，點了提示幾級解鎖
+        icon = const Icon(Icons.lock_rounded, color: Wood.edge, size: 24);
+      }
       return Expanded(
-        child: PressScale(
-          key: ValueKey('stall_tab_${tab.name}'),
-          onTap: () => _openTab(tab),
-          child: Semantics(
-            button: true,
-            selected: on,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Container(
-                  height: 50,
-                  decoration: BoxDecoration(
-                    color: on ? StreetColors.gold : Wood.plaque.withValues(alpha: 0.35),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: on ? StreetColors.goldEdge : Wood.edge, width: 2),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      SizedBox(width: 32, height: 32, child: icon),
-                      const SizedBox(width: 5),
-                      Text(label,
-                          style: TextStyle(
-                              color: on ? StreetColors.goldInk : Wood.ink, fontSize: 16, fontWeight: FontWeight.w900)),
-                    ],
-                  ),
-                ),
-                if (dot)
-                  Positioned(
-                    right: 4,
-                    top: -3,
-                    child: Container(
-                      key: ValueKey('stall_dot_${tab.name}'),
-                      width: 14,
-                      height: 14,
-                      decoration: BoxDecoration(
-                          color: StreetColors.red,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 2)),
-                    ),
-                  ),
-              ],
-            ),
-          ),
+        child: TutorialTarget(
+          active: feature != null && _guideTab == feature,
+          text: l10n.unlockTapTab(label),
+          alignRight: tab == _StallTab.decor,
+          child: _tabButton(tab, label, icon, on: on, dot: dot, locked: locked, fresh: fresh),
         ),
       );
     }
@@ -658,6 +803,70 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
           const SizedBox(width: 8),
           tab(_StallTab.decor, l10n.stallTabDecor, Image.asset(StallDecor.luckyCat.image)),
         ],
+      ),
+    );
+  }
+
+  Widget _tabButton(_StallTab tab, String label, Widget icon,
+      {required bool on, required bool dot, required bool locked, required bool fresh}) {
+    final ink = locked ? Wood.edge : (on ? StreetColors.goldInk : Wood.ink);
+    return PressScale(
+      key: ValueKey('stall_tab_${tab.name}'),
+      onTap: () => _openTab(tab),
+      child: Semantics(
+        button: true,
+        selected: on,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Container(
+              height: 50,
+              decoration: BoxDecoration(
+                color: on ? StreetColors.gold : Wood.plaque.withValues(alpha: locked ? 0.15 : 0.35),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: on ? StreetColors.goldEdge : Wood.edge, width: 2),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  SizedBox(width: 32, height: 32, child: icon),
+                  const SizedBox(width: 5),
+                  Text(label, style: TextStyle(color: ink, fontSize: 16, fontWeight: FontWeight.w900)),
+                ],
+              ),
+            ),
+            if (dot)
+              Positioned(
+                right: 4,
+                top: -3,
+                child: Container(
+                  key: ValueKey('stall_dot_${tab.name}'),
+                  width: 14,
+                  height: 14,
+                  decoration: BoxDecoration(
+                      color: StreetColors.red,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 2)),
+                ),
+              ),
+            // 剛解鎖還沒點進去看過
+            if (fresh)
+              Positioned(
+                right: 2,
+                top: -8,
+                child: Container(
+                  key: ValueKey('stall_new_${tab.name}'),
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                  decoration: BoxDecoration(
+                      color: StreetColors.red,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.white, width: 1.5)),
+                  child: const Text('NEW',
+                      style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900, height: 1.2)),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -1074,7 +1283,13 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
     final paused = _store.stallPausedUntil != null;
     final serving = _servedFood != null;
     // 正在遞菜的那位已經從隊伍裡扣掉了，畫面上還要算他
-    final count = min(_maxCustomers, (paused ? 0 : serving ? _store.stallQueue + 1 : _store.stallLine));
+    final count = min(
+        _maxCustomers,
+        (paused
+            ? 0
+            : serving
+                ? _store.stallQueue + 1
+                : _store.stallLine));
     // 冷清或暫停營業、沒有客人：只有一個路人經過
     if (count == 0) {
       if (!paused && !stats.deserted) return const SizedBox.shrink();
@@ -1290,11 +1505,13 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
 
   Widget _popularity(StallStats stats) {
     final p = stats.popularity;
-    final label = stats.packed
-        ? l10n.stall03
-        : stats.busy
-            ? l10n.stallBusy
-            : (stats.quiet ? l10n.stall05 : l10n.stall04);
+    final label = stats.overflowing
+        ? l10n.stallOverflow
+        : stats.packed
+            ? l10n.stall03
+            : stats.busy
+                ? l10n.stallBusy
+                : (stats.quiet ? l10n.stall05 : l10n.stall04);
     final color = stats.busy ? const Color(0xFFF26A3A) : (stats.quiet ? StreetColors.shutter : StreetColors.gold);
     final group = stats.packed ? '4～5' : '${StallOrderRules.groupSize(p, _random)}';
     return Column(
@@ -1307,7 +1524,15 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
             const SizedBox(width: 6),
             Text(label, key: const ValueKey('stall_mood'), style: _night.copyWith(color: StreetColors.gold)),
             const SizedBox(width: 8),
-            Expanded(child: WoodBar(value: p / 100, color: color)),
+            // 超過 100%：滿格的橘色上面再疊金色，疊到上限 200% 是滿的
+            Expanded(
+                child: stats.overflowing
+                    ? WoodBar(
+                        key: const ValueKey('stall_overflow_bar'),
+                        value: (p - StallStats.overflowFrom) / (StallStats.maxPopularity - StallStats.overflowFrom),
+                        color: StreetColors.gold,
+                        background: color)
+                    : WoodBar(value: p / 100, color: color)),
             const SizedBox(width: 8),
             Text('$p%', style: _night),
           ],
@@ -1461,7 +1686,12 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
       key: 'stall_upgrade',
       icon: Image.asset(StallLook.of(stats.level).art, width: 40, height: 40, excludeFromSemantics: true),
       title: l10n.stall13(stats.level),
-      subtitle: l10n.stall14(stats.price, stats.maxStock),
+      subtitle: [
+        l10n.stall14(stats.price, stats.maxStock),
+        // 下一個要解鎖的功能，給升級一個目標
+        if (StallFeature.nextAfter(stats.level) case final f? when !_store.stallFeatureOpen(f))
+          l10n.unlockNext(f.level, f.label),
+      ].join('\n'),
       action: cost == null ? l10n.stall16 : l10n.stall15(cost),
       onTap: cost == null ? null : _upgrade,
       color: const Color(0xFFF26A3A),

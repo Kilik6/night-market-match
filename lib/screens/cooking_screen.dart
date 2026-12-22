@@ -74,6 +74,9 @@ class CookingScreenState extends State<CookingScreen> with SingleTickerProviderS
   final List<({double at, bool hit})> _spots = [];
   double _puff = 0;
 
+  /// 「撒中！」泡泡還要顯示幾秒。
+  double _bubbleLeft = 0;
+
   /// 拿了哪一罐粉；只有一種口味時不用選。
   CutletFlavor? _can;
 
@@ -160,6 +163,11 @@ class CookingScreenState extends State<CookingScreen> with SingleTickerProviderS
     setState(() {
       _time += dt;
       if (_puff > 0) _puff = max(0, _puff - dt * 2.5);
+      if (_bubbleLeft > 0) {
+        _bubbleLeft -= dt;
+        // 評分的話要留著，撒一下的「撒中！」一會兒就收掉
+        if (_bubbleLeft <= 0 && !_judging) _verdict = null;
+      }
       if (_judging || _finished) return;
       switch ((_dish, step)) {
         case (CookDish.cutlet, 0):
@@ -279,6 +287,7 @@ class CookingScreenState extends State<CookingScreen> with SingleTickerProviderS
       _spots.add((at: at, hit: hit));
       _puff = 1;
       _verdict = hit ? l10n.cook21 : l10n.cook22;
+      _bubbleLeft = 0.9;
       if (_spots.length >= PepperRules.shakes) {
         _judge(PepperRules.grade(_spots.where((s) => s.hit).length));
       }
