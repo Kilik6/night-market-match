@@ -2107,6 +2107,32 @@
   "@settings27": {
     "description": "settings_screen.dart"
   },
+  "settingsContact": "聯絡我們",
+  "@settingsContact": {
+    "description": "settings_screen.dart"
+  },
+  "settingsContactHint": "問題回報、意見、檢舉都可以寫信給我們",
+  "@settingsContactHint": {
+    "description": "settings_screen.dart"
+  },
+  "settingsContactSubject": "夜市翻牌 意見回饋",
+  "@settingsContactSubject": {
+    "description": "settings_screen.dart：寄信的主旨"
+  },
+  "settingsContactBody": "\n\n\n——\n版本：{version}\n系統：{system}",
+  "@settingsContactBody": {
+    "description": "settings_screen.dart：寄信內文，上面留空給玩家寫",
+    "placeholders": {"version": {"type": "String"}, "system": {"type": "String"}}
+  },
+  "settingsContactFallback": "這支手機沒有設定寄信 App，請寄信到 {email}",
+  "@settingsContactFallback": {
+    "description": "settings_screen.dart",
+    "placeholders": {"email": {"type": "String"}}
+  },
+  "settingsPrivacy": "隱私權政策",
+  "@settingsPrivacy": {
+    "description": "settings_screen.dart"
+  },
   "shop01": "金幣不夠，還差 🪙 {_storeValue}",
   "@shop01": {
     "description": "shop_screen.dart",

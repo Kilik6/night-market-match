@@ -3265,6 +3265,42 @@ void main() {
       expect(privacy.shown, 1);
     });
 
+    testWidgets('設定：聯絡我們開寄信（收件人、主旨、版本都帶好），沒有寄信 App 就跳出信箱；隱私權政策開網頁', (tester) async {
+      await setUpStore(tester, const {});
+      final opened = <Uri>[];
+      var canMail = true;
+      await tester.pumpWidget(MaterialApp(
+          home: SettingsScreen(
+              store: store,
+              sounds: sounds,
+              purchases: DevPurchaseService(enabled: true),
+              openUrl: (url) async {
+                opened.add(url);
+                return canMail || url.scheme != 'mailto';
+              })));
+      final contact = find.byKey(const ValueKey('settings_contact'));
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('licenses')), 100);
+      await tester.ensureVisible(find.byKey(const ValueKey('licenses')));
+      await tester.pumpAndSettle();
+      await tester.tap(contact);
+      await tester.pump();
+      final mail = opened.single;
+      expect(mail.scheme, 'mailto');
+      expect(mail.path, SettingsScreen.contactEmail);
+      expect(mail.queryParameters['subject'], '夜市翻牌 意見回饋');
+      expect(mail.queryParameters['body'], contains('版本：'));
+      expect(find.textContaining(SettingsScreen.contactEmail), findsNothing, reason: '開成功就不用提示');
+
+      canMail = false;
+      await tester.tap(contact);
+      await tester.pump();
+      expect(find.text('這支手機沒有設定寄信 App，請寄信到 ${SettingsScreen.contactEmail}'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('settings_privacy')));
+      await tester.pump();
+      expect(opened.last, SettingsScreen.privacyUrl);
+    });
+
     testWidgets('設定：背景音樂和音效各有音量滑桿，拖動會存檔，關掉時滑桿變灰', (tester) async {
       await setUpStore(tester, const {});
       await tester.pumpWidget(MaterialApp(

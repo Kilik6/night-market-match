@@ -2629,6 +2629,42 @@ abstract class AppLocalizations {
   /// **'開源授權'**
   String get settings27;
 
+  /// settings_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'聯絡我們'**
+  String get settingsContact;
+
+  /// settings_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'問題回報、意見、檢舉都可以寫信給我們'**
+  String get settingsContactHint;
+
+  /// settings_screen.dart：寄信的主旨
+  ///
+  /// In zh, this message translates to:
+  /// **'夜市翻牌 意見回饋'**
+  String get settingsContactSubject;
+
+  /// settings_screen.dart：寄信內文，上面留空給玩家寫
+  ///
+  /// In zh, this message translates to:
+  /// **'\n\n\n——\n版本：{version}\n系統：{system}'**
+  String settingsContactBody(String version, String system);
+
+  /// settings_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'這支手機沒有設定寄信 App，請寄信到 {email}'**
+  String settingsContactFallback(String email);
+
+  /// settings_screen.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'隱私權政策'**
+  String get settingsPrivacy;
+
   /// shop_screen.dart
   ///
   /// In zh, this message translates to:

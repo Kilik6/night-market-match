@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../services/ad_service.dart';
 import '../services/haptics.dart';
@@ -17,7 +21,8 @@ import 'how_to_play_screen.dart';
 import 'licenses_screen.dart';
 import '../l10n/l10n.dart';
 
-/// 設定：背景音樂、音效（開關和音量）、震動、每日提醒、恢復購買、廣告隱私權（需要的地區）、玩法說明、重置進度、版本、開源授權。
+/// 設定：背景音樂、音效（開關和音量）、震動、每日提醒、恢復購買、廣告隱私權（需要的地區）、玩法說明、重置進度、
+/// 版本、聯絡我們、隱私權政策、開源授權。
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
     super.key,
@@ -26,7 +31,26 @@ class SettingsScreen extends StatefulWidget {
     required this.purchases,
     this.reminders,
     this.adPrivacy,
+    this.openUrl = _launchExternal,
   });
+
+  /// 遊戲的聯絡信箱（和隱私權政策第 10 節同一個）。
+  static const contactEmail = 'nightmarketmatch.app@gmail.com';
+
+  /// 隱私權政策網頁。
+  static final privacyUrl = Uri.parse('https://kilik6.github.io/night-market-match/privacy.html');
+
+  /// 用外部 App 開網址或寄信；回傳有沒有開成功。測試時換掉。
+  final Future<bool> Function(Uri url) openUrl;
+
+  static Future<bool> _launchExternal(Uri url) async {
+    try {
+      return await launchUrl(url, mode: LaunchMode.externalApplication);
+    } catch (e) {
+      debugPrint('開不了 $url：$e');
+      return false;
+    }
+  }
 
   /// 廣告隱私權選項；所在地區需要時才顯示「廣告隱私權設定」。
   final AdPrivacy? adPrivacy;
@@ -50,6 +74,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void initState() {
     super.initState();
     _loadVersion();
+  }
+
+  /// 寄信給開發者：收件人、主旨填好，內文先帶版本和系統，方便查問題。
+  /// 手機沒有設定寄信 App 時，改成跳提示把信箱給玩家看。
+  Future<void> _contact() async {
+    final system = kIsWeb ? 'web' : '${Platform.operatingSystem} ${Platform.operatingSystemVersion}';
+    String q(String v) => Uri.encodeComponent(v);
+    final url = Uri.parse('mailto:${SettingsScreen.contactEmail}'
+        '?subject=${q(l10n.settingsContactSubject)}'
+        '&body=${q(l10n.settingsContactBody(_version, system))}');
+    final opened = await widget.openUrl(url);
+    if (opened || !mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(l10n.settingsContactFallback(SettingsScreen.contactEmail))));
   }
 
   Future<void> _loadVersion() async {
@@ -366,6 +405,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
               leading: Icon(Icons.info_outline_rounded, color: Wood.ink),
               title: Text(l10n.settings26, style: labelStyle),
               trailing: Text(_version, key: const ValueKey('app_version'), style: WoodText.body),
+            ),
+            ListTile(
+              key: const ValueKey('settings_contact'),
+              leading: const Icon(Icons.mail_outline_rounded, color: Wood.ink),
+              title: Text(l10n.settingsContact, style: labelStyle),
+              subtitle: Text(l10n.settingsContactHint, style: WoodText.body),
+              trailing: const Icon(Icons.chevron_right_rounded, color: Wood.ink),
+              onTap: _contact,
+            ),
+            ListTile(
+              key: const ValueKey('settings_privacy'),
+              leading: const Icon(Icons.shield_outlined, color: Wood.ink),
+              title: Text(l10n.settingsPrivacy, style: labelStyle),
+              trailing: const Icon(Icons.open_in_new_rounded, color: Wood.ink),
+              onTap: () => widget.openUrl(SettingsScreen.privacyUrl),
             ),
             ListTile(
               key: const ValueKey('licenses'),

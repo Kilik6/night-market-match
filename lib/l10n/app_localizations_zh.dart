@@ -1572,6 +1572,28 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settings27 => '開源授權';
 
   @override
+  String get settingsContact => '聯絡我們';
+
+  @override
+  String get settingsContactHint => '問題回報、意見、檢舉都可以寫信給我們';
+
+  @override
+  String get settingsContactSubject => '夜市翻牌 意見回饋';
+
+  @override
+  String settingsContactBody(String version, String system) {
+    return '\n\n\n——\n版本：$version\n系統：$system';
+  }
+
+  @override
+  String settingsContactFallback(String email) {
+    return '這支手機沒有設定寄信 App，請寄信到 $email';
+  }
+
+  @override
+  String get settingsPrivacy => '隱私權政策';
+
+  @override
   String shop01(Object _storeValue) {
     return '金幣不夠，還差 🪙 $_storeValue';
   }
