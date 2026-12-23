@@ -3764,7 +3764,14 @@
   "eventPoliceReward": "機靈獎",
   "eventPoliceTaken": "被沒收",
   "event05": "被抓到了…",
-  "event06": "暫停營業 1 小時，先休息一下吧",
+  "event06": "暫停營業 {minutes} 分鐘，先休息一下吧",
+  "@event06": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "event07": "好",
   "event08": "網紅來打卡！",
   "event09": "網紅幫你拍照上傳了，好多人想來吃！",
@@ -3792,7 +3799,16 @@
   "event17": "嗶嗶！這裡不能擺攤！",
   "event18": "咦？人呢？",
   "event19": "哇！警察來了！",
-  "event20": "沒收！一小時後再來擺！",
+  "event20": "沒收！{minutes} 分鐘後再來擺！",
+  "@event20": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "eventReopenAd": "▶ 看廣告，馬上復業",
+  "eventReopenDone": "復業了！客人又上門囉",
   "event21": "嘿嘿，跑得快！",
   "event22": "嗚嗚…我的錢…",
   "event23": "哇～好像很好吃！",

@@ -2864,7 +2864,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get event05 => '被抓到了…';
 
   @override
-  String get event06 => '暫停營業 1 小時，先休息一下吧';
+  String event06(int minutes) {
+    return '暫停營業 $minutes 分鐘，先休息一下吧';
+  }
 
   @override
   String get event07 => '好';
@@ -2910,7 +2912,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get event19 => '哇！警察來了！';
 
   @override
-  String get event20 => '沒收！一小時後再來擺！';
+  String event20(int minutes) {
+    return '沒收！$minutes 分鐘後再來擺！';
+  }
+
+  @override
+  String get eventReopenAd => '▶ 看廣告，馬上復業';
+
+  @override
+  String get eventReopenDone => '復業了！客人又上門囉';
 
   @override
   String get event21 => '嘿嘿，跑得快！';

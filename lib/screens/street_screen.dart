@@ -64,7 +64,7 @@ enum _Police { running, arrived, leaving }
 /// 網紅在街上的狀態。
 enum _Guest { walking, posing, leaving }
 
-/// 主角的表情：平常是揮手笑臉；警察來了驚慌，被沒收大哭、之後暫停營業那一小時難過，躲過得意。
+/// 主角的表情：平常是揮手笑臉；警察來了驚慌，被沒收大哭、之後暫停營業期間難過（看廣告復業就不哭了），躲過得意。
 enum _Mood {
   normal('assets/street/player.png'),
   panic('assets/street/player_panic.png'),
@@ -416,7 +416,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
   /// 暫停營業結束那一刻換回笑臉用。
   Timer? _pauseTimer;
 
-  /// 畫出來的表情：事件中照事件；被警察沒收、暫停營業的那一小時一直難過。
+  /// 畫出來的表情：事件中照事件；被警察沒收、暫停營業期間一直難過。
   _Mood get _shownMood {
     if (_mood != _Mood.normal) return _mood;
     final until = _launcher.store.stallPausedUntil;
@@ -846,6 +846,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
         await store.policeEscaped();
       },
       onCaught: store.policeCaught,
+      onReopen: _reopenWithAd,
       sounds: sounds,
     );
     if (!mounted) return;
@@ -866,11 +867,13 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
       return;
     }
     // 被抓：警察撂下一句話，轉身往右走掉
+    final reopened = store.stallPausedUntil == null;
     final leave = still ? const Duration(milliseconds: 1) : const Duration(milliseconds: 2400);
     setState(() {
       _siren = false;
       _police = _Police.leaving;
-      _policeLine = l10n.event20;
+      // 看廣告復業了就不撂狠話，主角直接開心
+      _policeLine = reopened ? null : l10n.event20(StallEventRules.pause.inMinutes);
       _policeX = _policeStop + offscreen;
       _policeTime = leave;
       _mood = _Mood.cry;
@@ -879,7 +882,10 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
     final talkAt = still ? Duration.zero : const Duration(milliseconds: 1100);
     await _wait(talkAt);
     if (!mounted) return;
-    setState(() => _playerLine = l10n.event22);
+    setState(() {
+      if (reopened) _mood = _Mood.smug;
+      _playerLine = reopened ? l10n.eventReopenDone : l10n.event22;
+    });
     await _wait(leave - talkAt + const Duration(milliseconds: 100));
     if (!mounted) return;
     setState(() {
@@ -1599,6 +1605,26 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
     if (_opening) return;
     await buyPlayTicket(context, _launcher.store, _launcher.ads, _launcher.sounds);
     if (mounted) setState(() {});
+  }
+
+  /// 被警察抓到後看廣告馬上復業（罰單視窗裡的按鈕）。回傳有沒有復業。
+  Future<bool> _reopenWithAd() async {
+    _launcher.sounds.pauseMusic();
+    final bool earned;
+    try {
+      earned = await _launcher.ads.showRewarded();
+    } finally {
+      _launcher.sounds.resumeMusic();
+    }
+    if (!mounted) return false;
+    if (!earned) {
+      _toast(l10n.stall12);
+      return false;
+    }
+    final ok = await _launcher.store.reopenStall();
+    if (ok) _launcher.sounds.play(Sfx.coin);
+    if (mounted) setState(() {});
+    return ok;
   }
 
   /// 金幣攤的看廣告格子：看完直接拿金幣（跟金幣攤商店裡的是同一份次數）。

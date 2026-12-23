@@ -4818,8 +4818,8 @@ abstract class AppLocalizations {
   /// No description provided for @event06.
   ///
   /// In zh, this message translates to:
-  /// **'暫停營業 1 小時，先休息一下吧'**
-  String get event06;
+  /// **'暫停營業 {minutes} 分鐘，先休息一下吧'**
+  String event06(int minutes);
 
   /// No description provided for @event07.
   ///
@@ -4902,8 +4902,20 @@ abstract class AppLocalizations {
   /// No description provided for @event20.
   ///
   /// In zh, this message translates to:
-  /// **'沒收！一小時後再來擺！'**
-  String get event20;
+  /// **'沒收！{minutes} 分鐘後再來擺！'**
+  String event20(int minutes);
+
+  /// No description provided for @eventReopenAd.
+  ///
+  /// In zh, this message translates to:
+  /// **'▶ 看廣告，馬上復業'**
+  String get eventReopenAd;
+
+  /// No description provided for @eventReopenDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'復業了！客人又上門囉'**
+  String get eventReopenDone;
 
   /// No description provided for @event21.
   ///

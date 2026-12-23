@@ -350,6 +350,29 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
     if (!hadResult) await _showRivalResult();
   }
 
+  /// 被警察抓到暫停營業中：看廣告馬上復業。
+  Future<void> _reopenWithAd() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final sounds = widget.launcher.sounds;
+      sounds.pauseMusic();
+      final earned = await widget.launcher.ads.showRewarded();
+      sounds.resumeMusic();
+      if (!mounted) return;
+      if (!earned) {
+        _toast(l10n.stall12);
+        return;
+      }
+      if (await _store.reopenStall()) {
+        widget.launcher.sounds.play(Sfx.coin);
+        if (mounted) _toast(l10n.eventReopenDone);
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _topUp() async {
     await widget.onTopUp!();
     if (mounted) setState(() {});
@@ -1662,7 +1685,18 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
             Text(l10n.event14(_minutesUntil(until)),
                 key: const ValueKey('stall_boost'),
                 style: _sub.copyWith(color: StreetColors.greenInk, fontWeight: FontWeight.w900)),
-          if (_store.stallPausedUntil case final until?) Text(l10n.event13(_minutesUntil(until)), style: _warn),
+          if (_store.stallPausedUntil case final until?) ...[
+            Text(l10n.event13(_minutesUntil(until)), style: _warn),
+            const SizedBox(height: 6),
+            _button(
+              key: 'stall_reopen_ad',
+              label: l10n.eventReopenAd,
+              color: StreetColors.gold,
+              edge: StreetColors.goldEdge,
+              textColor: StreetColors.goldInk,
+              onTap: _busy ? null : _reopenWithAd,
+            ),
+          ],
         ],
       ),
     );
