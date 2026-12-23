@@ -555,6 +555,12 @@ class EndlessScreenState extends State<EndlessScreen> with WidgetsBindingObserve
 
   void _onCardTap(int index) {
     if (_paused) return;
+    // 翻錯的兩張還開著時點別的牌：不用等，馬上蓋回去，這一下當成新的第一張
+    if (_game.secondPickedIndex != null && (_hideTimer?.isActive ?? false) && _game.slots[index] != null) {
+      _hideTimer!.cancel();
+      _afterMiss();
+      if (_paused || _game.isEnded) return;
+    }
     final opened = _game.firstPickedIndex;
     final result = _game.pick(index);
     switch (result) {
@@ -661,7 +667,6 @@ class EndlessScreenState extends State<EndlessScreen> with WidgetsBindingObserve
         _store.recordFever();
         _message = l10n.endless24(EndlessGame.feverMatches, EndlessGame.feverMultiplier);
       }
-      if (_game.mixedJustStarted) _message = l10n.endlessMixed(EndlessGame.mixedServeFrom);
     });
     _restockFrom(food, _game.lastMatchedCards[1]);
     if (_game.boardCleared) _store.recordAllClear();

@@ -1440,12 +1440,6 @@ abstract class AppLocalizations {
   /// **'大胃王時間！接下來 {feverMatches} 組分數 ×{feverMultiplier}'**
   String endless24(Object feverMatches, Object feverMultiplier);
 
-  /// endless_screen.dart：吃滿 100 組，新上桌的兩張不再是一對
-  ///
-  /// In zh, this message translates to:
-  /// **'吃滿 {count} 組，老闆認真了！新菜不再成對'**
-  String endlessMixed(Object count);
-
   /// endless_screen.dart
   ///
   /// In zh, this message translates to:
@@ -6074,6 +6068,78 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'攤位換上「{name}」了'**
   String shopDecorUsed(String name);
+
+  /// street_screen.dart：撈金魚攤還沒開幕的說明
+  ///
+  /// In zh, this message translates to:
+  /// **'撈金魚攤準備中！走透透過到第 {level} 攤就開幕，還差 {left} 攤'**
+  String boothFishSoon(int level, int left);
+
+  /// street_screen.dart：撈金魚攤還沒開幕，帶去走透透的按鈕
+  ///
+  /// In zh, this message translates to:
+  /// **'去走透透'**
+  String get boothGoTour;
+
+  /// street_screen.dart：鐵門上的開幕進度
+  ///
+  /// In zh, this message translates to:
+  /// **'走透透 {done}/{level}'**
+  String boothProgress(int done, int level);
+
+  /// street_screen.dart：遊戲攤開幕動畫的大字
+  ///
+  /// In zh, this message translates to:
+  /// **'遊戲攤解鎖囉！'**
+  String get boothOpenBanner;
+
+  /// street_screen.dart：開幕視窗標題
+  ///
+  /// In zh, this message translates to:
+  /// **'撈金魚攤開幕了！'**
+  String get boothOpenTitle;
+
+  /// street_screen.dart：開幕視窗內容
+  ///
+  /// In zh, this message translates to:
+  /// **'第一次免費撈一次，看看能撈到幾隻金魚！'**
+  String get boothOpenBody;
+
+  /// street_screen.dart：開幕後第一次免費的按鈕
+  ///
+  /// In zh, this message translates to:
+  /// **'免費撈一次'**
+  String get boothFreePlay;
+
+  /// street_screen.dart：開幕視窗的次要按鈕
+  ///
+  /// In zh, this message translates to:
+  /// **'等等再玩'**
+  String get boothLater;
+
+  /// game_screen.dart：過關視窗，撈金魚攤開幕倒數
+  ///
+  /// In zh, this message translates to:
+  /// **'再過 {left} 攤，撈金魚攤就開幕！'**
+  String boothTourCountdown(int left);
+
+  /// game_screen.dart：過關視窗，剛好開幕
+  ///
+  /// In zh, this message translates to:
+  /// **'🎉 撈金魚攤開幕了！回夜市街看看'**
+  String get boothTourUnlocked;
+
+  /// level_select_screen.dart：過這攤會開幕撈金魚攤
+  ///
+  /// In zh, this message translates to:
+  /// **'🐟 解鎖撈金魚'**
+  String get boothLevelTag;
+
+  /// shop／排行榜：撈金魚攤還沒開幕
+  ///
+  /// In zh, this message translates to:
+  /// **'🔒 走透透過第 {level} 攤開放'**
+  String boothLocked(int level);
 }
 
 class _AppLocalizationsDelegate

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../game/game_booth.dart';
 import '../game/night_market_data.dart';
 import '../game/stall.dart';
 import '../services/progress_store.dart';
@@ -158,6 +159,17 @@ class _LevelSelectScreenState extends State<LevelSelectScreen> {
                             l10n.levelSelect03(level.pairs * 2, level.seconds),
                             style: const TextStyle(color: NightColors.mist, fontSize: 13),
                           ),
+                          // 過了這攤撈金魚攤就開幕
+                          if (i == GameBooth.goldfish.level - 1 && !store.boothOpen(GameBooth.goldfish))
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Text(
+                                l10n.boothLevelTag,
+                                key: ValueKey('level_booth_$i'),
+                                style: const TextStyle(
+                                    color: StreetColors.gold, fontSize: 13, fontWeight: FontWeight.w900),
+                              ),
+                            ),
                         ],
                       ),
                     ),

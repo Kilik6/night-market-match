@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../game/game_booth.dart';
 import '../game/achievements.dart';
 import '../game/card_skins.dart';
 import '../game/items.dart';
@@ -355,6 +356,11 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
 
   void _onCardTap(int index) {
     if (_paused) return;
+    // 翻錯的兩張還開著時點別的牌：不用等，馬上蓋回去，這一下當成新的第一張
+    if (_game.secondPickedIndex != null && (_hideTimer?.isActive ?? false) && !_game.isMatched[index]) {
+      _hideTimer!.cancel();
+      setState(_game.hideMismatched);
+    }
     final result = _game.pick(index);
     switch (result) {
       case PickResult.ignored:
@@ -549,6 +555,14 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
             l10n.game27(earned)
           else
             previousBest >= 3 ? l10n.game29 : l10n.game28(previousBest),
+          // 第一次過這攤：撈金魚攤開幕倒數，剛好過到開幕那攤就說開幕了（回夜市街會播開幕動畫）
+          if (previousBest == 0 && _store.boothOpeningPending(GameBooth.goldfish) &&
+              _store.levelsCleared == GameBooth.goldfish.level)
+            l10n.boothTourUnlocked
+          else if (previousBest == 0 &&
+              !_store.boothOpen(GameBooth.goldfish) &&
+              _store.boothLevelsLeft(GameBooth.goldfish) <= 2)
+            l10n.boothTourCountdown(_store.boothLevelsLeft(GameBooth.goldfish)),
           if (!hasNext) l10n.game30,
           for (final a in newAchievements) l10n.game31(a.name),
         ],

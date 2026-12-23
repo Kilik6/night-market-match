@@ -829,11 +829,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String endlessMixed(Object count) {
-    return '吃滿 $count 組，老闆認真了！新菜不再成對';
-  }
-
-  @override
   String endless25(Object bonus) {
     return '全部吃光 +$bonus！記住新的牌';
   }
@@ -3600,5 +3595,49 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String shopDecorUsed(String name) {
     return '攤位換上「$name」了';
+  }
+
+  @override
+  String boothFishSoon(int level, int left) {
+    return '撈金魚攤準備中！走透透過到第 $level 攤就開幕，還差 $left 攤';
+  }
+
+  @override
+  String get boothGoTour => '去走透透';
+
+  @override
+  String boothProgress(int done, int level) {
+    return '走透透 $done/$level';
+  }
+
+  @override
+  String get boothOpenBanner => '遊戲攤解鎖囉！';
+
+  @override
+  String get boothOpenTitle => '撈金魚攤開幕了！';
+
+  @override
+  String get boothOpenBody => '第一次免費撈一次，看看能撈到幾隻金魚！';
+
+  @override
+  String get boothFreePlay => '免費撈一次';
+
+  @override
+  String get boothLater => '等等再玩';
+
+  @override
+  String boothTourCountdown(int left) {
+    return '再過 $left 攤，撈金魚攤就開幕！';
+  }
+
+  @override
+  String get boothTourUnlocked => '🎉 撈金魚攤開幕了！回夜市街看看';
+
+  @override
+  String get boothLevelTag => '🐟 解鎖撈金魚';
+
+  @override
+  String boothLocked(int level) {
+    return '🔒 走透透過第 $level 攤開放';
   }
 }

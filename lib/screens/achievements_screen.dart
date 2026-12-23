@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../game/game_booth.dart';
 import '../game/achievements.dart';
 import '../game/card_skins.dart';
 import '../services/leaderboard_service.dart';
@@ -121,7 +122,12 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
     final rows = [
       (Leaderboard.endless, '🍜', l10n.rank02, best(_store.endlessBest)),
       (Leaderboard.daily, '🎯', l10n.rank03, best(_store.dailyChallengeBest)),
-      (Leaderboard.goldfish, '🐟', l10n.rank04, best(_store.fishBestScore)),
+      (
+        Leaderboard.goldfish,
+        '🐟',
+        l10n.rank04,
+        _store.boothOpen(GameBooth.goldfish) ? best(_store.fishBestScore) : l10n.boothLocked(GameBooth.goldfish.level)
+      ),
       (
         Leaderboard.stallIncome,
         '🏮',

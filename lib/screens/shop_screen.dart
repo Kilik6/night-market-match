@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../game/game_booth.dart';
 import '../game/card_skins.dart';
 import '../game/items.dart';
 import '../game/wheel.dart';
@@ -125,6 +126,10 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
 
   /// 打開一攤（記憶翻牌攤、撈金魚攤），回來時更新金幣；在裡面按了去儲值就切到儲值分頁。
   Future<void> _openStall(ShopStall stall) async {
+    // 撈金魚道具：撈金魚攤開幕前先不賣，免得買了用不到
+    if (stall == ShopStall.goldfish && !_store.boothOpen(GameBooth.goldfish)) {
+      return _toast(l10n.boothLocked(GameBooth.goldfish.level));
+    }
     if (stall == ShopStall.decor) {
       // 攤位裝潢：要先開攤位、攤車升到解鎖等級
       if (!_store.stallOpened) return _toast(l10n.shopDecorNoStall);
@@ -731,7 +736,8 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
       children: [
         _stallCard(ShopStall.cards, l10n.street04, l10n.shop54),
         const SizedBox(height: 12),
-        _stallCard(ShopStall.goldfish, l10n.shop55, l10n.shop56),
+        _stallCard(ShopStall.goldfish, l10n.shop55,
+            _store.boothOpen(GameBooth.goldfish) ? l10n.shop56 : l10n.boothLocked(GameBooth.goldfish.level)),
         const SizedBox(height: 12),
         _stallCard(ShopStall.decor, l10n.shopDecorStall, _decorStallNote),
         const SizedBox(height: 12),
