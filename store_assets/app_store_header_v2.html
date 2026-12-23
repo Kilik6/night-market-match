@@ -1,0 +1,47 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- 1.0.18 版標題大圖：App Store 3840x1646；?play=1 輸出 Google Play 主圖（3840x1875，再縮成 1024x500）。
+     左右兩側在小螢幕可能被裁掉，重要的字和角色放中間。 -->
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:3840px;height:1646px;overflow:hidden}
+body{font-family:"PingFang TC",sans-serif;position:relative;background:#120d18}
+.bg{position:absolute;left:-200px;right:-200px;top:0;bottom:0;background:url(../assets/street/street.jpg) center 40%/cover;filter:saturate(1.1) brightness(.62)}
+.shade{position:absolute;inset:0;background:radial-gradient(ellipse 34% 46% at 50% 47%,rgba(18,12,24,.86),rgba(18,12,24,.55) 60%,transparent 100%),linear-gradient(rgba(16,10,20,.5),transparent 30%,transparent 70%,rgba(16,10,20,.85))}
+.wire{position:absolute;left:0;right:0;top:110px;height:4px;background:rgba(255,230,190,.3)}
+.lan{position:absolute;top:130px;width:100px;height:136px;border-radius:50%/40%;background:radial-gradient(circle at 50% 40%,#ff6a4a,#d8261c 70%);box-shadow:0 0 70px 20px rgba(255,70,40,.45)}
+.p{position:absolute;filter:drop-shadow(0 26px 30px rgba(0,0,0,.6))}
+.title{position:absolute;left:0;right:0;top:400px;text-align:center;font-size:300px;font-weight:900;letter-spacing:40px;color:#FFB547;
+ text-shadow:0 0 40px rgba(255,181,71,.8),0 0 120px rgba(255,140,40,.5),0 10px 0 #6a2c0c}
+.sub{position:absolute;left:0;right:0;top:790px;text-align:center;font-size:88px;font-weight:800;color:#fff;letter-spacing:8px;text-shadow:0 6px 20px rgba(0,0,0,.8)}
+.chips{position:absolute;left:0;right:0;top:980px;display:flex;justify-content:center;gap:40px}
+.chip{font-size:64px;font-weight:800;color:#16121F;background:#FFB547;padding:20px 48px;border-radius:60px;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.chip.o{background:rgba(20,12,24,.75);color:#FFB547;border:5px solid #FFB547}
+.bubble{position:absolute;background:#fff;color:#3a2a1e;font-weight:900;border-radius:40px;padding:14px 34px;box-shadow:0 10px 26px rgba(0,0,0,.5);white-space:nowrap}
+.sign{position:absolute;background:#2a1640;color:#7FF3FF;font-weight:900;border:6px solid #7FF3FF;border-radius:20px;padding:8px 26px;
+ box-shadow:0 0 30px rgba(127,243,255,.8),inset 0 0 20px rgba(127,243,255,.5);text-shadow:0 0 16px #7FF3FF;white-space:nowrap}
+</style></head><body>
+<div class="bg"></div><div class="shade"></div>
+<div class="wire"></div>
+<script>for(let i=0;i<13;i++)document.write(`<div class="lan" style="left:${130+i*300}px;top:${i%2?148:130}px"></div>`)</script>
+<!-- 左：自己的雞排攤＋主角 -->
+<img class="p" src="../assets/street/stall_lv10.png" style="left:120px;top:520px;height:1030px">
+<div class="sign" style="left:300px;top:470px;font-size:64px;transform:rotate(-3deg)">夜市翻牌Kilik</div>
+<img class="p" src="../assets/street/player.png" style="left:780px;top:830px;height:780px">
+<div class="bubble" style="left:700px;top:700px;font-size:58px;transform:rotate(-4deg)">歡迎光臨！</div>
+<!-- 右：網紅、觀光團、警察 -->
+<img class="p" src="../assets/street/tour_guide.png" style="left:2690px;top:880px;height:660px">
+<img class="p" src="../assets/street/tour_grandma.png" style="left:2900px;top:960px;height:580px">
+<img class="p" src="../assets/street/influencer.png" style="left:3060px;top:720px;height:820px">
+<img class="p" src="../assets/street/police_walk.png" style="left:3420px;top:760px;height:780px">
+<div class="bubble" style="left:2990px;top:590px;font-size:56px;transform:rotate(4deg)">📸 打卡！</div>
+<div class="bubble" style="left:2600px;top:1450px;font-size:50px;transform:rotate(-3deg)">🚩 觀光團來了</div>
+<div class="title">夜市翻牌</div>
+<div class="sub">開一間自己的雞排攤，逛遍台灣夜市！</div>
+<div class="chips"><div class="chip">🏪 經營攤位</div><div class="chip o">🎉 突發事件</div><div class="chip o">🃏 記憶翻牌</div></div>
+<script>
+if (new URLSearchParams(location.search).get('play')) {
+  document.documentElement.style.height = document.body.style.height = '1875px';
+  document.querySelectorAll('body > *:not(script)').forEach(e => { if (!e.classList.contains('bg') && !e.classList.contains('shade')) e.style.marginTop = '115px'; });
+}
+</script>
+</body></html>

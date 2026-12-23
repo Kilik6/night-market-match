@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<!-- App Store / Google Play 截圖（1.0.18 版；iPhone 用 1～8，Google Play 用 1～7＋9，因為 Android 沒有排行榜頁）。用法：screenshots2.html?n=1～8，headless Chrome 以 1320x2868 截圖；加 &play=1 以 1320x2347 截圖給 Google Play。
+     遊戲畫面在 src2/（tools/store_screenshots.sh 在模擬器自動截的；fever.png 沿用舊的）。 -->
+<html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1320px;height:2868px;overflow:hidden}
+body{font-family:"PingFang TC",sans-serif;position:relative;
+  background:radial-gradient(ellipse 120% 70% at 50% 0%,var(--top) 0%,#211726 55%,#130f1b 100%)}
+.wire{position:absolute;left:-20px;right:-20px;top:62px;height:4px;background:rgba(255,220,170,.25)}
+.lan{position:absolute;top:70px;width:58px;height:78px;border-radius:26px;background:#E8432E;
+  box-shadow:0 0 40px 10px rgba(255,90,40,.55)}
+.h{position:absolute;left:0;right:0;text-align:center;font-weight:900;line-height:1.08}
+.h1{top:210px;font-size:168px;color:#FFB547;letter-spacing:6px;
+  text-shadow:0 0 50px rgba(255,170,60,.65),0 8px 0 #7a3b10}
+.h2{top:400px;font-size:168px;color:#fff;letter-spacing:6px;text-shadow:0 8px 0 rgba(0,0,0,.45),0 0 40px rgba(255,255,255,.25)}
+.chip{position:absolute;left:50%;top:618px;transform:translateX(-50%);white-space:nowrap;
+  font-size:58px;font-weight:800;color:#2a1608;background:#FFB547;padding:16px 54px;border-radius:60px;
+  box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.phone{position:absolute;border-radius:96px;background:#0d0a12;padding:22px;
+  box-shadow:0 0 0 6px #6b4a2a,0 0 0 10px #2a1d14,0 40px 90px rgba(0,0,0,.65),0 0 120px rgba(255,150,60,.25)}
+.screen{width:100%;height:100%;border-radius:76px;overflow:hidden;position:relative;background:#16121F}
+.screen img{position:absolute;display:block}
+.card{position:absolute;background:#FBF1DE;border-radius:40px;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;box-shadow:0 0 0 8px #FFB547,0 24px 50px rgba(0,0,0,.55),0 0 60px rgba(255,181,71,.6)}
+.card .nm{font-weight:900;color:#3a2a1e}
+.burst{position:absolute;font-weight:900;color:#FFD23F;text-align:center;line-height:1;
+  text-shadow:0 0 30px rgba(255,140,30,.9),0 7px 0 #8a3a00,0 0 4px #000}
+.tag{position:absolute;font-weight:900;color:#fff;border-radius:50px;padding:14px 40px;white-space:nowrap;
+  box-shadow:0 14px 34px rgba(0,0,0,.5)}
+.food{position:absolute;filter:drop-shadow(0 20px 26px rgba(0,0,0,.55))}
+.markets{position:absolute;left:60px;right:60px;display:flex;flex-wrap:wrap;justify-content:center;gap:18px}
+.markets span{font-size:44px;font-weight:800;color:#FFE2B0;border:3px solid rgba(255,181,71,.6);
+  background:rgba(40,25,30,.85);border-radius:40px;padding:10px 30px}
+.s{display:none}
+.phone{z-index:1}</style></head><body>
+<div class="wire"></div>
+<div class="lan" style="left:70px"></div><div class="lan" style="left:258px"></div><div class="lan" style="left:446px"></div>
+<div class="lan" style="left:631px"></div><div class="lan" style="left:816px"></div><div class="lan" style="left:1004px"></div>
+<div class="lan" style="left:1192px"></div>
+
+
+<div class="s" id="s1" style="--top:#4a2a3a"><div class="h h1" style="color:#FFB547;text-shadow:0 0 50px rgba(255,170,60,.65),0 8px 0 #4a1a10">逛一條會動的</div><div class="h h2">台灣夜市</div><div class="chip">走到哪 攤位開到哪</div><div class="phone" style="left:170px;top:800px;width:980px;height:1880px;transform:rotate(-2deg);z-index:1"><div class="screen"><img src="src2/street_start.png" style="width:936px;left:0;top:-151px"></div></div><img class="food" src="../../assets/foods/chicken_cutlet.png" style="left:-20px;top:2480px;width:320px;transform:rotate(-12deg);z-index:3"><img class="food" src="../../assets/foods/bubble_tea.png" style="left:1040px;top:2500px;width:260px;transform:rotate(10deg);z-index:3"></div>
+<div class="s" id="s2" style="--top:#5a2a2a"><div class="h h1" style="color:#FFB547;text-shadow:0 0 50px rgba(255,170,60,.65),0 8px 0 #4a1a10">開一間自己的</div><div class="h h2">雞排攤</div><div class="chip">經營・升級・加口味</div><div class="phone" style="left:170px;top:800px;width:980px;height:1880px;transform:rotate(2deg);z-index:1"><div class="screen"><img src="src2/stall_top.png" style="width:936px;left:0;top:-151px"></div></div><div class="tag" style="left:50%;top:2690px;transform:translateX(-50%) rotate(-2deg);font-size:64px;background:#E8432E;z-index:4">攤車升到 Lv.10</div></div>
+<div class="s" id="s3" style="--top:#3a2a4a"><div class="h h1" style="color:#FF9ECF;text-shadow:0 0 50px rgba(255,120,200,.6),0 8px 0 #4a1a10">網紅・觀光團</div><div class="h h2">警察臨檢</div><div class="chip">夜市隨時有突發事件</div><div class="phone" style="left:-60px;top:1010px;width:620px;height:1189px;transform:rotate(-9deg);z-index:1"><div class="screen"><img src="src2/event_tourGroup.png" style="width:576px;left:0;top:-93px"></div></div><div class="phone" style="left:760px;top:1010px;width:620px;height:1189px;transform:rotate(9deg);z-index:1"><div class="screen"><img src="src2/event_police_game.png" style="width:576px;left:0;top:-93px"></div></div><div class="phone" style="left:290px;top:860px;width:740px;height:1419px;transform:rotate(0deg);z-index:2"><div class="screen"><img src="src2/event_influencer.png" style="width:696px;left:0;top:-112px"></div></div></div>
+<div class="s" id="s4" style="--top:#4a2418"><div class="h h1" style="color:#FFB547;text-shadow:0 0 50px rgba(255,170,60,.65),0 8px 0 #4a1a10">跟別攤</div><div class="h h2">擂台對決</div><div class="chip">比人氣 搶客人</div><div class="phone" style="left:170px;top:800px;width:980px;height:1880px;transform:rotate(-2deg);z-index:1"><div class="screen"><img src="src2/stall_rival.png" style="width:936px;left:0;top:-151px"></div></div><div class="tag" style="left:50%;top:2690px;transform:translateX(-50%) rotate(-2deg);font-size:64px;background:#E8432E;z-index:4">🏆 贏了拿金幣</div></div>
+<div class="s" id="s5" style="--top:#2a3a4a"><div class="h h1" style="color:#7FD8FF;text-shadow:0 0 50px rgba(90,200,255,.6),0 8px 0 #4a1a10">收集裝潢</div><div class="h h2">打造名店</div><div class="chip">招牌・燈串・擺飾</div><div class="phone" style="left:170px;top:800px;width:980px;height:1880px;transform:rotate(2deg);z-index:1"><div class="screen"><img src="src2/stall_decor.png" style="width:936px;left:0;top:-151px"></div></div></div>
+<div class="s" id="s6" style="--top:#7a2418"><div class="h h1" style="color:#FF7A3D;text-shadow:0 0 50px rgba(255,90,30,.8),0 8px 0 #4a1a10">🔥翻到一樣的</div><div class="h h2">小吃就吃掉</div><div class="chip">連擊進大胃王時間 ×2</div><div class="phone" style="left:170px;top:800px;width:980px;height:1880px;transform:rotate(-2deg);z-index:1"><div class="screen"><img src="src2/fever.png" style="width:936px;left:0;top:-151px"></div></div><div class="tag" style="left:50%;top:2690px;transform:translateX(-50%) rotate(-4deg);font-size:72px;background:#E8432E;z-index:4">全部吃光 +2500!</div></div>
+<div class="s" id="s7" style="--top:#1f3a5a"><div class="h h1" style="color:#7FD8FF;text-shadow:0 0 50px rgba(90,200,255,.6),0 8px 0 #4a1a10">還有</div><div class="h h2">撈金魚</div><div class="chip">夜市小遊戲越開越多</div><div class="phone" style="left:170px;top:800px;width:980px;height:1880px;transform:rotate(2deg);z-index:1"><div class="screen"><img src="src2/fish_catch.png" style="width:936px;left:0;top:-151px"></div></div></div>
+<div class="s" id="s8" style="--top:#4a3a18"><div class="h h1" style="color:#FFB547;text-shadow:0 0 50px rgba(255,170,60,.65),0 8px 0 #4a1a10">每日挑戰</div><div class="h h2">排行榜</div><div class="chip">跟全台玩家比一比</div><div class="phone" style="left:170px;top:800px;width:980px;height:1880px;transform:rotate(-2deg);z-index:1"><div class="screen"><img src="src2/rank.png" style="width:936px;left:0;top:-151px"></div></div><div class="tag" style="left:50%;top:2690px;transform:translateX(-50%) rotate(0deg);font-size:56px;background:rgba(0,0,0,.45);border:3px solid #FFB547;color:#FFB547;z-index:4">Game Center 排行榜</div></div>
+<div class="s" id="s9" style="--top:#4a2c18"><div class="h h1">18 個夜市</div><div class="h h2">20 種小吃</div><div class="chip">闖關收集 全部吃一輪</div><div class="phone" style="left:170px;top:800px;width:980px;height:1880px;transform:rotate(2deg);z-index:1"><div class="screen"><img src="src2/guide.png" style="width:936px;left:0;top:-151px"></div></div><img class="food" src="../../assets/foods/bubble_tea.png" style="left:-10px;top:2480px;width:280px;transform:rotate(-12deg);z-index:3"><img class="food" src="../../assets/foods/xiaolongbao.png" style="left:1030px;top:2500px;width:290px;transform:rotate(10deg);z-index:3"></div>
+<script>
+const n = new URLSearchParams(location.search).get('n') || '1';
+const el = document.getElementById('s' + n);
+el.style.display = 'block';
+document.body.style.setProperty('--top', el.style.getPropertyValue('--top'));
+// ?play=1：Google Play 1080x1920（9:16），畫布 1320x2347，內容等比縮小置中
+if (new URLSearchParams(location.search).get('play')) {
+  document.documentElement.style.height = document.body.style.height = '2347px';
+  el.style.cssText += ';position:absolute;left:0;top:0;width:1320px;height:2868px;transform:scale(.818);transform-origin:50% 0';
+}
+</script>
+</body></html>

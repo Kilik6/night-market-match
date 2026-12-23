@@ -192,6 +192,10 @@ class ProgressStore {
         stallOpened: stallOpened,
         stallLevel: stallLevel,
         stallDishes: stallFlavors.length,
+        // 上次結算後還在賣：送現在實際剩的份數
+        stallStock: stallOpened ? _stockAt(_clock()) : 0,
+        stallStockMax: stallStats.maxStock,
+        tourCleared: levelsCleared,
         gearLevels: GearType.values.fold(0, (sum, g) => sum + gearLevel(g)),
         skins: ownedSkins.length,
       );
@@ -912,7 +916,7 @@ class ProgressStore {
       elapsedMinutes: now.difference(last).inSeconds / 60,
       pendingMinutes: stallPendingMinutes,
       carry: _prefs.getDouble(_stallCarryKey) ?? 0,
-      pausedMinutes: overlapMinutes(last, now, pauseEnd?.subtract(StallEventRules.pause), pauseEnd),
+      pausedMinutes: overlapMinutes(last, now, _time(_stallPauseFromKey) ?? pauseEnd?.subtract(StallEventRules.legacyPause), pauseEnd),
       boostedMinutes: overlapMinutes(last, now, boostEnd?.subtract(StallEventRules.boost), boostEnd),
     );
   }
@@ -929,6 +933,7 @@ class ProgressStore {
   static String stallEventSlot(DateTime at) =>
       '${_dateKey(at)}|${at.hour < StallEventRules.splitHour ? 'am' : 'pm'}';
   static const _stallPauseUntilKey = 'stall_pause_until';
+  static const _stallPauseFromKey = 'stall_pause_from';
   static const _stallBoostUntilKey = 'stall_boost_until';
 
   /// 暫停營業（被警察抓到）到什麼時候；沒有暫停是 null。
@@ -992,9 +997,23 @@ class ProgressStore {
     await settleStall();
     final taken = confiscation(stallPending);
     await _prefs.setInt(_stallPendingKey, stallPending - taken);
-    await _prefs.setString(_stallPauseUntilKey, _clock().add(StallEventRules.pause).toIso8601String());
+    final now = _clock();
+    await _prefs.setString(_stallPauseFromKey, now.toIso8601String());
+    await _prefs.setString(_stallPauseUntilKey, now.add(StallEventRules.pause).toIso8601String());
     Economy.event('stall_police', {'escaped': 0, 'taken': taken});
     return taken;
+  }
+
+  /// 看完廣告馬上復業：先把暫停到現在的帳結清（暫停的這段不算營業），再拿掉暫停。沒在暫停回傳 false。
+  Future<bool> reopenStall() async {
+    final until = stallPausedUntil;
+    if (until == null) return false;
+    await settleStall();
+    final left = until.difference(_clock()).inMinutes;
+    await _prefs.remove(_stallPauseUntilKey);
+    await _prefs.remove(_stallPauseFromKey);
+    Economy.event('stall_reopen_ad', {'minutes_left': left});
+    return true;
   }
 
   /// 躲過警察：拿機靈獎。

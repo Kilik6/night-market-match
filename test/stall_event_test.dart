@@ -164,7 +164,7 @@ void main() {
       now = DateTime(2026, 12, 20, 23, 30);
       expect((await store.rollDailyStallEvent(SeqRandom(always)))!.event, StallEvent.police);
       await store.policeCaught();
-      now = DateTime(2026, 12, 21, 0, 10);
+      now = DateTime(2026, 12, 20, 23, 45);
       expect(await store.rollDailyStallEvent(SeqRandom(always)), isNull, reason: '還在暫停營業');
       now = DateTime(2026, 12, 21, 0, 31);
       expect(await store.rollDailyStallEvent(SeqRandom(always)), isNull, reason: '暫停結束了，但離上次不到 3 小時');
@@ -179,17 +179,39 @@ void main() {
       expect(await store.rollDailyStallEvent(SeqRandom([0.0]), force: StallEvent.police), isNull);
     });
 
-    test('警察抓到：沒收 20%，暫停營業 1 小時不賣，之後恢復', () async {
+    test('警察抓到：沒收 20%，暫停營業 20 分鐘不賣，之後恢復', () async {
       final store = await veteran(pending: 200);
       expect((await store.rollDailyStallEvent(SeqRandom([0.1, 0.1])))!.event, StallEvent.police);
       expect(await store.policeCaught(), 40);
       expect(store.stallPending, 160);
-      expect(store.stallPausedUntil, now.add(const Duration(hours: 1)));
-      now = now.add(const Duration(minutes: 59));
+      expect(store.stallPausedUntil, now.add(const Duration(minutes: 20)));
+      now = now.add(const Duration(minutes: 19));
       expect(store.stallPendingPreview, 160, reason: '暫停中沒有收入');
-      now = now.add(const Duration(minutes: 61)); // 抓到後 2 小時
+      now = now.add(const Duration(minutes: 61)); // 抓到後 80 分鐘：營業 1 小時
       expect(store.stallPausedUntil, isNull);
       expect(store.stallPendingPreview, 160 + 15, reason: '恢復後一小時 5 位 × 3');
+    });
+
+    test('看廣告馬上復業：暫停到現在不算收入，之後照常賣；沒暫停時不能用', () async {
+      final store = await veteran(pending: 200);
+      expect(await store.reopenStall(), isFalse);
+      await store.rollDailyStallEvent(SeqRandom([0.1, 0.1]));
+      await store.policeCaught();
+      now = now.add(const Duration(minutes: 5));
+      expect(await store.reopenStall(), isTrue);
+      expect(store.stallPausedUntil, isNull);
+      expect(prefs.getString('stall_pause_until'), isNull);
+      expect(prefs.getString('stall_pause_from'), isNull);
+      expect(store.stallPending, 160, reason: '暫停那 5 分鐘沒收入');
+      now = now.add(const Duration(hours: 1));
+      expect(store.stallPendingPreview, 160 + 15, reason: '復業後一小時 5 位 × 3');
+    });
+
+    test('舊版存的一小時暫停（沒有開始時間）照舊算到結束', () async {
+      final store = await veteran(pending: 200);
+      await prefs.setString('stall_pause_until', now.add(const Duration(minutes: 30)).toIso8601String());
+      now = now.add(const Duration(minutes: 90));
+      expect(store.stallPendingPreview, 200 + 15, reason: '舊暫停還剩 30 分鐘，之後營業 1 小時 5 位 × 3');
     });
 
     test('躲過警察：不扣錢，拿機靈獎 10 金幣', () async {

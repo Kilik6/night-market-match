@@ -118,12 +118,14 @@ class _StallPhoto extends StatelessWidget {
 /// 警察來了：限時把擺攤的東西全點掉收進推車（雞排和粉罐從上架的 [flavors] 裡挑）。
 /// 點到的東西飛進推車，收完演一段推車溜走、警察撲空的動畫（點一下可以跳過）。結束後在同一個框裡顯示結果，按「好」關掉。
 /// 成功呼叫 [onEscaped]、失敗呼叫 [onCaught]（回傳沒收多少）。回傳有沒有躲過。
+/// 有 [onReopen] 時，被抓的結果下面多一顆「看廣告，馬上復業」（回傳有沒有復業成功）。
 Future<bool> showPoliceGame(
   BuildContext context, {
   required List<CutletFlavor> flavors,
   required int seconds,
   required Future<void> Function() onEscaped,
   required Future<int> Function() onCaught,
+  Future<bool> Function()? onReopen,
   SoundService? sounds,
   Random? random,
   StallLook look = StallLook.cart,
@@ -138,6 +140,7 @@ Future<bool> showPoliceGame(
           seconds: seconds,
           onEscaped: onEscaped,
           onCaught: onCaught,
+          onReopen: onReopen,
           sounds: sounds,
           random: random,
           look: look),
@@ -152,6 +155,7 @@ class _PoliceGame extends StatefulWidget {
       required this.seconds,
       required this.onEscaped,
       required this.onCaught,
+      this.onReopen,
       this.sounds,
       this.random,
       this.look = StallLook.cart});
@@ -164,6 +168,7 @@ class _PoliceGame extends StatefulWidget {
   final int seconds;
   final Future<void> Function() onEscaped;
   final Future<int> Function() onCaught;
+  final Future<bool> Function()? onReopen;
 
   @override
   State<_PoliceGame> createState() => _PoliceGameState();
@@ -220,6 +225,23 @@ class _PoliceGameState extends State<_PoliceGame> with TickerProviderStateMixin 
   /// 結果：null 還在玩；true 躲過；false 被抓。
   bool? _escaped;
   int _taken = 0;
+
+  /// 看廣告復業：播放中、已經復業。
+  bool _reopening = false;
+  bool _reopened = false;
+
+  Future<void> _reopen() async {
+    final reopen = widget.onReopen;
+    if (reopen == null || _reopening || _reopened) return;
+    setState(() => _reopening = true);
+    final ok = await reopen();
+    if (mounted) {
+      setState(() {
+        _reopening = false;
+        _reopened = ok;
+      });
+    }
+  }
 
   /// 上一次播滴答時還剩幾秒（整數），每少一秒「滴、答」交替一聲。
   late int _tickedAt = widget.seconds;
@@ -307,7 +329,17 @@ class _PoliceGameState extends State<_PoliceGame> with TickerProviderStateMixin 
           else if (_taken > 0)
             TicketStrip(label: l10n.eventPoliceTaken, price: '-${CoinText.marker} $_taken'),
           if (escaped || _taken > 0) const SizedBox(height: 14),
-          StallDialogNote(escaped ? l10n.event04 : l10n.event06),
+          StallDialogNote(escaped
+              ? l10n.event04
+              : (_reopened ? l10n.eventReopenDone : l10n.event06(StallEventRules.pause.inMinutes))),
+          if (!escaped && widget.onReopen != null && !_reopened) ...[
+            const SizedBox(height: 12),
+            StallDialogButton(
+                key: const ValueKey('police_reopen_ad'),
+                label: l10n.eventReopenAd,
+                onTap: _reopening ? null : _reopen,
+                primary: false),
+          ],
         ],
       );
     }

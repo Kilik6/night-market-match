@@ -2,7 +2,7 @@ import 'dart:math';
 
 /// 我的攤位的突發事件：一天兩個時段（中午 12 點前、後）各一次，進夜市街時發生。
 enum StallEvent {
-  /// 警察來了：5 秒「快收攤！」小遊戲，失敗沒收還沒領的收入、暫停營業。
+  /// 警察來了：5 秒「快收攤！」小遊戲，失敗沒收還沒領的收入、暫停營業（看廣告可以馬上復業）。
   police,
 
   /// 網紅來打卡：接下來一段時間客人加倍。
@@ -28,8 +28,11 @@ abstract final class StallEventRules {
   /// 警察抓到沒收多少比例的還沒領收入。
   static const confiscateRate = 0.2;
 
-  /// 警察抓到暫停營業多久。
-  static const pause = Duration(hours: 1);
+  /// 警察抓到暫停營業多久（看廣告可以馬上復業）。
+  static const pause = Duration(minutes: 20);
+
+  /// 舊版暫停一小時：存檔沒記開始時間（stall_pause_from）時，用結束時間往回推這麼久。
+  static const legacyPause = Duration(hours: 1);
 
   /// 躲過警察的機靈獎。
   static const escapeReward = 10;

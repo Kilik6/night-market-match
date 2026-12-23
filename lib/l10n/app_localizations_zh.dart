@@ -1572,6 +1572,28 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settings27 => '開源授權';
 
   @override
+  String get settingsContact => '聯絡我們';
+
+  @override
+  String get settingsContactHint => '問題回報、意見、檢舉都可以寫信給我們';
+
+  @override
+  String get settingsContactSubject => '夜市翻牌 意見回饋';
+
+  @override
+  String settingsContactBody(String version, String system) {
+    return '\n\n\n——\n版本：$version\n系統：$system';
+  }
+
+  @override
+  String settingsContactFallback(String email) {
+    return '這支手機沒有設定寄信 App，請寄信到 $email';
+  }
+
+  @override
+  String get settingsPrivacy => '隱私權政策';
+
+  @override
   String shop01(Object _storeValue) {
     return '金幣不夠，還差 🪙 $_storeValue';
   }
@@ -2842,7 +2864,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get event05 => '被抓到了…';
 
   @override
-  String get event06 => '暫停營業 1 小時，先休息一下吧';
+  String event06(int minutes) {
+    return '暫停營業 $minutes 分鐘，先休息一下吧';
+  }
 
   @override
   String get event07 => '好';
@@ -2888,7 +2912,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get event19 => '哇！警察來了！';
 
   @override
-  String get event20 => '沒收！一小時後再來擺！';
+  String event20(int minutes) {
+    return '沒收！$minutes 分鐘後再來擺！';
+  }
+
+  @override
+  String get eventReopenAd => '▶ 看廣告，馬上復業';
+
+  @override
+  String get eventReopenDone => '復業了！客人又上門囉';
 
   @override
   String get event21 => '嘿嘿，跑得快！';

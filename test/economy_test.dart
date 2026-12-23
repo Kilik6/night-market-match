@@ -102,9 +102,39 @@ void main() {
     expect(events.single.$2, containsPair('coins', 6400));
     expect(events.single.$2, containsPair('stall_level', 1));
     expect(events.single.$2, containsPair('stall_dishes', 1));
+    expect(events.single.$2, containsPair('stall_stock', StallStats(level: 1, dishes: 1, stock: 0).maxStock),
+        reason: '剛開張食材是滿的');
+    expect(events.single.$2, containsPair('stall_stock_max', StallStats(level: 1, dishes: 1, stock: 0).maxStock));
+    expect(events.single.$2, containsPair('tour_cleared', 0));
     expect(Economy.coinsRange(6400), '5k-20k');
     expect(Economy.coinsRange(0), '0-999');
     expect(Economy.coinsRange(80000), '50k+');
+  });
+
+  test('開遊戲記的食材是現在實際剩的（扣掉上次結算後賣掉的）、走透透過了幾攤；沒開張不送食材', () async {
+    final store = await load({'coins': 0, 'stars_0': 3, 'stars_1': 1, 'stars_4': 2});
+    store.logEconomySnapshot();
+    expect(events.last.$2, containsPair('tour_cleared', 3));
+    expect(events.last.$2.containsKey('stall_stock'), isFalse, reason: '還沒開張');
+
+    await store.addCoins(StallStats.openCost);
+    await store.openStall();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('stall_stock', 10);
+    await prefs.setString('stall_last', now.subtract(const Duration(hours: 3)).toIso8601String());
+    events.clear();
+    store.logEconomySnapshot();
+    final stock = events.single.$2['stall_stock']! as int;
+    expect(stock, lessThan(10), reason: '過了 3 小時有客人買走');
+    expect(stock, greaterThanOrEqualTo(0));
+  });
+
+  test('食材分段：賣光、1/4 以下、一半以下、一半以上、滿的', () {
+    expect(Economy.stockRange(0, 40), 'empty');
+    expect(Economy.stockRange(10, 40), 'low');
+    expect(Economy.stockRange(20, 40), 'half');
+    expect(Economy.stockRange(30, 40), 'most');
+    expect(Economy.stockRange(40, 40), 'full');
   });
 
   test('攤位：開張、食材賣光、領收入（有沒有放到上限、看廣告）、升級和解鎖新功能都記', () async {
