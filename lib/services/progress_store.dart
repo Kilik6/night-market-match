@@ -10,6 +10,7 @@ import '../game/card_skins.dart';
 import '../game/cooking.dart';
 import '../game/cutlet_flavor.dart';
 import '../game/daily_challenge.dart';
+import '../game/game_booth.dart';
 import '../game/goldfish_game.dart';
 import '../game/items.dart';
 import '../game/night_market_data.dart';
@@ -426,6 +427,31 @@ class ProgressStore {
     await _prefs.setInt('fish_best', count);
     return true;
   }
+
+  // ---------- 遊戲攤開幕（[GameBooth]） ----------
+
+  /// 更新前就玩過的老玩家：不用等開幕。
+  bool boothVeteran(GameBooth booth) => switch (booth) {
+        GameBooth.goldfish => fishRounds > 0 || fishBest > 0 || fishBestScore > 0,
+      };
+
+  /// 開幕了沒：走透透過到第 [GameBooth.level] 攤，或本來就玩過。
+  bool boothOpen(GameBooth booth) => levelsCleared >= booth.level || boothVeteran(booth);
+
+  /// 還差幾攤開幕。
+  int boothLevelsLeft(GameBooth booth) => max(0, booth.level - levelsCleared);
+
+  /// 剛開幕、還沒在夜市街播過開幕動畫。
+  bool boothOpeningPending(GameBooth booth) =>
+      levelsCleared >= booth.level && !boothVeteran(booth) && !(_prefs.getBool('booth_opened_${booth.name}') ?? false);
+
+  Future<void> markBoothOpened(GameBooth booth) => _prefs.setBool('booth_opened_${booth.name}', true);
+
+  /// 開幕送的「第一次免費」還沒用（也當作攤位上的紅點：玩過第一次就消失）。
+  bool boothFreePlay(GameBooth booth) =>
+      boothOpen(booth) && !boothVeteran(booth) && !(_prefs.getBool('booth_free_${booth.name}') ?? false);
+
+  Future<void> useBoothFreePlay(GameBooth booth) => _prefs.setBool('booth_free_${booth.name}', true);
 
   // ---------- 成就 ----------
 

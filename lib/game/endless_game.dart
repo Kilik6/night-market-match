@@ -9,7 +9,7 @@ import 'night_market_data.dart';
 /// - 桌子固定 [columns]×[rows] = [capacity] 格，開局先上一組並翻開讓玩家記。
 /// - 老闆一直上菜：每翻一次牌（兩張）累積 [serveRate] 組，滿一組就蓋著上桌；每吃一組，上菜就再快一點。
 /// - 每翻錯 [missesPerPenalty] 次，老闆多加一組菜。
-/// - 吃滿 [mixedServeFrom] 組後老闆認真了：新上桌的兩張不再是一對，要記得之前翻過的牌（見 [_serveMixed]）。
+/// - 新上桌的兩張一定是一對：熟練的玩家可以一直吃下去刷分。
 /// - 要上菜但桌子已經塞滿，遊戲結束（可以看廣告「喝酸梅湯」收掉幾組繼續，每輪一次）。
 /// - 連續配對拿連擊；連續配對 [feverAt] 組進入「大胃王時間」，接下來 [feverMatches] 組分數 ×[feverMultiplier]。
 /// - 把桌上全部吃光拿獎勵（[allClearBonusFor]），下一波一次上好幾組並翻開讓玩家記。
@@ -45,10 +45,6 @@ class EndlessGame {
   /// 每吃一組再快 [serveRateStep]，最快每翻一次就上一組。
   static const serveRateStart = 0.2;
   static const serveRateStep = 0.003;
-
-  /// 吃滿幾組後，新上桌的兩張不再是一對。前面故意讓新的兩張一定成對，翻起來爽快；
-  /// 一直這樣的話，只翻新的牌就永遠不會輸。
-  static const mixedServeFrom = 100;
 
   /// 連續配對幾組進入「大胃王時間」。
   static const feverAt = 5;
@@ -234,9 +230,6 @@ class EndlessGame {
   /// 最近一次配對剛好開啟「大胃王時間」。
   bool feverJustStarted = false;
 
-  /// 最近一次配對剛好滿 [mixedServeFrom] 組：老闆認真了。
-  bool mixedJustStarted = false;
-
   /// 最近一次吃光拿到的分數。
   int lastClearBonus = 0;
 
@@ -312,7 +305,6 @@ class EndlessGame {
     lastCombo = 1;
     lastFever = false;
     feverJustStarted = false;
-    mixedJustStarted = false;
     lastClearBonus = 0;
     lastServedPairs = 0;
     _serveWave();
@@ -353,30 +345,6 @@ class EndlessGame {
       counts[f] = (counts[f] ?? 0) + 1;
     }
     return counts;
-  }
-
-  /// 桌上落單的小吃：另一半還沒上桌（最多兩種）。
-  List<Food> get _singles => [
-        for (final MapEntry(:key, :value) in _counts.entries)
-          if (value == 1) key
-      ];
-
-  /// 上兩張不一樣的菜：一張是桌上某張落單的另一半，一張是新的小吃（換它落單，下次再補）；
-  /// 桌上沒有落單的就上兩種新的小吃。沒有兩個空位時回傳 false。
-  bool _serveMixed() {
-    if (capacity - cardCount < 2) return false;
-    final singles = _singles;
-    final onTable = _counts.keys.toSet();
-    final fresh = _pool.where((f) => !onTable.contains(f)).toList()..shuffle(_random);
-    if (singles.isEmpty) {
-      if (fresh.length < 2) return _servePair();
-      _place(fresh.take(2));
-    } else if (fresh.isEmpty) {
-      _place(singles);
-    } else {
-      _place([singles[_random.nextInt(singles.length)], fresh.first]);
-    }
-    return true;
   }
 
   /// 蓋著放到隨機的空位。
@@ -435,7 +403,7 @@ class EndlessGame {
       pairs++;
     }
     for (var i = 0; i < pairs; i++) {
-      if (!(matches >= mixedServeFrom ? _serveMixed() : _servePair())) {
+      if (!_servePair()) {
         isEnded = true;
         return;
       }
@@ -500,7 +468,6 @@ class EndlessGame {
     score += lastPoints;
     combo = min(combo + 1, comboCap);
     matches++;
-    mixedJustStarted = matches == mixedServeFrom;
     consecutiveMisses = 0;
     matchesSinceBossHint++;
 
