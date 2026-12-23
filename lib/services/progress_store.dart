@@ -192,6 +192,10 @@ class ProgressStore {
         stallOpened: stallOpened,
         stallLevel: stallLevel,
         stallDishes: stallFlavors.length,
+        // 上次結算後還在賣：送現在實際剩的份數
+        stallStock: stallOpened ? _stockAt(_clock()) : 0,
+        stallStockMax: stallStats.maxStock,
+        tourCleared: levelsCleared,
         gearLevels: GearType.values.fold(0, (sum, g) => sum + gearLevel(g)),
         skins: ownedSkins.length,
       );

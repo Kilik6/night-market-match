@@ -84,12 +84,16 @@ class Economy {
             });
   }
 
-  /// 開遊戲時記一次目前狀況：金幣存量、攤位、裝備、卡背，也設成使用者屬性方便分群。
+  /// 開遊戲時記一次目前狀況：金幣存量、攤位（含食材剩幾份）、走透透過了幾攤、裝備、卡背，
+  /// 也設成使用者屬性方便分群。
   static void snapshot({
     required int coins,
     required bool stallOpened,
     required int stallLevel,
     required int stallDishes,
+    required int stallStock,
+    required int stallStockMax,
+    required int tourCleared,
     required int gearLevels,
     required int skins,
   }) {
@@ -98,6 +102,10 @@ class Economy {
       'coins': coins,
       'stall_level': stallOpened ? stallLevel : 0,
       'stall_dishes': stallOpened ? stallDishes : 0,
+      // 還沒開張沒有食材，不送（免得被當成「賣光」）
+      if (stallOpened) 'stall_stock': stallStock,
+      if (stallOpened) 'stall_stock_max': stallStockMax,
+      'tour_cleared': tourCleared,
       'gear_levels': gearLevels,
       'skins': skins,
     };
@@ -105,7 +113,18 @@ class Economy {
       await a.logEvent(name: 'economy_snapshot', parameters: params);
       await a.setUserProperty(name: 'coins_range', value: coinsRange(coins));
       await a.setUserProperty(name: 'stall_level', value: '${stallOpened ? stallLevel : 0}');
+      await a.setUserProperty(name: 'tour_cleared', value: '$tourCleared');
+      await a.setUserProperty(name: 'stall_stock', value: stallOpened ? stockRange(stallStock, stallStockMax) : 'closed');
     });
+  }
+
+  /// 食材剩多少，分成幾段給使用者屬性（數字太散不好分群）：賣光、1/4 以下、一半以下、一半以上、滿的。
+  static String stockRange(int stock, int max) {
+    if (stock <= 0) return 'empty';
+    if (stock >= max) return 'full';
+    if (stock * 4 <= max) return 'low';
+    if (stock * 2 <= max) return 'half';
+    return 'most';
   }
 
   /// 一般事件（參數只能是數字或字串）。不記玩家名字、攤位名稱這類個人資料。
