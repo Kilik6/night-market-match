@@ -9,6 +9,7 @@ import '../game/cooking.dart';
 import '../game/cutlet_flavor.dart';
 import '../game/night_market_data.dart';
 import '../l10n/l10n.dart';
+import '../services/economy.dart';
 import '../services/sound_service.dart';
 import '../widgets/cooking_art.dart';
 import '../widgets/flavor_cutlet.dart';
@@ -326,6 +327,7 @@ class CookingScreenState extends State<CookingScreen> with SingleTickerProviderS
     final grade = orderGrade(all);
     final tip = store.stallOrderTip(all);
     final cost = store.stallOrderCost;
+    final bonus = store.skinBonus(CoinSource.stallOrder, tip);
     final streak = store.stallStreakAfter(all);
     final popularity = all.fold(0, (sum, g) => sum + StallOrderRules.popularityGain(g)) + StallOrderRules.orderPopularity;
     _sounds.play(grade == CookGrade.poor ? Sfx.lose : Sfx.win);
@@ -338,7 +340,7 @@ class CookingScreenState extends State<CookingScreen> with SingleTickerProviderS
           CookGrade.good => l10n.cook24,
           CookGrade.poor => l10n.cook25,
         },
-        emphasisLine: all.length > 1 ? 4 : 3,
+        emphasisLine: (all.length > 1 ? 4 : 3) + (bonus > 0 ? 1 : 0),
         lines: [
           switch (grade) {
             CookGrade.perfect => l10n.cook26,
@@ -349,13 +351,14 @@ class CookingScreenState extends State<CookingScreen> with SingleTickerProviderS
             l10n.cookGrades(all.where((g) => g == CookGrade.perfect).length, all.where((g) => g == CookGrade.good).length,
                 all.where((g) => g == CookGrade.poor).length),
           l10n.cook29(tip),
+          if (bonus > 0) l10n.skinBonusLine(bonus),
           l10n.cook40(cost, store.stallOrderStock),
-          l10n.cook41(tip - cost),
+          l10n.cook41(tip + bonus - cost),
           l10n.cookPopularity(popularity),
           if (StallOrderRules.streakBonusPercent(streak) > 0) l10n.cookStreak(streak, StallOrderRules.streakBonusPercent(streak)),
         ],
         adLabel: l10n.cook42,
-        primaryLabel: l10n.cook43(tip - cost),
+        primaryLabel: l10n.cook43(tip + bonus - cost),
         primaryAsLink: true,
         leaveLabel: l10n.cook31,
         // 右上角 X 一樣拿得到小費

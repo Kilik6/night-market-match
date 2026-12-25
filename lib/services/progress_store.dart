@@ -152,17 +152,59 @@ class ProgressStore {
   DateTime get now => _clock();
 
   /// 加金幣（[source] 記到經濟統計，[ad] 是看廣告多拿的）。扣金幣請用 [_spendCoins]。
-  Future<void> addCoins(int amount, {CoinSource? source, bool ad = false}) async {
+  /// 玩出來的金幣另外加上卡背加成（[skinBonus]），回傳加成多給了幾枚。
+  Future<int> addCoins(int amount, {CoinSource? source, bool ad = false}) async {
+    final bonus = source == null ? 0 : skinBonus(source, amount);
+    final total = amount + bonus;
     // 記憶體裡的數字要在第一個 await 之前就改好，連點兩次才不會都用舊的金額算
     final writes = [
       _keepEarnedBaseline(),
-      _prefs.setInt(_coinsKey, coins + amount),
-      if (source != null && amount > 0 && !_boughtSources.contains(source))
-        _prefs.setInt(_coinsEarnedKey, coinsEarned + amount),
+      _prefs.setInt(_coinsKey, coins + total),
+      if (source != null && total > 0 && !_boughtSources.contains(source))
+        _prefs.setInt(_coinsEarnedKey, coinsEarned + total),
     ];
-    if (source != null) Economy.earn(source, amount, ad: ad);
+    if (source != null) Economy.earn(source, total, ad: ad);
     await Future.wait(writes);
+    return bonus;
   }
+
+  /// 哪些金幣收入算「玩出來的」、對應哪種卡背加成；其他（簽到、任務、轉盤、儲值…）沒有加成。
+  static SkinPerk? _perkFor(CoinSource source) => switch (source) {
+        CoinSource.tour => SkinPerk.tour,
+        CoinSource.endless => SkinPerk.endless,
+        CoinSource.dailyChallenge => SkinPerk.daily,
+        CoinSource.goldfish => SkinPerk.goldfish,
+        CoinSource.stall => SkinPerk.stall,
+        CoinSource.stallOrder => SkinPerk.stallOrder,
+        _ => null,
+      };
+
+  /// 收藏加成：擁有越多款卡背，玩出來的金幣越多。
+  int get skinCollectionPercent => SkinBonusRules.collection(ownedSkins.length);
+
+  /// [source] 這種金幣現在的卡背加成 %：裝備中的卡背效果加上收藏加成。
+  int skinBonusPercent(CoinSource source) {
+    final perk = _perkFor(source);
+    if (perk == null) return 0;
+    return skinById(equippedSkin).perkFor(perk) + skinCollectionPercent;
+  }
+
+  /// 拿到 [amount] 枚 [source] 金幣時，卡背加成多給幾枚（無條件捨去）。
+  int skinBonus(CoinSource source, int amount) => amount <= 0 ? 0 : amount * skinBonusPercent(source) ~/ 100;
+
+  /// 有還沒擁有、金幣又買得起的卡背（商店亮紅點）。
+  bool get skinAffordable {
+    final owned = ownedSkins;
+    return cardSkins.any((s) => s.buyable && skinStallReady(s) && !owned.contains(s.id) && s.price <= coins);
+  }
+
+  /// 還沒有任何卡背加成（只有預設的紅燈籠），金幣又夠買一款：過關結算提醒可以去買。
+  bool get skinTipDue => ownedSkins.length <= 1 && skinAffordable;
+
+  /// 卡背加成的公告看過了沒（更新後跳一次）。
+  bool get skinIntroShown => _prefs.getBool(_skinIntroShownKey) ?? false;
+  static const _skinIntroShownKey = 'skin_intro_shown';
+  Future<void> markSkinIntroShown() => _prefs.setBool(_skinIntroShownKey, true);
 
   /// 累計賺過的金幣（不含儲值買的），圖鑑的金幣收藏用。
   /// 更新前就在玩的人沒有紀錄：第一次加減金幣前，先用當時持有的金幣當起點。
@@ -247,9 +289,12 @@ class ProgressStore {
   Future<void> _grantSkin(String id) =>
       _prefs.setStringList(_ownedSkinsKey, {...ownedSkins, id}.where((s) => s != defaultSkinId).toList());
 
-  /// 用金幣買卡背。金幣不夠、已經擁有或只能靠成就、禮包取得就回傳 false。
+  /// 卡背要求的攤車等級到了沒（沒要求的一律 true）。
+  bool skinStallReady(CardSkin skin) => skin.stallLevel == null || stallLevel >= skin.stallLevel!;
+
+  /// 用金幣買卡背。金幣不夠、已經擁有、攤車等級不夠或只能靠成就、禮包取得就回傳 false。
   Future<bool> buySkin(CardSkin skin) async {
-    if (!skin.buyable || ownedSkins.contains(skin.id) || coins < skin.price) return false;
+    if (!skin.buyable || !skinStallReady(skin) || ownedSkins.contains(skin.id) || coins < skin.price) return false;
     await _spendCoins(skin.price, 'skin_${skin.id}');
     await _grantSkin(skin.id);
     return true;
@@ -1190,7 +1235,7 @@ class ProgressStore {
   bool get stallOrderStockShort => stallStock < stallOrderStock;
 
   /// 做好端給客人：收掉訂單、付成本（金幣和食材）、拿小費（[doubled] 是看廣告，只有小費加倍）。
-  /// 回傳小費和成本；訂單已經不在了回傳 null（什麼都不扣）。
+  /// 回傳小費（含卡背加成）和成本；訂單已經不在了回傳 null（什麼都不扣）。
   /// 做菜途中訂單剛好過期也照樣算（客人看到菜端出來了）：先收掉訂單再結算，結算才不會把它當成過期。
   /// 做好的每一份和整張單都會加人氣；同一批連續完美的張數記下來（這批走完就歸零），[streak] 是做完這張後的張數。
   Future<({int tip, int cost, int streak})?> serveStallOrder(String foodId, List<CookGrade> grades,
@@ -1209,7 +1254,7 @@ class ProgressStore {
     await _prefs.setBool(_stallMissedKey, false);
     await _prefs.setInt(_stallStreakKey, lastOfBatch ? 0 : streak);
     await _prefs.setInt(_stallStockKey, max(0, stallStock - portions));
-    await addCoins(tip, source: CoinSource.stallOrder, ad: doubled);
+    final bonus = await addCoins(tip, source: CoinSource.stallOrder, ad: doubled);
     await _spendCoins(min(cost, coins), 'stall_order_cost');
     Economy.event('stall_order_served', {
       'tip': tip,
@@ -1218,7 +1263,7 @@ class ProgressStore {
       'steps': grades.length,
       'ad': doubled ? 1 : 0,
     });
-    return (tip: tip, cost: cost, streak: streak);
+    return (tip: tip + bonus, cost: cost, streak: streak);
   }
 
   /// 不寫入存檔，估算現在可以領多少（首頁、夜市街提醒用）。
@@ -1348,13 +1393,14 @@ class ProgressStore {
   /// 攤位累計領到的收入（不含看廣告加倍的部分），收入王排行榜用。1.0.12 起才開始記。
   int get stallIncomeTotal => _prefs.getInt('stall_income_total') ?? 0;
 
-  /// 領走累積的收入（看廣告領雙倍），回傳領到的金幣。
+  /// 領走累積的收入（看廣告領雙倍），回傳領到的金幣（含卡背加成）。
   Future<int> collectStall({bool doubled = false}) async {
     // 先換週：上週的成績結算完，這次領的才算進新的一週
     await syncRival();
     await settleStall();
     final pending = stallPending;
     final got = pending * (doubled ? 2 : 1);
+    final bonus = skinBonus(CoinSource.stall, got);
     if (pending > 0) {
       final minutes = stallPendingMinutes.round();
       Economy.event('stall_collect', {
@@ -1373,7 +1419,7 @@ class ProgressStore {
       _prefs.setDouble(_stallPendingMinutesKey, 0),
       if (got > 0) addCoins(got, source: CoinSource.stall, ad: doubled),
     ]);
-    return got;
+    return got + bonus;
   }
 
   // ---------- 隔壁攤每週擂台 ----------

@@ -226,6 +226,9 @@ class EndlessScreenState extends State<EndlessScreen> with WidgetsBindingObserve
   /// 這一輪已經發了多少金幣。桌子塞滿就先發，喝酸梅湯繼續吃的話，下次只補多賺的。
   int _paidCoins = 0;
 
+  /// 這一輪卡背加成多給了幾枚（每次發金幣各自算，加起來）。
+  int _paidBonus = 0;
+
   /// 桌子塞滿時存成績的工作，離開和結算視窗都要等它做完。
   Future<void>? _saved;
 
@@ -339,6 +342,7 @@ class EndlessScreenState extends State<EndlessScreen> with WidgetsBindingObserve
     };
     _roundCounted = false;
     _paidCoins = 0;
+    _paidBonus = 0;
     _saved = null;
     _message = _introText;
     // 每日挑戰一天只能玩一次，一開始就記下來
@@ -511,7 +515,7 @@ class EndlessScreenState extends State<EndlessScreen> with WidgetsBindingObserve
   Future<void> _payCoins() async {
     final owed = max(0, _game.coinsEarned - _paidCoins);
     _paidCoins += owed;
-    if (owed > 0) await _store.addCoins(owed, source: _coinSource);
+    if (owed > 0) _paidBonus += await _store.addCoins(owed, source: _coinSource);
   }
 
   /// 桌子塞滿（或每日挑戰翻完）當下就存分數、發金幣：結算視窗還沒跳出來就離開、或看廣告時 App 被關掉，都不會白玩。
@@ -876,6 +880,7 @@ class EndlessScreenState extends State<EndlessScreen> with WidgetsBindingObserve
           else
             l10n.endless46(_store.endlessBest),
           l10n.endless47(coins),
+          if (_paidBonus > 0) l10n.skinBonusLine(_paidBonus * (_coinsDoubled ? 2 : 1)),
           for (final a in newAchievements) l10n.endless48(a.name),
         ],
         // 總分那一行放大（前面有「吃了幾組」，全部吃光過的話再多一行）
@@ -915,7 +920,7 @@ class EndlessScreenState extends State<EndlessScreen> with WidgetsBindingObserve
         await _store.addCoins(coins, source: _coinSource, ad: true); // 結算時發過一份，再補一份
         if (!mounted) return;
         _sounds.play(Sfx.coin);
-        _toast(l10n.endless54(coins * 2));
+        _toast(l10n.endless54((coins + _paidBonus) * 2));
         _leave();
       } else {
         await _showEndDialog(); // 廣告沒播成功，回到結算視窗

@@ -1338,9 +1338,10 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
             ),
           ),
         ),
+      // 「遊戲攤解鎖囉！」一定排成一行：框放寬，真的放不下就整個等比縮小，不換行
       Positioned(
-        left: (cx - 130) * k,
-        width: 260 * k,
+        left: (cx - 170) * k,
+        width: 340 * k,
         top: 285 * k,
         child: IgnorePointer(
           child: Opacity(
@@ -1348,19 +1349,24 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
             child: Transform.scale(
               scale: banner,
               child: Center(
-                child: Container(
-                  key: const ValueKey('street_booth_banner'),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF3F8FD6),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: StreetColors.gold, width: 2.5),
-                    boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 8, offset: Offset(0, 3))],
-                  ),
-                  child: Text(
-                    l10n.boothOpenBanner,
-                    style: const TextStyle(
-                        color: StreetColors.gold, fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: 2),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Container(
+                    key: const ValueKey('street_booth_banner'),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF3F8FD6),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: StreetColors.gold, width: 2.5),
+                      boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 8, offset: Offset(0, 3))],
+                    ),
+                    child: Text(
+                      l10n.boothOpenBanner,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: const TextStyle(
+                          color: StreetColors.gold, fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: 2),
+                    ),
                   ),
                 ),
               ),
@@ -1488,10 +1494,10 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
             ),
           ),
         ),
-      // 開張大吉！
+      // 開張大吉！一定排成一行：框放寬，真的放不下就整個等比縮小，不換行
       Positioned(
-        left: (cx - 120) * k,
-        width: 240 * k,
+        left: (cx - 170) * k,
+        width: 340 * k,
         top: 285 * k,
         child: IgnorePointer(
           child: Opacity(
@@ -1499,22 +1505,27 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
             child: Transform.scale(
               scale: banner,
               child: Center(
-                child: Container(
-                  key: const ValueKey('street_opening_banner'),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: StreetColors.red,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: StreetColors.gold, width: 2.5),
-                    boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 8, offset: Offset(0, 3))],
-                  ),
-                  child: Text(
-                    l10n.street62,
-                    style: const TextStyle(
-                      color: StreetColors.gold,
-                      fontSize: 24,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 2,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Container(
+                    key: const ValueKey('street_opening_banner'),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: StreetColors.red,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: StreetColors.gold, width: 2.5),
+                      boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 8, offset: Offset(0, 3))],
+                    ),
+                    child: Text(
+                      l10n.street62,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: const TextStyle(
+                        color: StreetColors.gold,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 2,
+                      ),
                     ),
                   ),
                 ),
@@ -1919,6 +1930,15 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
                       ),
                     ),
                   ),
+                  // 排行榜在金幣左邊（跟首頁、我的攤位、撈金魚一樣）：iPhone 才有（Game Center），Android 還沒接所以不顯示
+                  if (_launcher.leaderboards.available)
+                    IconButton(
+                      key: const ValueKey('street_leaderboard'),
+                      visualDensity: VisualDensity.compact,
+                      tooltip: l10n.home18,
+                      onPressed: _launcher.leaderboards.showAll,
+                      icon: const Icon(Icons.leaderboard_rounded, color: StreetColors.gold),
+                    ),
                   CoinBadge(coins: store.coins, onTopUp: widget.onTopUp == null ? null : _topUp),
                 ],
               ),

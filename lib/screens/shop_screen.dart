@@ -73,6 +73,7 @@ class ShopScreen extends StatefulWidget {
     ...cardSkins.where((s) => s.buyable).toList()..sort((a, b) => a.price.compareTo(b.price)),
     ...cardSkins.where((s) => s.packOnly),
     ...cardSkins.where((s) => s.achievementOnly),
+    ...cardSkins.where((s) => s.upcoming),
   ];
 
   final ProgressStore store;
@@ -570,6 +571,14 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
       _toast(l10n.shop27(skin.name));
       return;
     }
+    if (skin.upcoming) {
+      _toast(l10n.skinUpcomingToast(skin.name));
+      return;
+    }
+    if (!_store.skinStallReady(skin)) {
+      _toast(l10n.skinStallLockedToast(skin.stallLevel!, skin.name));
+      return;
+    }
     if (skin.packOnly) {
       _toast(l10n.shop28);
       _goTopUp();
@@ -626,7 +635,13 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
                   if (widget.stall == ShopStall.cards) ...[
                     Tab(text: l10n.shop31),
                     Tab(text: l10n.shop32),
-                    Tab(text: l10n.shop33),
+                    Tab(
+                      key: const ValueKey('tab_skins'),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [Text(l10n.shop33), const SizedBox(width: 4), _bonusTag(dot: _store.skinAffordable)],
+                      ),
+                    ),
                   ] else if (widget.stall == ShopStall.decor) ...[
                     for (final slot in DecorSlot.values) Tab(key: ValueKey('tab_decor_${slot.name}'), text: slot.label),
                   ] else ...[
@@ -780,7 +795,17 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
-                      child: Text(title, style: WoodText.title.copyWith(fontSize: 21)),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(title, style: WoodText.title.copyWith(fontSize: 21)),
+                          // 記憶翻牌攤賣卡背：標「加成」，買得起新卡背時亮紅點
+                          if (stall == ShopStall.cards) ...[
+                            const SizedBox(width: 8),
+                            _bonusTag(dot: _store.skinAffordable),
+                          ],
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Container(
@@ -803,6 +828,35 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
       ),
     );
   }
+
+  /// 「加成」小標籤：提醒卡背有金幣加成；[dot] 時右上角加紅點（有買得起的新卡背）。
+  Widget _bonusTag({required bool dot}) => Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            key: const ValueKey('skin_bonus_tag'),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+            decoration: BoxDecoration(color: StreetColors.red, borderRadius: BorderRadius.circular(6)),
+            child: Text(l10n.skinBonusTag,
+                style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w900, height: 1.3)),
+          ),
+          if (dot)
+            Positioned(
+              top: -4,
+              right: -4,
+              child: Container(
+                key: const ValueKey('skin_bonus_dot'),
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFF2D2D),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 1.5),
+                ),
+              ),
+            ),
+        ],
+      );
 
   /// 攤位裝潢那一格的小字：還沒開放時寫怎麼解鎖。
   String get _decorStallNote {
@@ -901,13 +955,45 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
     final owned = _store.ownedSkins;
     final equipped = _store.equippedSkin;
     final skins = _skins;
+    return Column(
+      children: [
+        _skinCollectionBanner(owned.length),
+        Expanded(child: _skinsGrid(skins, owned, equipped)),
+      ],
+    );
+  }
+
+  /// 卡背分頁上方：收藏加成現在幾 %。
+  Widget _skinCollectionBanner(int owned) => Container(
+        key: const ValueKey('skin_collection'),
+        width: double.infinity,
+        margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: NightColors.card,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: StreetColors.gold.withValues(alpha: 0.6), width: 1.5),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.skinCollection(owned, SkinBonusRules.collection(owned)),
+                style: const TextStyle(color: StreetColors.gold, fontSize: 15, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 2),
+            Text(l10n.skinCollectionHint(SkinBonusRules.perOwned, SkinBonusRules.collectionCap),
+                style: TextStyle(color: NightColors.mist, fontSize: 12, height: 1.4)),
+          ],
+        ),
+      );
+
+  Widget _skinsGrid(List<CardSkin> skins, Set<String> owned, String equipped) {
     return GridView.builder(
       padding: const EdgeInsets.all(16),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
         mainAxisSpacing: 14,
         crossAxisSpacing: 14,
-        childAspectRatio: 0.62,
+        childAspectRatio: 0.56,
       ),
       itemCount: skins.length,
       itemBuilder: (context, i) {
@@ -923,6 +1009,10 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
           label = l10n.shop42;
         } else if (skin.packOnly) {
           label = l10n.shop43;
+        } else if (skin.upcoming) {
+          label = l10n.skinUpcoming;
+        } else if (!_store.skinStallReady(skin)) {
+          label = '${l10n.skinStallLocked(skin.stallLevel!)}・🪙 ${skin.price}';
         } else {
           label = '🪙 ${skin.price}';
         }
@@ -966,6 +1056,13 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
                     ),
                     const SizedBox(height: 10),
                     Text(skin.name, style: WoodText.title.copyWith(fontSize: 15)),
+                    if (skin.perkLabel case final perk?)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(perk,
+                            key: ValueKey('skin_perk_${skin.id}'),
+                            style: const TextStyle(color: StreetColors.redInk, fontSize: 13, fontWeight: FontWeight.w800)),
+                      ),
                     const SizedBox(height: 4),
                     CoinText(
                       label,

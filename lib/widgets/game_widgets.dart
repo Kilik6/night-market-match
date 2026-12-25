@@ -157,7 +157,11 @@ class ResultDialog extends StatelessWidget {
     this.closeConfirm,
     this.primaryAsLink = false,
     this.scoreDecor,
+    this.tipLabel,
   });
+
+  /// 成績下面一行可以點的小提示（例如「金幣夠買卡背了」），點了回傳 [ResultChoice.upgrade]。
+  final String? tipLabel;
 
   /// 有廣告按鈕時，繼續的選項改成廣告下面一行小字連結（不搶看廣告的鋒頭）；
   /// 沒有廣告時照舊是黃色實心大按鈕。
@@ -366,6 +370,31 @@ class ResultDialog extends StatelessWidget {
                                     style: const TextStyle(color: NightColors.ink, fontSize: 13, height: 1.5)),
                               ),
                             ],
+                          ),
+                        ),
+                      ],
+                      if (tipLabel case final tip?) ...[
+                        const SizedBox(height: 10),
+                        Material(
+                          color: const Color(0xFFFFF1C9),
+                          borderRadius: BorderRadius.circular(10),
+                          child: InkWell(
+                            key: const ValueKey('dialog_tip'),
+                            borderRadius: BorderRadius.circular(10),
+                            onTap: () => Navigator.of(context).pop(ResultChoice.upgrade),
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(12, 9, 6, 9),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: CoinText(tip,
+                                        style: const TextStyle(
+                                            color: Color(0xFF8A4E1C), fontSize: 14, fontWeight: FontWeight.w800, height: 1.35)),
+                                  ),
+                                  const Icon(Icons.chevron_right_rounded, color: Color(0xFF8A4E1C)),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
                       ],

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../game/card_skins.dart';
 import '../game/night_market_data.dart';
 import '../theme.dart';
+import 'card_mark_art.dart';
 import 'card_patterns.dart';
 import 'food_icon.dart';
 import 'match_effects.dart';
@@ -133,7 +134,12 @@ class CardBack extends StatelessWidget {
             // 花紋只畫一次，翻牌動畫時不重畫
             RepaintBoundary(child: CustomPaint(painter: CardPatternPainter(skin))),
             CustomPaint(painter: _FramePainter(color: skin.markColor, width: width)),
-            Center(child: skin.pattern == CardPattern.mahjong ? _mahjongTile() : _medallion()),
+            Center(
+                child: skin.art?.standalone ?? false
+                    ? _machine()
+                    : skin.pattern == CardPattern.mahjong
+                        ? _mahjongTile()
+                        : _medallion()),
           ],
         ),
       ),
@@ -191,8 +197,23 @@ class CardBack extends StatelessWidget {
         ),
         alignment: Alignment.center,
         padding: EdgeInsets.all(d * 0.02),
-        child: FittedBox(fit: BoxFit.scaleDown, child: _markText(d * 0.5 * skin.markScale)),
+        child: skin.art != null
+            ? Semantics(
+                label: skin.mark,
+                child: CustomPaint(size: Size.square(d * 0.8), painter: MarkArtPainter(skin.art!)),
+              )
+            : FittedBox(fit: BoxFit.scaleDown, child: _markText(d * 0.5 * skin.markScale)),
       ),
+    );
+  }
+
+  /// 娃娃機、彈珠台：中間是一整台機台（不放在徽章裡）。
+  Widget _machine() {
+    final h = width * 0.76;
+    return SizedBox(
+      width: h * 0.78,
+      height: h,
+      child: Semantics(label: skin.mark, child: CustomPaint(painter: MarkArtPainter(skin.art!))),
     );
   }
 

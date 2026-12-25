@@ -9,6 +9,7 @@ import '../game/card_skins.dart';
 import '../game/items.dart';
 import '../game/matching_game.dart';
 import '../game/night_market_data.dart';
+import 'shop_screen.dart';
 import '../services/ad_service.dart';
 import '../services/haptics.dart';
 import '../services/progress_store.dart';
@@ -77,7 +78,7 @@ class _Burst {
 }
 
 /// 過關存好的結果：以前的最佳星數、這次的金幣、是否刷新星數、累計玩了幾局。
-typedef _WinResult = ({int previousBest, int earned, bool isRecord, int games});
+typedef _WinResult = ({int previousBest, int earned, int bonus, bool isRecord, int games});
 
 class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   /// 每玩完幾局播一次插頁式廣告（過關、時間到都算）。
@@ -529,14 +530,14 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     final games = await _store.addLevelGame();
     await _store.recordWin(stars: _game.stars, mistakes: _game.mistakes);
     Economy.levelEnd('tour', success: true, level: _levelIndex + 1, stars: _game.stars, revived: _game.revived);
-    await _store.addCoins(earned, source: CoinSource.tour);
-    return (previousBest: previousBest, earned: earned, isRecord: isRecord, games: games);
+    final bonus = await _store.addCoins(earned, source: CoinSource.tour);
+    return (previousBest: previousBest, earned: earned, bonus: bonus, isRecord: isRecord, games: games);
   }
 
   bool get _hasNext => _levelIndex + 1 < widget.levelList.length;
 
   Future<void> _showWinDialog() async {
-    final (:previousBest, :earned, :isRecord, :games) = await _win!;
+    final (:previousBest, :earned, :bonus, :isRecord, :games) = await _win!;
     if (!mounted || _leaving) return;
     setState(() {}); // 招牌上的金幣更新
     final hasNext = _hasNext;
@@ -555,6 +556,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
             l10n.game27(earned)
           else
             previousBest >= 3 ? l10n.game29 : l10n.game28(previousBest),
+          if (bonus > 0) l10n.skinBonusLine(bonus),
           // 第一次過這攤：撈金魚攤開幕倒數，剛好過到開幕那攤就說開幕了（回夜市街會播開幕動畫）
           if (previousBest == 0 && _store.boothOpeningPending(GameBooth.goldfish) &&
               _store.levelsCleared == GameBooth.goldfish.level)
@@ -570,22 +572,38 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         // 有金幣可以 ×2：看廣告是唯一的大按鈕（看完直接前往下一攤），不看廣告用下面的小字連結；
         // 最後一攤的小字是領金幣回到夜市列表。沒有金幣時照舊是大按鈕。
         primaryLabel: earned > 0
-            ? (hasNext ? l10n.game51(earned) : l10n.game52(earned))
+            ? (hasNext ? l10n.game51(earned + bonus) : l10n.game52(earned + bonus))
             : (hasNext ? l10n.game33(widget.levelList[_levelIndex + 1].name) : l10n.game34),
         primaryAsLink: true,
         leaveLabel: l10n.game35,
         // 右上角 X 回到夜市列表；過關沒有東西會損失，不用確認
         closeConfirm: ResultDialog.closeWithoutAsking,
+        // 還沒有卡背加成、金幣又買得起：提醒可以去買卡背（點了去卡背商店，回來照常前往下一攤）
+        tipLabel: widget.purchases != null && _store.skinTipDue ? l10n.skinTip : null,
       ),
     );
     if (!mounted) return;
+    if (choice == ResultChoice.upgrade) {
+      await Navigator.of(context).push(MaterialPageRoute<Object?>(
+        builder: (_) => ShopScreen(
+          store: _store,
+          sounds: _sounds,
+          purchases: widget.purchases!,
+          ads: widget.ads,
+          stall: ShopStall.cards,
+          initialTab: ShopScreen.skinsTab,
+        ),
+      ));
+      if (!mounted) return;
+      setState(() {}); // 換了卡背，牌桌跟著換
+    }
 
     // 過關時已經發過一份，看完廣告再補一份
     final watchedAd = choice == ResultChoice.watchAd && await _watchRewarded();
     if (watchedAd) await _store.addCoins(earned, source: CoinSource.tour, ad: true);
     if (!mounted) return;
     _sounds.play(Sfx.coin);
-    if (watchedAd) _toast(l10n.game36(earned * 2));
+    if (watchedAd) _toast(l10n.game36((earned + bonus) * 2));
 
     // 每玩完 3 局播一次插頁式廣告；剛看完獎勵型廣告的那次不播，買了移除廣告也不播
     if (games % interstitialEvery == 0 && !watchedAd && !_store.adsRemoved) {
