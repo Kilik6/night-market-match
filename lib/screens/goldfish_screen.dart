@@ -306,7 +306,7 @@ class GoldfishScreenState extends State<GoldfishScreen> with SingleTickerProvide
     await store.recordFishCatch(game.caught.map((f) => f.kind));
     final isBest = await store.recordFishRound(count, score: usedItem ? 0 : coins);
     // 先發金幣再跳結算，看廣告時 App 被關掉也不會白撈；看完廣告再補一份
-    if (coins > 0) await store.addCoins(coins, source: CoinSource.goldfish);
+    final bonus = coins > 0 ? await store.addCoins(coins, source: CoinSource.goldfish) : 0;
     final boards = widget.launcher.leaderboards;
     if (coins > 0 && !usedItem && boards.available) unawaited(boards.submit(Leaderboard.goldfish, coins));
     if (!mounted) return;
@@ -330,10 +330,11 @@ class GoldfishScreenState extends State<GoldfishScreen> with SingleTickerProvide
           ] else
             l10n.fish13,
           if (isBest && best > 0) l10n.fish14 else if (best > 0) l10n.fish15(best),
+          if (bonus > 0) l10n.skinBonusLine(bonus),
           if (usedItem && boards.available) l10n.fish30,
         ],
         adLabel: coins > 0 ? l10n.game32 : null,
-        primaryLabel: coins > 0 ? l10n.fish16(coins) : l10n.fish17,
+        primaryLabel: coins > 0 ? l10n.fish16(coins + bonus) : l10n.fish17,
         primaryAsLink: true,
         leaveLabel: l10n.fish18,
         // 右上角 X 一樣會拿到金幣，不用確認
@@ -350,7 +351,7 @@ class GoldfishScreenState extends State<GoldfishScreen> with SingleTickerProvide
       if (doubled) {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: CoinText(l10n.game36(coins * 2)), duration: const Duration(seconds: 2)));
+          ..showSnackBar(SnackBar(content: CoinText(l10n.game36((coins + bonus) * 2)), duration: const Duration(seconds: 2)));
       }
     }
     if (store.fishRounds % GoldfishScreen.interstitialEvery == 0 &&

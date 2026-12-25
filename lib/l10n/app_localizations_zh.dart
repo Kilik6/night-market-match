@@ -299,6 +299,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get skin23 => '火眼金睛';
 
   @override
+  String get skinBoba => '珍珠奶茶';
+
+  @override
+  String get skinFireworks => '夜市煙火';
+
+  @override
+  String get skinFriedChicken => '鹹酥雞';
+
+  @override
+  String get skinPinball => '彈珠台';
+
+  @override
+  String get skinClaw => '夾娃娃';
+
+  @override
+  String get skinNeon => '霓虹招牌';
+
+  @override
   String get challenge01 => '連擊加倍日';
 
   @override
@@ -3422,6 +3440,78 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String cookStreak(int count, int percent) {
     return '生意興隆！連續 $count 張完美，小費 +$percent%';
+  }
+
+  @override
+  String skinPerk(String perk, int percent) {
+    String _temp0 = intl.Intl.selectLogic(
+      perk,
+      {
+        'tour': '走透透',
+        'endless': '大胃王',
+        'daily': '每日挑戰',
+        'goldfish': '撈金魚',
+        'stall': '攤位收入',
+        'stallOrder': '點餐小費',
+        'pinball': '彈珠台攤',
+        'claw': '夾娃娃攤',
+        'other': '所有金幣',
+      },
+    );
+    return '$_temp0 +$percent%';
+  }
+
+  @override
+  String skinBonusLine(int coins) {
+    return '🎴 卡背加成 +🪙 $coins';
+  }
+
+  @override
+  String skinCollection(int owned, int percent) {
+    return '收藏加成：擁有 $owned 款卡背，玩出來的金幣 +$percent%';
+  }
+
+  @override
+  String get skinIntroTitle => '新功能：卡背加成！';
+
+  @override
+  String skinIntroBody(int cap) {
+    return '裝備卡背，玩出來的金幣就有加成；收集越多款卡背，全部金幣再多加（最多 +$cap%）。';
+  }
+
+  @override
+  String get skinIntroGo => '去看卡背';
+
+  @override
+  String get skinIntroLater => '知道了';
+
+  @override
+  String get skinTip => '🎴 金幣夠買卡背了！裝備卡背能多拿金幣';
+
+  @override
+  String get skinUpcoming => '🔒 即將開張';
+
+  @override
+  String skinUpcomingToast(String name) {
+    return '$name攤還在準備中，開張後玩這攤達成條件就能解鎖這款卡背';
+  }
+
+  @override
+  String skinStallLocked(int level) {
+    return '🔒 攤車 Lv.$level';
+  }
+
+  @override
+  String skinStallLockedToast(int level, String name) {
+    return '攤車升到 Lv.$level 就能買$name卡背';
+  }
+
+  @override
+  String get skinBonusTag => '加成';
+
+  @override
+  String skinCollectionHint(int per, int cap) {
+    return '每多 1 款 +$per%，最多 +$cap%；裝備中的卡背效果另外加';
   }
 
   @override

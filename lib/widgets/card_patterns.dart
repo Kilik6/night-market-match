@@ -234,6 +234,165 @@ class CardPatternPainter extends CustomPainter {
         for (final (fx, fy, s) in spots) {
           canvas.drawPath(_star(Offset(r.width * fx, r.height * fy), max(w / 24, 3) * s, 4, inner: 0.3), paint);
         }
+
+      case CardPattern.pearls ||
+            CardPattern.bursts ||
+            CardPattern.stripes ||
+            CardPattern.pegs ||
+            CardPattern.capsules ||
+            CardPattern.neon:
+        _drawMore(canvas, r, w, paint, stroke, random);
+    }
+  }
+
+  void _drawMore(Canvas canvas, Rect r, double w, Paint paint, Paint stroke, Random random) {
+    final base = skin.base;
+    switch (skin.pattern) {
+      case CardPattern.pearls:
+        // 珍珠奶茶：上面是奶泡和奶茶的漩渦，粉圓只沉在杯底那一層
+        final step = max(w / 9, 8.0);
+        stroke
+          ..color = _lighter(base, 0.35).withValues(alpha: 0.55)
+          ..strokeWidth = max(w / 60, 1.4);
+        for (var y = step * 0.8; y < r.height * 0.66; y += step) {
+          final path = Path()..moveTo(-step, y);
+          for (var x = -step; x < r.width + step; x += step * 1.6) {
+            path.quadraticBezierTo(x + step * 0.4, y - step * 0.35, x + step * 0.8, y);
+            path.quadraticBezierTo(x + step * 1.2, y + step * 0.35, x + step * 1.6, y);
+          }
+          canvas.drawPath(path, stroke);
+        }
+        // 杯底比較深的黑糖層，上面稀稀疏疏兩排粉圓
+        final bottom = r.height * 0.8;
+        paint.color = _darker(base, 0.14);
+        canvas.drawRect(Rect.fromLTRB(0, bottom, r.width, r.height), paint);
+        final u = max(w / 30, 2.0);
+        var row = 0;
+        for (var y = r.height - u * 1.6; row < 2; y -= u * 2.6, row++) {
+          for (var x = row.isEven ? u * 1.8 : u * 3.8; x < r.width; x += u * 4) {
+            final jitter = (random.nextDouble() - 0.5) * u * 0.6;
+            final p = Offset(x + jitter, y + jitter);
+            paint.color = const Color(0xFF4A2C1A).withValues(alpha: 0.75);
+            canvas.drawCircle(p, u, paint);
+            paint.color = Colors.white.withValues(alpha: 0.4);
+            canvas.drawCircle(p - Offset(u * 0.35, u * 0.35), u * 0.28, paint);
+          }
+        }
+
+      case CardPattern.bursts:
+        // 夜市煙火：幾朵放射狀的煙火和小亮點
+        const colors = [Color(0xFFFF6FB5), Color(0xFFFFD873), Color(0xFF7FD3F7), Color(0xFF8BE38B)];
+        const spots = [(0.22, 0.18, 0.26), (0.78, 0.28, 0.22), (0.3, 0.78, 0.22), (0.8, 0.85, 0.28), (0.55, 0.5, 0.16)];
+        for (final (i, (fx, fy, fr)) in spots.indexed) {
+          final c = Offset(r.width * fx, r.height * fy);
+          final len = w * fr;
+          stroke
+            ..color = colors[i % colors.length].withValues(alpha: 0.85)
+            ..strokeWidth = max(w / 90, 1)
+            ..strokeCap = StrokeCap.round;
+          const n = 12;
+          for (var k = 0; k < n; k++) {
+            final a = k / n * 2 * pi + i;
+            final d = Offset(cos(a), sin(a));
+            canvas.drawLine(c + d * len * 0.35, c + d * len, stroke);
+            paint.color = colors[i % colors.length];
+            canvas.drawCircle(c + d * len * 1.08, max(w / 110, 0.8), paint);
+          }
+        }
+
+      case CardPattern.stripes:
+        // 鹹酥雞紙袋：紅白直條紋，白條上有細細的紙紋
+        final s = max(w / 7, 8.0);
+        for (var x = 0.0; x < r.width; x += s * 2) {
+          paint.color = const Color(0xFFFFF6E8);
+          canvas.drawRect(Rect.fromLTWH(x + s, 0, s, r.height), paint);
+        }
+        stroke
+          ..color = _darker(base, 0.25).withValues(alpha: 0.35)
+          ..strokeWidth = max(w / 160, 0.6);
+        for (var y = s * 0.6; y < r.height; y += s * 0.6) {
+          canvas.drawLine(Offset(0, y), Offset(r.width, y), stroke);
+        }
+
+      case CardPattern.pegs:
+        // 彈珠台：交錯排的鐵釘，中間滾過一顆彈珠的軌跡
+        final s = max(w / 7, 9.0);
+        var row = 0;
+        for (var y = s * 0.5; y < r.height; y += s * 0.8, row++) {
+          for (var x = row.isEven ? s * 0.5 : s; x < r.width; x += s) {
+            paint.color = Colors.black.withValues(alpha: 0.3);
+            canvas.drawCircle(Offset(x + 1, y + 1.5), max(w / 70, 1.5), paint);
+            paint.color = const Color(0xFFE6EEF2);
+            canvas.drawCircle(Offset(x, y), max(w / 70, 1.5), paint);
+          }
+        }
+        final trail = Path()
+          ..moveTo(r.width * 0.15, 0)
+          ..cubicTo(r.width * 0.9, r.height * 0.3, r.width * 0.1, r.height * 0.6, r.width * 0.75, r.height);
+        stroke
+          ..color = const Color(0xFFFFD43B).withValues(alpha: 0.4)
+          ..strokeWidth = max(w / 40, 2);
+        canvas.drawPath(trail, stroke);
+
+      case CardPattern.capsules:
+        // 夾娃娃：素一點的淡粉紅底，稀稀疏疏的淺色小圓點和幾顆小愛心，讓中間的娃娃機比較突出
+        final step = max(w / 6, 10.0);
+        paint.color = Colors.white.withValues(alpha: 0.35);
+        var row = 0;
+        for (var y = step * 0.5; y < r.height; y += step, row++) {
+          for (var x = row.isEven ? step * 0.5 : step; x < r.width; x += step) {
+            canvas.drawCircle(Offset(x, y), max(w / 90, 1.2), paint);
+          }
+        }
+        paint.color = Colors.white.withValues(alpha: 0.7);
+        const hearts = [(0.15, 0.12), (0.85, 0.2), (0.1, 0.55), (0.9, 0.62), (0.2, 0.9), (0.8, 0.88)];
+        for (final (fx, fy) in hearts) {
+          final c = Offset(r.width * fx, r.height * fy);
+          final s = max(w / 28, 3.0);
+          canvas.drawPath(
+              Path()
+                ..moveTo(c.dx, c.dy + s * 0.9)
+                ..cubicTo(c.dx - s * 1.4, c.dy, c.dx - s * 0.6, c.dy - s, c.dx, c.dy - s * 0.3)
+                ..cubicTo(c.dx + s * 0.6, c.dy - s, c.dx + s * 1.4, c.dy, c.dx, c.dy + s * 0.9),
+              paint);
+        }
+
+      case CardPattern.neon:
+        // 霓虹招牌：兩圈發光的燈管和幾條折線
+        void glow(Path path, Color color) {
+          canvas.drawPath(
+              path,
+              Paint()
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = max(w / 25, 2.5)
+                ..color = color.withValues(alpha: 0.45)
+                ..maskFilter = MaskFilter.blur(BlurStyle.normal, max(w / 30, 2)));
+          canvas.drawPath(
+              path,
+              Paint()
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = max(w / 80, 1)
+                ..strokeCap = StrokeCap.round
+                ..color = Color.lerp(color, Colors.white, 0.5)!);
+        }
+
+        glow(Path()..addRRect(RRect.fromRectAndRadius(r.deflate(w * 0.09), Radius.circular(w * 0.08))),
+            const Color(0xFF39E6FF));
+        glow(Path()..addRRect(RRect.fromRectAndRadius(r.deflate(w * 0.17), Radius.circular(w * 0.06))),
+            const Color(0xFFFF4FD8));
+        final zig = Path()..moveTo(r.width * 0.22, r.height * 0.9);
+        for (var i = 1; i <= 6; i++) {
+          zig.lineTo(r.width * (0.22 + i * 0.093), r.height * (i.isOdd ? 0.86 : 0.9));
+        }
+        glow(zig, const Color(0xFFFFD873));
+        final zig2 = Path()..moveTo(r.width * 0.22, r.height * 0.1);
+        for (var i = 1; i <= 6; i++) {
+          zig2.lineTo(r.width * (0.22 + i * 0.093), r.height * (i.isOdd ? 0.14 : 0.1));
+        }
+        glow(zig2, const Color(0xFFFFD873));
+
+      default:
+        break;
     }
   }
 

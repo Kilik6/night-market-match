@@ -3,6 +3,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
+import '../game/card_skins.dart';
 import '../game/night_market_data.dart';
 import '../services/ad_service.dart';
 import '../services/leaderboard_service.dart';
@@ -13,6 +14,7 @@ import '../services/purchase_service.dart';
 import '../services/sound_service.dart';
 import '../services/review_service.dart';
 import '../theme.dart';
+import '../widgets/card_widget.dart';
 import '../widgets/game_widgets.dart';
 import '../widgets/home_buttons.dart';
 import '../widgets/lanterns.dart';
@@ -77,6 +79,56 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     // 新手第一次看到導覽：記一筆「教學開始」
     if (!_store.tutorialDone) _store.beginTutorial();
+    // 老玩家更新後回到首頁：跳一次卡背加成的公告
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeSkinIntro());
+  }
+
+  /// 卡背加成的公告：玩過、教學和首頁導覽都走完了才跳，每個人只跳一次。按「去看卡背」打開卡背商店。
+  Future<void> _maybeSkinIntro() async {
+    if (!mounted || _store.skinIntroShown || !_store.tutorialDone || _store.homeTourStep != null) return;
+    if (_store.gamesPlayed == 0) return;
+    await _store.markSkinIntroShown();
+    if (!mounted) return;
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        key: const ValueKey('skin_intro'),
+        backgroundColor: NightColors.paper,
+        title: Text(l10n.skinIntroTitle, style: const TextStyle(color: NightColors.ink, fontWeight: FontWeight.w800)),
+        content: Row(
+          children: [
+            SizedBox(width: 44, height: 58, child: CardBack(skin: skinById('fortune'), width: 44)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(l10n.skinIntroBody(SkinBonusRules.collectionCap),
+                  style: const TextStyle(color: NightColors.ink, height: 1.45)),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            key: const ValueKey('skin_intro_later'),
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.skinIntroLater, style: const TextStyle(color: NightColors.ink)),
+          ),
+          FilledButton(
+            key: const ValueKey('skin_intro_go'),
+            onPressed: () => Navigator.of(context).pop(true),
+            style: FilledButton.styleFrom(backgroundColor: NightColors.lantern, foregroundColor: NightColors.paper),
+            child: Text(l10n.skinIntroGo, style: const TextStyle(fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
+    if (go != true || !mounted) return;
+    await _open(ShopScreen(
+      store: _store,
+      sounds: widget.sounds,
+      purchases: _purchases,
+      ads: widget.ads,
+      stall: ShopStall.cards,
+      initialTab: ShopScreen.skinsTab,
+    ));
   }
 
   /// 首頁導覽第 [step] 步要不要顯示。
@@ -134,6 +186,8 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() {});
     // 玩過第一局回到首頁：還沒開提醒的（多半是 Android 13 以上要先問權限）問一次
     if (_store.gamesPlayed > 0) await askReminder(context, _store, widget.reminders);
+    // 新玩家：教學和首頁導覽走完、回到首頁時才介紹卡背加成
+    await _maybeSkinIntro();
   }
 
   late final _launcher = GameLauncher(

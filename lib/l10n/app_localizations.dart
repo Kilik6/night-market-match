@@ -562,6 +562,42 @@ abstract class AppLocalizations {
   /// **'火眼金睛'**
   String get skin23;
 
+  /// No description provided for @skinBoba.
+  ///
+  /// In zh, this message translates to:
+  /// **'珍珠奶茶'**
+  String get skinBoba;
+
+  /// No description provided for @skinFireworks.
+  ///
+  /// In zh, this message translates to:
+  /// **'夜市煙火'**
+  String get skinFireworks;
+
+  /// No description provided for @skinFriedChicken.
+  ///
+  /// In zh, this message translates to:
+  /// **'鹹酥雞'**
+  String get skinFriedChicken;
+
+  /// No description provided for @skinPinball.
+  ///
+  /// In zh, this message translates to:
+  /// **'彈珠台'**
+  String get skinPinball;
+
+  /// No description provided for @skinClaw.
+  ///
+  /// In zh, this message translates to:
+  /// **'夾娃娃'**
+  String get skinClaw;
+
+  /// No description provided for @skinNeon.
+  ///
+  /// In zh, this message translates to:
+  /// **'霓虹招牌'**
+  String get skinNeon;
+
   /// daily_challenge.dart
   ///
   /// In zh, this message translates to:
@@ -5780,6 +5816,90 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'生意興隆！連續 {count} 張完美，小費 +{percent}%'**
   String cookStreak(int count, int percent);
+
+  /// card_skins.dart：卡背裝備時的加成，perk 是 SkinPerk.name
+  ///
+  /// In zh, this message translates to:
+  /// **'{perk, select, tour{走透透} endless{大胃王} daily{每日挑戰} goldfish{撈金魚} stall{攤位收入} stallOrder{點餐小費} pinball{彈珠台攤} claw{夾娃娃攤} other{所有金幣}} +{percent}%'**
+  String skinPerk(String perk, int percent);
+
+  /// 結算視窗：卡背加成多拿的金幣
+  ///
+  /// In zh, this message translates to:
+  /// **'🎴 卡背加成 +🪙 {coins}'**
+  String skinBonusLine(int coins);
+
+  /// shop_screen.dart：卡背分頁上方
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏加成：擁有 {owned} 款卡背，玩出來的金幣 +{percent}%'**
+  String skinCollection(int owned, int percent);
+
+  /// No description provided for @skinIntroTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'新功能：卡背加成！'**
+  String get skinIntroTitle;
+
+  /// home_screen.dart：更新後跳一次的公告
+  ///
+  /// In zh, this message translates to:
+  /// **'裝備卡背，玩出來的金幣就有加成；收集越多款卡背，全部金幣再多加（最多 +{cap}%）。'**
+  String skinIntroBody(int cap);
+
+  /// No description provided for @skinIntroGo.
+  ///
+  /// In zh, this message translates to:
+  /// **'去看卡背'**
+  String get skinIntroGo;
+
+  /// No description provided for @skinIntroLater.
+  ///
+  /// In zh, this message translates to:
+  /// **'知道了'**
+  String get skinIntroLater;
+
+  /// 走透透過關結算：還沒有卡背加成、金幣買得起時的提示，點了去卡背商店
+  ///
+  /// In zh, this message translates to:
+  /// **'🎴 金幣夠買卡背了！裝備卡背能多拿金幣'**
+  String get skinTip;
+
+  /// shop_screen.dart：跟之後的遊戲攤綁在一起、還買不到的卡背
+  ///
+  /// In zh, this message translates to:
+  /// **'🔒 即將開張'**
+  String get skinUpcoming;
+
+  /// No description provided for @skinUpcomingToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'{name}攤還在準備中，開張後玩這攤達成條件就能解鎖這款卡背'**
+  String skinUpcomingToast(String name);
+
+  /// No description provided for @skinStallLocked.
+  ///
+  /// In zh, this message translates to:
+  /// **'🔒 攤車 Lv.{level}'**
+  String skinStallLocked(int level);
+
+  /// No description provided for @skinStallLockedToast.
+  ///
+  /// In zh, this message translates to:
+  /// **'攤車升到 Lv.{level} 就能買{name}卡背'**
+  String skinStallLockedToast(int level, String name);
+
+  /// shop_screen.dart：記憶翻牌攤入口和卡背分頁旁的小標籤
+  ///
+  /// In zh, this message translates to:
+  /// **'加成'**
+  String get skinBonusTag;
+
+  /// No description provided for @skinCollectionHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'每多 1 款 +{per}%，最多 +{cap}%；裝備中的卡背效果另外加'**
+  String skinCollectionHint(int per, int cap);
 
   /// No description provided for @ticket10.
   ///
