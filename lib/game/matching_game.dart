@@ -11,10 +11,42 @@ class MatchingGame {
     Random? random,
     this.bonusSeconds = 0,
     this.coinMultiplier = 1,
+    this.specials = const [],
+    this.specialChance = 0,
+    Random? specialRandom,
   })  : _pool = pool,
-        _random = random ?? Random() {
+        _random = random ?? Random(),
+        _specialRandom = specialRandom ?? Random() {
     reset();
   }
+
+  /// 正式遊戲每一攤有幾成機會混進一組稀有或季節限定小吃（只有一組的第一攤不會）。
+  static const defaultSpecialChance = 0.15;
+
+  /// 第一組就配到這一攤的招牌小吃，金幣多幾成。
+  static const signatureBonusRate = 0.2;
+
+  /// 第一組就配到招牌小吃。
+  bool signatureFirst = false;
+
+  /// 先吃招牌多給的金幣（[earned] 是這一攤原本的金幣）。
+  int signatureBonus(int earned) => !signatureFirst || earned <= 0 ? 0 : (earned * signatureBonusRate).ceil();
+
+  /// 配到稀有／季節限定小吃，這一攤的金幣多幾成。
+  static const specialBonusRate = 0.1;
+
+  /// 可能混進來的稀有／季節限定小吃（[specialFoodsOn]）；空的就不會有。
+  final List<Food> specials;
+  final double specialChance;
+
+  /// 另外一顆亂數，抽稀有小吃不會影響原本的洗牌結果。
+  final Random _specialRandom;
+
+  /// 這一攤混進來的稀有／季節限定小吃；沒有是 null。
+  Food? special;
+
+  /// 配到稀有／季節限定小吃多給的金幣（[earned] 是這一攤原本的金幣）。
+  int specialBonus(int earned) => special == null || earned <= 0 ? 0 : (earned * specialBonusRate).ceil();
 
   static const hourglassSeconds = 10;
   static const luckyCatMultiplier = 1.5;
@@ -100,6 +132,16 @@ class MatchingGame {
 
   void reset() {
     final picks = (_pool.toList()..shuffle(_random)).take(level.pairs).toList();
+    // 招牌小吃一定上桌：沒抽到就換掉第一組（不多用亂數，固定種子的洗牌結果不變）
+    final signature = level.signature == null ? null : _pool.where((f) => f.id == level.signature).firstOrNull;
+    if (signature != null && !picks.contains(signature)) picks[0] = signature;
+    signatureFirst = false;
+    special = null;
+    if (specials.isNotEmpty && picks.length >= 2 && _specialRandom.nextDouble() < specialChance) {
+      // 換掉最後一組；最後一組剛好是招牌就換第一組，招牌不會被蓋掉
+      final at = picks.last == signature ? 0 : picks.length - 1;
+      special = picks[at] = specials[_specialRandom.nextInt(specials.length)];
+    }
     cards = [...picks, ...picks]..shuffle(_random);
     isOpen = List.filled(cards.length, false);
     isMatched = List.filled(cards.length, false);
@@ -149,6 +191,7 @@ class MatchingGame {
     firstPickedIndex = null;
     lastMatched = cards[b];
     lastMatchedCards = [a, b];
+    if (matchedPairs == 1 && cards[b].id == level.signature) signatureFirst = true;
 
     if (pairsLeft == 0) {
       isEnded = true;

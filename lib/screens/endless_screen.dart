@@ -332,6 +332,9 @@ class EndlessScreenState extends State<EndlessScreen> with WidgetsBindingObserve
             clearBonusMultiplier: GearEffects.clearBonusMultiplier(_store.gearLevel(GearType.backpack)),
             bossHintCooldown:
                 EndlessGame.bossHintCooldownMatches - GearEffects.bossHintCooldownCut(_store.gearLevel(GearType.favor)),
+            // 偶爾端上稀有或當季小吃；測試傳了固定種子就不端，結果才可預測
+            specials: widget.random == null ? specialFoodsOn(DateTime.now()) : const [],
+            specialChance: EndlessGame.defaultSpecialChance,
           );
     _coinsDoubled = false;
     if (_feverStart) _game.startWithFever();
@@ -665,11 +668,26 @@ class EndlessScreenState extends State<EndlessScreen> with WidgetsBindingObserve
       final head = _game.lastCombo > 1
           ? l10n.endless21(food.name, fever, _game.lastCombo, _game.lastPoints)
           : '${food.name} +${_game.lastPoints}';
+      final special = food.isRare
+          ? l10n.rareFoodMatched('')
+          : (food.isSeasonal ? l10n.seasonalFoodMatched('') : '');
       final served = _game.lastServedPairs > 0 ? l10n.endless22 : '';
-      _message = isNew ? l10n.endless23(head, served) : '$head$served';
+      _message = isNew ? l10n.endless23('$special$head', served) : '$special$head$served';
       if (_game.feverJustStarted) {
         _store.recordFever();
         _message = l10n.endless24(EndlessGame.feverMatches, EndlessGame.feverMultiplier);
+      }
+      // 稀有小吃的效果：提示蓋過其他訊息，臭豆腐亮出的對子跟老闆提示一樣標出來
+      if (_game.lastRareEffect != null) {
+        _message = '${l10n.rareFoodMatched('')}${l10n.rareEffectDone(food.id)}';
+        if (_game.lastAutoPoints > 0) _message = '$_message +${_game.lastAutoPoints}';
+        if (_game.rareHint.isNotEmpty) {
+          _bossHint = _game.rareHint;
+          _bossHintTimer?.cancel();
+          _bossHintTimer = Timer(bossHintDuration, () {
+            if (mounted) setState(() => _bossHint = const []);
+          });
+        }
       }
     });
     _restockFrom(food, _game.lastMatchedCards[1]);
@@ -880,6 +898,7 @@ class EndlessScreenState extends State<EndlessScreen> with WidgetsBindingObserve
           else
             l10n.endless46(_store.endlessBest),
           l10n.endless47(coins),
+          if (_game.specialsMatched > 0) l10n.specialBonusEndless((EndlessGame.specialBonusRate * 100).round()),
           if (_paidBonus > 0) l10n.skinBonusLine(_paidBonus * (_coinsDoubled ? 2 : 1)),
           for (final a in newAchievements) l10n.endless48(a.name),
         ],

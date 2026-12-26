@@ -29,6 +29,7 @@ import '../game/stall_event.dart';
 import '../widgets/stall_event_dialogs.dart';
 import '../widgets/stall_party.dart';
 import '../theme.dart';
+import '../widgets/fish_stall_info.dart';
 import '../widgets/served_food.dart';
 import '../widgets/street_art.dart';
 import '../widgets/tutorial.dart';
@@ -3159,6 +3160,30 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
               ),
             ),
           ),
+          // 撈金魚攤等級（開幕後才顯示）
+          if (at == StreetStall.fish && _launcher.store.boothOpen(GameBooth.goldfish))
+            GestureDetector(
+              key: const ValueKey('street_fish_level'),
+              onTap: () => showFishStallInfo(context, _launcher.store),
+              child: Container(
+              margin: const EdgeInsets.only(left: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
+              decoration: BoxDecoration(
+                color: StreetColors.gold,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Wood.outline, width: 2),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Lv.${_launcher.store.fishStallLevel}',
+                      style: const TextStyle(color: Wood.outline, fontSize: 14, fontWeight: FontWeight.w900)),
+                  // 告訴玩家可以點
+                  const Icon(Icons.info_outline_rounded, color: Wood.outline, size: 14),
+                ],
+              ),
+            ),
+            ),
           if (mine)
             SizedBox.square(
               dimension: side,

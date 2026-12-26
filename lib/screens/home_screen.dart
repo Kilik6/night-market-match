@@ -3,6 +3,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
+import '../game/achievements.dart';
 import '../game/card_skins.dart';
 import '../game/night_market_data.dart';
 import '../services/ad_service.dart';
@@ -15,9 +16,12 @@ import '../services/sound_service.dart';
 import '../services/review_service.dart';
 import '../theme.dart';
 import '../widgets/card_widget.dart';
+import '../widgets/coin.dart';
 import '../widgets/game_widgets.dart';
 import '../widgets/home_buttons.dart';
+import '../widgets/howto_pics.dart';
 import '../widgets/lanterns.dart';
+import '../widgets/market_dialog.dart';
 import '../widgets/night_scaffold.dart';
 import '../widgets/q_home_art.dart';
 import '../widgets/tutorial.dart';
@@ -359,7 +363,8 @@ class _HomeScreenState extends State<HomeScreen> {
           l10n.tutorial10,
           Row(
             children: [
-              _tile(k, 'guide', HomeArt.book, l10n.home11, () => _open(FoodGuideScreen(store: _store))),
+              _tile(k, 'guide', HomeArt.book, l10n.home11, () => _open(FoodGuideScreen(store: _store)),
+                  dot: _store.hasClaimableFoodMilestone),
               const SizedBox(width: 10),
               _tile(k, 'howto', HomeArt.bulb, l10n.home12, () => _open(const HowToPlayScreen())),
               const SizedBox(width: 10),
@@ -382,8 +387,124 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// 左上角的總星數膠囊。
-  Widget _starsChip() => Container(
+  /// 點星星：說明星星怎麼拿、集滿有什麼獎勵。
+  Future<void> _showStarsInfo() async {
+    final max = levels.length * 3;
+    final threeStars = [for (var i = 0; i < levels.length; i++) _store.bestStars(i)].where((s) => s >= 3).length;
+    await showMarketDialog(
+      context,
+      key: const ValueKey('stars_info'),
+      // 內容寬度 = 框寬 - 兩邊木框和留白
+      width: _starsInfoWidth + 52,
+      buttonKey: const ValueKey('stars_info_ok'),
+      buttonText: l10n.starsInfoOk,
+      title: Text(l10n.starsInfoTitle(_store.totalStars, max)),
+      content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // 怎麼拿：時間條分三段
+                const StarTimeBar(),
+                const SizedBox(height: 6),
+                Text(l10n.starsInfoHow,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: NightColors.ink, fontSize: 13, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 20),
+                // 收集進度：10 顆送金幣，全部送卡背
+                _starsProgress(max),
+                const SizedBox(height: 14),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const StarRow(3, size: 16),
+                    const SizedBox(width: 6),
+                    Text('$threeStars / ${levels.length}',
+                        key: const ValueKey('stars_info_three'),
+                        style: const TextStyle(color: NightColors.ink, fontSize: 15, fontWeight: FontWeight.w800)),
+                  ],
+                ),
+              ],
+            ),
+    );
+  }
+
+  /// 星星收集進度條：兩個獎勵節點嵌在條上（10 顆的金幣、全部的卡背），拿到的變綠色打勾。
+  static const _starsInfoWidth = 250.0;
+
+  Widget _starsProgress(int max) {
+    final stars = _store.totalStars;
+    final ten = achievements.firstWhere((a) => a.id == 'stars10');
+    final all = achievements.firstWhere((a) => a.id == 'god');
+    const w = _starsInfoWidth;
+    const node = 42.0;
+    Widget milestone(Key key, int target, Widget icon) {
+      final done = stars >= target;
+      return Positioned(
+        left: (w * target / max - node / 2).clamp(0.0, w - node),
+        top: 0,
+        child: Column(
+          children: [
+            Container(
+              key: key,
+              width: node,
+              height: node,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: done ? NightColors.jade : Colors.white,
+                border: Border.all(color: done ? NightColors.jade : const Color(0xFFFFC21A), width: 3),
+                boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 4, offset: Offset(0, 2))],
+              ),
+              alignment: Alignment.center,
+              child: done ? const Icon(Icons.check_rounded, color: Colors.white, size: 26) : icon,
+            ),
+            const SizedBox(height: 3),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const QIcon(QSvg.star, size: 12),
+                Text(' $target',
+                    style: const TextStyle(color: NightColors.ink, fontSize: 12, fontWeight: FontWeight.w800)),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+
+    return SizedBox(
+      width: w,
+      height: 64,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            left: 0,
+            right: 0,
+            top: node / 2 - 6,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(
+                value: stars / max,
+                minHeight: 12,
+                backgroundColor: const Color(0xFFE8DCCB),
+                color: const Color(0xFFFFC21A),
+              ),
+            ),
+          ),
+          milestone(
+              const ValueKey('stars_reward_10'), ten.target, CoinText('🪙', style: const TextStyle(fontSize: 20))),
+          milestone(const ValueKey('stars_reward_all'), all.target,
+              SizedBox(height: 28, child: CardBack(skin: skinById(all.skinId!), width: 21))),
+        ],
+      ),
+    );
+  }
+
+  /// 左上角的總星數膠囊，點了看說明。
+  Widget _starsChip() => GestureDetector(
+      key: const ValueKey('stars_chip'),
+      onTap: _showStarsInfo,
+      child: Container(
         padding: const EdgeInsets.fromLTRB(10, 5, 14, 5),
         decoration: const ShapeDecoration(
           color: QColors.chip,
@@ -401,7 +522,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
-      );
+      ));
 
   /// 首頁的木板方塊按鈕；dot 表示有獎勵可以領。
   Widget _tile(double k, String key, String image, String label, VoidCallback onTap, {bool dot = false}) => Expanded(

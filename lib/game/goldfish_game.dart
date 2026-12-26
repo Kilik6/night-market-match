@@ -7,16 +7,55 @@ enum FishKind {
   red(coins: 4, weight: 0.10, swim: 10, dart: 56, size: 5.2),
   calico(coins: 7, weight: 0.17, swim: 13, dart: 62, size: 5.8),
   black(coins: 12, weight: 0.30, swim: 7, dart: 50, size: 7.0),
-  gold(coins: 40, weight: 0.36, swim: 20, dart: 80, size: 6.2);
+  gold(coins: 40, weight: 0.36, swim: 20, dart: 80, size: 6.2),
+  // 1.0.20 新增：撈金魚攤升級後陸續出現。name 寫進存檔，上架後不要改。
+  silver(coins: 3, weight: 0.06, swim: 16, dart: 70, size: 4.2),
+  guppy(coins: 2, weight: 0.04, swim: 12, dart: 60, size: 3.2, level: 2),
+  pearl(coins: 15, weight: 0.38, swim: 6, dart: 40, size: 6.4, level: 3),
+  lionhead(coins: 20, weight: 0.45, swim: 7, dart: 44, size: 7.2, level: 4),
+  bubbleEye(coins: 25, weight: 0.34, swim: 9, dart: 72, size: 6.4, level: 5),
+  turtle(coins: 50, weight: 0.55, swim: 5, dart: 14, size: 7.6, level: 6),
+  koi(coins: 80, weight: 0.40, swim: 22, dart: 90, size: 8.4, level: 7);
 
   const FishKind(
-      {required this.coins, required this.weight, required this.swim, required this.dart, required this.size});
+      {required this.coins,
+      required this.weight,
+      required this.swim,
+      required this.dart,
+      required this.size,
+      this.level = 1});
 
   final int coins;
   final double weight;
   final double swim;
   final double dart;
   final double size;
+
+  /// 撈金魚攤幾級開始出現。
+  final int level;
+
+  /// 一盆最多一隻、偶爾才游進來的稀有魚。
+  bool get rare => this == gold || this == turtle || this == koi;
+}
+
+/// 撈金魚攤等級：累計撈到的魚數到了就升級。
+abstract final class FishStallLevels {
+  /// 第 n 級（從 1 算）要累計撈到幾隻：[n - 1]。
+  static const catches = [0, 30, 80, 150, 250, 400, 600];
+
+  static int get max => catches.length;
+
+  /// 累計撈到 [total] 隻是幾級。
+  static int levelFor(int total) => catches.lastIndexWhere((c) => total >= c) + 1;
+
+  /// 下一級要累計幾隻；已經最高級是 null。
+  static int? nextAt(int level) => level < max ? catches[level] : null;
+
+  /// 剛好在 [level] 級開始出現的魚。
+  static List<FishKind> newAt(int level) => [
+        for (final k in FishKind.values)
+          if (k.level == level && level > 1) k
+      ];
 }
 
 /// 水盆裡的一隻金魚。
@@ -63,7 +102,7 @@ class ScoopResult {
 /// 按住是把紙網放進水裡，放開是撈起來。紙泡在水裡會變薄，移動得越多薄得越快；
 /// 撈起來時依魚的重量再耗一些，撐不住就破，魚也跑掉。
 class GoldfishGame {
-  GoldfishGame({required this.random, this.height = 130}) {
+  GoldfishGame({required this.random, this.height = 130, this.level = 1}) {
     _fill();
   }
 
@@ -97,8 +136,17 @@ class GoldfishGame {
   static const multiBonus = 3;
   static const _goldChance = 0.07;
 
+  /// 稀有的小烏龜、錦鯉寶寶每次游進來的機會（解鎖了才有）。
+  static const _rareChance = 0.04;
+
+  /// 游進來的是一群大肚魚的機會。
+  static const _schoolChance = 0.12;
+
   final Random random;
   double height;
+
+  /// 撈金魚攤等級（[FishStallLevels]），決定會出現哪些魚。
+  final int level;
 
   final List<Goldfish> fish = [];
   final List<Goldfish> caught = [];
@@ -150,11 +198,55 @@ class GoldfishGame {
   bool get netReady => _inWater >= settleSeconds;
 
   /// 水盆裡要有幾隻：越高的水盆越多，疏密才一樣。
-  int get fishCount => (height / 14).round().clamp(7, 14);
+  int get fishCount => (height / 11).round().clamp(10, 18);
 
   void _fill() {
     while (fish.length < fishCount) {
       fish.add(_newFish(anywhere: true));
+    }
+  }
+
+  /// 一般會游進來的魚和比重（稀有魚另外抽）。
+  static const _common = {
+    FishKind.red: 0.46,
+    FishKind.calico: 0.22,
+    FishKind.black: 0.14,
+    FishKind.silver: 0.14,
+    FishKind.pearl: 0.08,
+    FishKind.lionhead: 0.06,
+    FishKind.bubbleEye: 0.05,
+  };
+
+  FishKind _pickKind({required bool anywhere}) {
+    if (!anywhere) {
+      for (final rare in const [FishKind.koi, FishKind.turtle, FishKind.gold]) {
+        if (level < rare.level || fish.any((f) => f.kind == rare)) continue;
+        if (random.nextDouble() < (rare == FishKind.gold ? _goldChance : _rareChance)) return rare;
+      }
+    }
+    final pool = {
+      for (final e in _common.entries)
+        if (e.key.level <= level) e.key: e.value
+    };
+    var roll = random.nextDouble() * pool.values.fold(0.0, (a, b) => a + b);
+    for (final e in pool.entries) {
+      roll -= e.value;
+      if (roll <= 0) return e.key;
+    }
+    return FishKind.red;
+  }
+
+  /// 一群大肚魚從同一邊游進來。
+  void _addSchool() {
+    final leader = _newFish(kind: FishKind.guppy);
+    fish.add(leader);
+    final n = 3 + random.nextInt(3);
+    for (var i = 0; i < n; i++) {
+      fish.add(Goldfish(_nextId++, FishKind.guppy,
+          Point(leader.at.x + (random.nextDouble() - 0.5) * 8, (leader.at.y + (random.nextDouble() - 0.5) * 10).clamp(6, height - 6)),
+          leader.heading, random.nextDouble() * 2 * pi)
+        ..goal = leader.heading
+        ..untilTurn = leader.untilTurn);
     }
   }
 
@@ -168,10 +260,8 @@ class GoldfishGame {
     if (!started) _fill();
   }
 
-  Goldfish _newFish({bool anywhere = false}) {
-    final kind = !anywhere && random.nextDouble() < _goldChance && !fish.any((f) => f.kind == FishKind.gold)
-        ? FishKind.gold
-        : switch (random.nextDouble()) { < 0.58 => FishKind.red, < 0.84 => FishKind.calico, _ => FishKind.black };
+  Goldfish _newFish({bool anywhere = false, FishKind? kind}) {
+    kind ??= _pickKind(anywhere: anywhere);
     final Point<double> at;
     if (anywhere) {
       at = Point(12 + random.nextDouble() * (width - 24), 12 + random.nextDouble() * (height - 24));
@@ -211,8 +301,9 @@ class GoldfishGame {
     final n = net!;
     for (final f in fish) {
       if (f.at.distanceTo(n) > radius) continue;
+      if (f.kind == FishKind.turtle) continue; // 小烏龜不怕水花，慢慢爬
       f
-        ..scared = 0.5
+        ..scared = f.kind == FishKind.bubbleEye ? 0.9 : 0.5
         ..goal = atan2(f.at.y - n.y, f.at.x - n.x)
         ..heading = atan2(f.at.y - n.y, f.at.x - n.x)
         ..untilTurn = 0.8;
@@ -229,7 +320,12 @@ class GoldfishGame {
       _respawn[i] -= dt;
       if (_respawn[i] <= 0) {
         _respawn.removeAt(i);
-        fish.add(_newFish());
+        // 盆裡魚夠多就不再補一整群
+        if (level >= FishKind.guppy.level && fish.length < fishCount - 3 && random.nextDouble() < _schoolChance) {
+          _addSchool();
+        } else {
+          fish.add(_newFish());
+        }
       }
     }
     var tore = false;
@@ -304,7 +400,7 @@ class GoldfishGame {
     final bonus = got.length > 1 ? (got.length - 1) * multiBonus : 0;
     for (final f in got) {
       fish.remove(f);
-      _respawn.add(0.8 + random.nextDouble());
+      _respawn.add(0.4 + random.nextDouble() * 0.6);
     }
     caught.addAll(got);
     final tore = paper <= 0;

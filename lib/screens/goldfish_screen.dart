@@ -87,7 +87,10 @@ class GoldfishScreenState extends State<GoldfishScreen> with SingleTickerProvide
 
   SoundService get _sounds => widget.launcher.sounds;
 
-  GoldfishGame _newGame() => GoldfishGame(random: widget.launcher.random ?? Random(), height: _pool.height / _scale);
+  GoldfishGame _newGame() => GoldfishGame(
+      random: widget.launcher.random ?? Random(),
+      height: _pool.height / _scale,
+      level: widget.launcher.store.fishStallLevel);
 
   @override
   void initState() {
@@ -303,7 +306,9 @@ class GoldfishScreenState extends State<GoldfishScreen> with SingleTickerProvide
     final usedItem = game.item != null;
     Economy.levelEnd('goldfish', success: true, score: coins);
     // 用了道具的那局只算個人紀錄（撈幾隻），不送排行榜
+    final levelBefore = store.fishStallLevel;
     await store.recordFishCatch(game.caught.map((f) => f.kind));
+    final levelAfter = store.fishStallLevel;
     final isBest = await store.recordFishRound(count, score: usedItem ? 0 : coins);
     // 先發金幣再跳結算，看廣告時 App 被關掉也不會白撈；看完廣告再補一份
     final bonus = coins > 0 ? await store.addCoins(coins, source: CoinSource.goldfish) : 0;
@@ -331,6 +336,10 @@ class GoldfishScreenState extends State<GoldfishScreen> with SingleTickerProvide
             l10n.fish13,
           if (isBest && best > 0) l10n.fish14 else if (best > 0) l10n.fish15(best),
           if (bonus > 0) l10n.skinBonusLine(bonus),
+          // 撈金魚攤升級：說新出現哪些魚
+          if (levelAfter > levelBefore)
+            l10n.fishStallLevelUp(levelAfter,
+                [for (var lv = levelBefore + 1; lv <= levelAfter; lv++) ...FishStallLevels.newAt(lv)].map(fishName).join('、')),
           if (usedItem && boards.available) l10n.fish30,
         ],
         adLabel: coins > 0 ? l10n.game32 : null,
@@ -417,10 +426,16 @@ class GoldfishScreenState extends State<GoldfishScreen> with SingleTickerProvide
             icon: const Icon(Icons.arrow_back_rounded),
           ),
           Expanded(
-            child: Text(
-              l10n.street05,
-              style: const TextStyle(
-                  color: NightColors.paper, fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: 2),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.street05,
+                  style: const TextStyle(
+                      color: NightColors.paper, fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: 2),
+                ),
+                _stallLevel(),
+              ],
             ),
           ),
           if (widget.launcher.leaderboards.available)
@@ -446,6 +461,18 @@ class GoldfishScreenState extends State<GoldfishScreen> with SingleTickerProvide
           ),
         ],
       );
+
+  /// 撈金魚攤等級和升級進度（這一局撈到的也先算進去）。
+  Widget _stallLevel() {
+    final total = widget.launcher.store.fishTotalCaught + (game.isEnded ? 0 : game.caught.length);
+    final level = FishStallLevels.levelFor(total);
+    final next = FishStallLevels.nextAt(level);
+    return Text(
+      next == null ? l10n.fishStallMax(level) : l10n.fishStallProgress(level, next - total),
+      key: const ValueKey('fish_stall_level'),
+      style: const TextStyle(color: NightColors.glow, fontSize: 12, fontWeight: FontWeight.w800),
+    );
+  }
 
   Widget _timeBar() {
     final left = game.timeLeft;
@@ -770,4 +797,5 @@ String fishName(FishKind kind) => switch (kind) {
       FishKind.calico => l10n.fish20,
       FishKind.black => l10n.fish21,
       FishKind.gold => l10n.fish22,
+      _ => l10n.fishKindName(kind.name),
     };

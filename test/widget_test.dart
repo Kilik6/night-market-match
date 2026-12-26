@@ -40,6 +40,7 @@ import 'package:night_market_match/screens/endless_screen.dart';
 import 'package:night_market_match/screens/game_screen.dart';
 import 'package:night_market_match/screens/home_screen.dart';
 import 'package:night_market_match/screens/how_to_play_screen.dart';
+import 'package:night_market_match/widgets/howto_pics.dart';
 import 'package:night_market_match/screens/stall_screen.dart';
 import 'package:night_market_match/screens/cooking_screen.dart';
 import 'package:night_market_match/screens/street_screen.dart';
@@ -677,7 +678,7 @@ void main() {
       final poke = skinById('pokepoke');
       expect((poke.name, poke.price, poke.pattern), ('戳戳樂', 9000, CardPattern.poke));
       expect(skinById('eagle_eye').mark, '🦉');
-      expect(cardSkins.length, 22);
+      expect(cardSkins.length, 24);
     });
 
     test('新卡背：珍奶、煙火、鹹酥雞、霓虹招牌用金幣買；彈珠台、夾娃娃等攤位開張，花紋各不相同', () {
@@ -2057,22 +2058,41 @@ void main() {
       expect(rects[3].top, greaterThan(rects[0].bottom));
     });
 
-    testWidgets('玩法說明：兩種模式和道具都有說明，數值跟遊戲規則一致', (tester) async {
+    testWidgets('玩法說明：先看圖，點「看詳細規則」才展開文字，數值跟遊戲規則一致', (tester) async {
       await pumpHome(tester);
       await tapAndSettle(tester, find.byKey(const ValueKey('howto')));
       expect(find.text('玩法說明'), findsOneWidget);
       for (final key in ['howto_basic', 'howto_tour', 'howto_endless']) {
         expect(find.byKey(ValueKey(key)), findsOneWidget, reason: key);
       }
-      expect(find.textContaining('每組得分 100 × 連擊（最高 ×5）'), findsOneWidget);
+      // 預設只有圖解和短短一行字
+      expect(find.text('一樣就配對'), findsOneWidget);
+      expect(find.byType(StarTimeBar), findsOneWidget, reason: '走透透用時間條說明星星');
+      expect(find.textContaining('金幣是分數 ÷ 200'), findsNothing, reason: '詳細規則預設收起來');
+
+      Future<void> more(String key) async {
+        final button = find.byKey(ValueKey('${key}_more'));
+        await tester.scrollUntilVisible(button, 200);
+        await tester.ensureVisible(button);
+        await settle(tester);
+        await tapAndSettle(tester, button);
+      }
+
+      await more('howto_basic');
       expect(find.text('每一局開始時，所有卡牌會先翻開 $previewMemorizeSeconds 秒讓你記住位置，倒數結束蓋回去後才開始計時。'), findsOneWidget);
+      await tapAndSettle(tester, find.byKey(const ValueKey('howto_basic_more')));
+      expect(find.textContaining('每一局開始時'), findsNothing, reason: '再點一次收起來');
+
+      await more('howto_endless');
+      expect(find.textContaining('每組得分 100 × 連擊（最高 ×5）'), findsOneWidget);
       expect(find.textContaining('金幣是分數 ÷ 200'), findsOneWidget);
       expect(find.textContaining('連續翻錯 2 次，老闆會偷偷亮出一組對子'), findsOneWidget);
-      // 說明很長，清單是捲到才建立的，所以一段一段捲過去檢查
-      await tester.scrollUntilVisible(find.byKey(const ValueKey('howto_items')), 300);
+
+      await more('howto_items');
       for (final type in ItemType.values) {
         await tester.scrollUntilVisible(find.text('${type.emoji} ${type.label}：${type.description}'), 100);
       }
+      await more('howto_gear');
       await tester.scrollUntilVisible(find.textContaining('每升一級，每局時間 +2 秒'), 100);
       for (final gear in GearType.values) {
         await tester.scrollUntilVisible(find.textContaining('${gear.emoji} ${gear.label}'), 100);
@@ -2272,16 +2292,81 @@ void main() {
       expect(find.text('今天已經簽到了'), findsOneWidget);
     });
 
+    testWidgets('首頁點星星：用圖說明星星怎麼拿、集滿有什麼獎勵', (tester) async {
+      await pumpHome(tester, saved: {'stars_0': 3, 'stars_1': 2});
+      await tapAndSettle(tester, find.byKey(const ValueKey('stars_chip')));
+      expect(find.byKey(const ValueKey('stars_info')), findsOneWidget);
+      expect(find.text('⭐ 星星 5 / 54'), findsOneWidget);
+      expect(find.byType(StarTimeBar), findsOneWidget, reason: '用時間條說明怎麼拿星星');
+      expect(find.text('時間剩越多，星星越多'), findsOneWidget);
+      expect(tester.widget<Text>(find.byKey(const ValueKey('stars_info_three'))).data, '1 / 18', reason: '三星的攤位');
+      expect(find.descendant(of: find.byKey(const ValueKey('stars_reward_10')), matching: find.byType(CoinText)), findsOneWidget,
+          reason: '5 顆還沒到 10 顆：節點是金幣');
+      expect(find.descendant(of: find.byKey(const ValueKey('stars_reward_all')), matching: find.byType(CardBack)), findsOneWidget,
+          reason: '全部集滿送卡背');
+      await tapAndSettle(tester, find.byKey(const ValueKey('stars_info_ok')));
+      expect(find.byKey(const ValueKey('stars_info')), findsNothing);
+      // 拿到 10 顆：金幣節點變成打勾
+      await store.recordStars(2, 3);
+      await store.recordStars(3, 3);
+      await tapAndSettle(tester, find.byKey(const ValueKey('stars_chip')));
+      expect(find.descendant(of: find.byKey(const ValueKey('stars_reward_10')), matching: find.byIcon(Icons.check_rounded)),
+          findsOneWidget);
+    });
+
     testWidgets('小吃圖鑑：未收錄顯示問號，收錄的可以看介紹', (tester) async {
       await pumpHome(tester, saved: {
         'foods': ['雞排'],
       });
       await tapAndSettle(tester, find.byKey(const ValueKey('guide')));
-      expect(find.text('小吃圖鑑 1 / 20'), findsOneWidget);
+      expect(find.text('小吃圖鑑 1 / 30'), findsOneWidget);
       expect(find.text('尚未收錄'), findsWidgets);
 
       await tapAndSettle(tester, find.byKey(const ValueKey('food_0')));
       expect(find.textContaining('撒上胡椒鹽'), findsOneWidget);
+      final art = find.byKey(const ValueKey('entry_art'));
+      expect(tester.getSize(find.descendant(of: art, matching: find.byType(Image))).width, greaterThanOrEqualTo(160),
+          reason: '介紹視窗裡是大圖');
+
+      // 點大圖：全螢幕看，可以兩指放大，點一下關掉
+      await tapAndSettle(tester, art);
+      final full = find.byKey(const ValueKey('entry_art_full'));
+      expect(find.descendant(of: full, matching: find.byType(InteractiveViewer)), findsOneWidget);
+      expect(tester.getSize(find.descendant(of: full, matching: find.byType(Image))).width, greaterThan(300));
+      await tapAndSettle(tester, full);
+      expect(full, findsNothing);
+      expect(find.textContaining('撒上胡椒鹽'), findsOneWidget, reason: '回到介紹視窗');
+    });
+
+    testWidgets('小吃圖鑑：稀有、季節限定有標籤；每收集 5 種可以領獎勵，首頁有紅點', (tester) async {
+      await pumpHome(tester, saved: {
+        'foods': [for (final f in allFoods.take(10)) f.id],
+      });
+      expect(store.hasClaimableFoodMilestone, isTrue);
+      final guide = find.byKey(const ValueKey('guide'));
+      expect(find.byKey(const ValueKey('guide_dot')), findsOneWidget, reason: '首頁圖鑑有紅點');
+      await tapAndSettle(tester, guide);
+      expect(find.text('收集獎勵 10/30'), findsOneWidget);
+      expect(find.byKey(const ValueKey('food_milestone_dot_5')), findsOneWidget);
+      expect(find.byKey(const ValueKey('food_milestone_dot_10')), findsOneWidget);
+      expect(find.byKey(const ValueKey('food_milestone_dot_15')), findsNothing);
+
+      final coins = store.coins;
+      await tapAndSettle(tester, find.byKey(const ValueKey('food_milestone_5')));
+      expect(store.coins, coins + 50);
+      expect(find.byKey(const ValueKey('food_milestone_dot_5')), findsNothing);
+      await tapAndSettle(tester, find.byKey(const ValueKey('food_milestone_10')));
+      expect(store.itemCount(ItemType.magnifier), 1, reason: '10 種送放大鏡');
+      expect(store.hasClaimableFoodMilestone, isFalse);
+      await tapAndSettle(tester, find.byKey(const ValueKey('food_milestone_10')));
+      expect(store.itemCount(ItemType.magnifier), 1, reason: '領過不能再領');
+
+      // 稀有和季節限定的小吃還沒收錄：顯示標籤和出現期間
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('food_29')), 200,
+          scrollable: find.descendant(of: find.byType(CustomScrollView), matching: find.byType(Scrollable)).first);
+      expect(find.text('稀有'), findsWidgets);
+      expect(find.text('季節'), findsWidgets);
+      expect(find.text('9/1～10/15'), findsOneWidget, reason: '月餅：中秋前後');
     });
 
     testWidgets('圖鑑分頁：金魚撈到過的收錄、金幣依累計賺過的金幣（不含儲值）解鎖收藏', (tester) async {
@@ -2300,12 +2385,13 @@ void main() {
       expect(find.descendant(of: find.byKey(const ValueKey('guide')), matching: find.text('圖鑑收集')), findsOneWidget,
           reason: '首頁入口叫圖鑑收集');
       await tapAndSettle(tester, find.byKey(const ValueKey('guide')));
-      expect(find.text('小吃圖鑑 1 / 20'), findsOneWidget, reason: '預設是小吃分頁');
+      expect(find.text('小吃圖鑑 1 / 30'), findsOneWidget, reason: '預設是小吃分頁');
 
       await tapAndSettle(tester, find.byKey(const ValueKey('guide_tab_fish')));
-      expect(find.text('金魚圖鑑 2 / 4'), findsOneWidget);
+      expect(find.text('金魚圖鑑 2 / 11'), findsOneWidget);
       expect(find.text('撈到 3 隻'), findsOneWidget);
-      expect(find.text('尚未撈到'), findsNWidgets(2), reason: '花金魚、黑金魚還沒撈到');
+      expect(find.text('尚未撈到'), findsNWidgets(3), reason: '花金魚、黑金魚、小銀魚還沒撈到');
+      expect(find.text('攤位 Lv.2 出現'), findsOneWidget, reason: '大肚魚要撈金魚攤 Lv.2 才會出現');
       await tapAndSettle(tester, find.byKey(const ValueKey('guide_fish_black')));
       expect(find.byType(AlertDialog), findsNothing, reason: '沒撈到的點不開');
       await tapAndSettle(tester, find.byKey(const ValueKey('guide_fish_red')));
@@ -7088,6 +7174,30 @@ void main() {
       expect(store.stallName, '阿嬤的雞排');
       expect(tester.widget<Text>(title).data, '阿嬤的雞排');
       expect(tester.widget<Text>(find.byKey(const ValueKey('street_stall_sign'))).data, '阿嬤的雞排', reason: '招牌也跟著換');
+    });
+
+    testWidgets('夜市街撈金魚看板：標題旁邊顯示攤位等級，點了有說明，開幕前不顯示', (tester) async {
+      // 玩過撈金魚的老玩家（直接算開幕），累計撈到 85 隻是 Lv.3
+      await pumpHome(tester, saved: {'fish_rounds': 3, 'fish_caught_red': 60, 'fish_caught_calico': 25});
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_fish')));
+      expect(tester.widget<Text>(find.descendant(of: find.byKey(const ValueKey('street_fish_level')), matching: find.byType(Text))).data,
+          'Lv.3');
+      // 點等級：說明升級進度和每一級的新魚
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_fish_level')));
+      expect(find.byKey(const ValueKey('fish_stall_info')), findsOneWidget);
+      expect(find.text('累計撈到 85 / 150 隻'), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const ValueKey('fish_stall_info_lv3')), matching: find.byIcon(Icons.check_circle_rounded)),
+          findsOneWidget, reason: 'Lv.3 已經到了');
+      expect(find.descendant(of: find.byKey(const ValueKey('fish_stall_info_lv4')), matching: find.text('150 隻')), findsOneWidget,
+          reason: 'Lv.4 還沒到，標要撈幾隻');
+      expect(find.descendant(of: find.byKey(const ValueKey('fish_stall_info_lv4')), matching: find.byType(ColorFiltered)),
+          findsOneWidget, reason: '還沒解鎖的魚只看得到黑影');
+      expect(tester.takeException(), isNull);
+      await tapAndSettle(tester, find.byKey(const ValueKey('fish_stall_info_ok')));
+      expect(find.byKey(const ValueKey('fish_stall_info')), findsNothing);
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_cards')));
+      expect(find.byKey(const ValueKey('street_fish_level')), findsNothing, reason: '別的攤位沒有');
     });
 
     testWidgets('撈金魚攤開幕前：鐵門拉著、掛走透透進度，點了說還差幾攤，可以直接去走透透', (tester) async {
