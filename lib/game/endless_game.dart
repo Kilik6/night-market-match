@@ -13,6 +13,27 @@ import 'night_market_data.dart';
 /// - 要上菜但桌子已經塞滿，遊戲結束（可以看廣告「喝酸梅湯」收掉幾組繼續，每輪一次）。
 /// - 連續配對拿連擊；連續配對 [feverAt] 組進入「大胃王時間」，接下來 [feverMatches] 組分數 ×[feverMultiplier]。
 /// - 把桌上全部吃光拿獎勵（[allClearBonusFor]），下一波一次上好幾組並翻開讓玩家記。
+/// 稀有小吃在大胃王的效果（大胃王沒有時間限制，效果都是減輕上菜壓力或加分）。
+enum RareEffect {
+  /// 臭豆腐：香味飄過去，亮出桌上一組對子。
+  hint,
+
+  /// 蚵仔麵線：收掉桌上 [EndlessGame.rareClearPairs] 組（不加分）。
+  clearPairs,
+
+  /// 胡椒餅：下一組配對分數 ×2。
+  doubleNext,
+
+  /// 車輪餅：自動幫你吃掉一組，照現在的連擊算分。
+  autoMatch,
+
+  /// 豆花：接下來 [EndlessGame.rareSlowTurns] 翻老闆不上菜（翻錯的罰菜照上）。
+  slowServe,
+
+  /// 刈包：連擊護盾，下一次翻錯不斷連擊。
+  shield,
+}
+
 class EndlessGame {
   EndlessGame({
     List<Food> pool = foods,
@@ -26,9 +47,13 @@ class EndlessGame {
     this.turnLimit,
     this.feverThreshold = feverAt,
     this.bossHints = true,
+    this.specials = const [],
+    this.specialChance = 0,
+    Random? specialRandom,
   })  : assert(pool.length >= capacity ~/ 2, '小吃種類至少要 ${capacity ~/ 2} 種，桌上的每一組才會都不一樣'),
         _pool = pool,
-        _random = random ?? Random() {
+        _random = random ?? Random(),
+        _specialRandom = specialRandom ?? Random() {
     reset();
   }
 
@@ -138,6 +163,52 @@ class EndlessGame {
 
   final List<Food> _pool;
   final Random _random;
+
+  /// 正式大胃王每上一組菜，有幾成機會是稀有或季節限定小吃（每日挑戰沒有，大家同一盤）。
+  static const defaultSpecialChance = 0.05;
+
+  /// 這一輪配到過稀有／季節限定小吃，結算金幣多幾成。
+  static const specialBonusRate = 0.1;
+
+  /// 可能上桌的稀有／季節限定小吃（[specialFoodsOn]）；空的就不會有。
+  final List<Food> specials;
+  final double specialChance;
+
+  /// 另外一顆亂數，抽稀有小吃不會影響原本的上菜結果。
+  final Random _specialRandom;
+
+  /// 這一輪配到幾組稀有／季節限定小吃。
+  int specialsMatched = 0;
+
+  /// 蚵仔麵線收掉幾組、豆花讓老闆停幾翻。
+  static const rareClearPairs = 2;
+  static const rareSlowTurns = 5;
+
+  /// 稀有小吃在大胃王的效果；不是稀有小吃回傳 null。
+  static RareEffect? rareEffectOf(Food food) => switch (food.id) {
+        'stinky_tofu' => RareEffect.hint,
+        'oyster_vermicelli' => RareEffect.clearPairs,
+        'pepper_bun' => RareEffect.doubleNext,
+        'wheel_cake' => RareEffect.autoMatch,
+        'douhua' => RareEffect.slowServe,
+        'gua_bao' => RareEffect.shield,
+        _ => null,
+      };
+
+  /// 剛剛配到的稀有小吃發動的效果；沒有是 null（畫面顯示提示用）。
+  RareEffect? lastRareEffect;
+
+  /// 臭豆腐亮出的那組對子（畫面跟老闆提示一樣標出來）；沒有是空的。
+  List<int> rareHint = const [];
+
+  /// 胡椒餅：下一組配對分數 ×2。
+  bool doubleNextPending = false;
+
+  /// 豆花：還有幾翻老闆不上菜。
+  int slowServeLeft = 0;
+
+  /// 車輪餅自動吃掉的那一組加了幾分。
+  int lastAutoPoints = 0;
 
   /// 桌上 [capacity] 格，null 是空位。
   late List<Food?> slots;
@@ -261,7 +332,11 @@ class EndlessGame {
 
   /// 現在收攤能拿多少金幣（中途離開用）。
   int get coinsSoFar {
-    return (coinsForScore(score) * coinMultiplier * (luckyCatActive ? luckyCatMultiplier : 1)).round();
+    return (coinsForScore(score) *
+            coinMultiplier *
+            (luckyCatActive ? luckyCatMultiplier : 1) *
+            (specialsMatched > 0 ? 1 + specialBonusRate : 1))
+        .round();
   }
 
   void reset() {
@@ -307,6 +382,12 @@ class EndlessGame {
     feverJustStarted = false;
     lastClearBonus = 0;
     lastServedPairs = 0;
+    specialsMatched = 0;
+    lastRareEffect = null;
+    rareHint = const [];
+    doubleNextPending = false;
+    slowServeLeft = 0;
+    lastAutoPoints = 0;
     _serveWave();
   }
 
@@ -327,7 +408,11 @@ class EndlessGame {
     final onTable = slots.whereType<Food>().toSet();
     final choices = _pool.where((f) => !onTable.contains(f)).toList();
     final random = choices[_random.nextInt(choices.length)];
-    final food = random;
+    var food = random;
+    if (specials.isNotEmpty && _specialRandom.nextDouble() < specialChance) {
+      final left = specials.where((f) => !onTable.contains(f)).toList();
+      if (left.isNotEmpty) food = left[_specialRandom.nextInt(left.length)];
+    }
     empty.shuffle(_random);
     _serveCounter++;
     for (final i in empty.take(2)) {
@@ -397,7 +482,12 @@ class EndlessGame {
       lastMissPenalty = true;
       pairs++;
     }
-    serveProgress += serveRate;
+    // 豆花：老闆這幾翻不上菜（上菜進度也不累積）
+    if (slowServeLeft > 0) {
+      slowServeLeft--;
+    } else {
+      serveProgress += serveRate;
+    }
     while (serveProgress >= 1) {
       serveProgress -= 1;
       pairs++;
@@ -460,11 +550,16 @@ class EndlessGame {
     isOpen[b] = false;
     firstPickedIndex = null;
     lastMatched = food;
+    if (food.isRare || food.isSeasonal) specialsMatched++;
     lastMatchedCards = [a, b];
     lastCombo = combo;
     bestCombo = max(bestCombo, combo);
     lastFever = feverActive;
     lastPoints = pointsPerMatch * combo * (lastFever ? feverMultiplier : 1);
+    if (doubleNextPending) {
+      doubleNextPending = false; // 胡椒餅
+      lastPoints *= 2;
+    }
     score += lastPoints;
     combo = min(combo + 1, comboCap);
     matches++;
@@ -481,12 +576,62 @@ class EndlessGame {
       streak = 0;
     }
 
+    _applyRare(food);
+
     if (cardCount > 0) return PickResult.matched;
     boardCleared = true;
     allClears++;
     lastClearBonus = (allClearBonusFor(allClears) * clearBonusMultiplier).round();
     score += lastClearBonus;
     return PickResult.finished;
+  }
+
+  /// 桌上成對、還蓋著的對子位置。
+  List<List<int>> get _closedPairs {
+    final pairs = <List<int>>[];
+    for (var a = 0; a < capacity; a++) {
+      if (slots[a] == null || isOpen[a]) continue;
+      for (var b = a + 1; b < capacity; b++) {
+        if (slots[b] == slots[a] && !isOpen[b]) pairs.add([a, b]);
+      }
+    }
+    return pairs;
+  }
+
+  /// 配到稀有小吃：發動它的效果（[lastRareEffect]）。挑牌不用 _random，免得打亂之後上菜的結果。
+  void _applyRare(Food food) {
+    lastRareEffect = rareEffectOf(food);
+    rareHint = const [];
+    lastAutoPoints = 0;
+    switch (lastRareEffect) {
+      case null:
+        return;
+      case RareEffect.hint:
+        final pairs = _closedPairs;
+        if (pairs.isNotEmpty) rareHint = pairs[(matches + mistakes) % pairs.length];
+      case RareEffect.clearPairs:
+        for (final pair in _closedPairs.take(rareClearPairs)) {
+          for (final i in pair) {
+            slots[i] = null;
+          }
+        }
+        // 同一道菜不會有兩組，前面挑的對子不會重複；收掉後剩下落單的，_endTurn 會補上另一半
+      case RareEffect.doubleNext:
+        doubleNextPending = true;
+      case RareEffect.autoMatch:
+        final pairs = _closedPairs;
+        if (pairs.isEmpty) break;
+        for (final i in pairs.first) {
+          slots[i] = null;
+        }
+        lastAutoPoints = pointsPerMatch * combo * (feverActive ? feverMultiplier : 1);
+        score += lastAutoPoints;
+        matches++;
+      case RareEffect.slowServe:
+        slowServeLeft = rareSlowTurns;
+      case RareEffect.shield:
+        charmActive = true;
+    }
   }
 
   bool canUseItem(ItemType type) {

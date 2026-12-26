@@ -33,6 +33,16 @@ class AppLocalizationsZh extends AppLocalizations {
         'pudding': '布丁',
         'papaya_milk': '木瓜牛奶',
         'rice_roll': '飯糰',
+        'stinky_tofu': '臭豆腐',
+        'oyster_vermicelli': '蚵仔麵線',
+        'pepper_bun': '胡椒餅',
+        'wheel_cake': '車輪餅',
+        'douhua': '豆花',
+        'gua_bao': '刈包',
+        'tangyuan': '湯圓',
+        'aiyu': '愛玉',
+        'zongzi': '粽子',
+        'mooncake': '月餅',
         'other': '',
       },
     );
@@ -64,6 +74,16 @@ class AppLocalizationsZh extends AppLocalizations {
         'pudding': '滑嫩的雞蛋布丁配上焦糖，有些攤位還會現場烤。',
         'papaya_milk': '新鮮木瓜和牛奶打成的飲品，是夜市常見的果汁攤招牌。',
         'rice_roll': '糯米包著油條、肉鬆和菜脯，台式飯糰一個就很有飽足感。',
+        'stinky_tofu': '聞起來臭、吃起來香，炸得外酥內嫩，配上台式泡菜最對味。',
+        'oyster_vermicelli': '紅麵線煮成濃稠的湯，加上鮮蚵或大腸，再淋烏醋和蒜泥。',
+        'pepper_bun': '貼在炭爐壁上烤的酥皮餅，裡面是滿滿胡椒味的豬肉和青蔥，小心燙口。',
+        'wheel_cake': '圓圓的像車輪，常見紅豆和奶油口味，各地叫法不一樣，常吵成話題。',
+        'douhua': '嫩嫩的豆花淋上黑糖水，加花生、粉圓，冬天吃熱的、夏天吃冰的。',
+        'gua_bao': '白白的饅頭皮夾滷五花肉、酸菜和花生粉，有人叫它台灣漢堡。',
+        'tangyuan': '冬至和元宵都要吃，粉紅和白色的小湯圓泡在甜湯裡，象徵團圓。',
+        'aiyu': '用愛玉子搓洗出來的果凍，加檸檬汁和冰塊，夏天消暑第一名。',
+        'zongzi': '端午節的應景美食，竹葉包著糯米、滷肉、蛋黃和花生，綁成一串一串。',
+        'mooncake': '中秋節一定要吃，酥皮裡包蓮蓉或豆沙，切開還有鹹蛋黃。',
         'other': '',
       },
     );
@@ -110,7 +130,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get achievement13 => '小吃通';
 
   @override
-  String get achievement14 => '圖鑑收集全部 20 種小吃';
+  String get achievement14 => '圖鑑收集 20 種小吃';
 
   @override
   String get achievement15 => '夜市常客';
@@ -2638,7 +2658,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String howToFish4(int red, int calico, int black, int gold) {
-    return '紅金魚 $red、花金魚 $calico、黑金魚 $black、稀有的黃金魚 $gold 枚金幣；一次撈多隻有加碼。';
+    return '紅金魚 $red、花金魚 $calico、黑金魚 $black、稀有的黃金魚 $gold 枚金幣；一次撈多隻有加碼。撈金魚攤升級後會出現更多種魚，越稀有越值錢。';
   }
 
   @override
@@ -3761,5 +3781,271 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String boothLocked(int level) {
     return '🔒 走透透過第 $level 攤開放';
+  }
+
+  @override
+  String rareFoodMatched(String head) {
+    return '✨稀有小吃！$head';
+  }
+
+  @override
+  String seasonalFoodMatched(String head) {
+    return '🏮季節限定！$head';
+  }
+
+  @override
+  String specialBonusLine(String food, int coins) {
+    return '✨ $food加成 +🪙 $coins';
+  }
+
+  @override
+  String specialBonusEndless(int percent) {
+    return '✨ 吃到稀有小吃，金幣 +$percent%（已算進上面）';
+  }
+
+  @override
+  String get achievementFoods30 => '夜市美食家';
+
+  @override
+  String get achievementFoods30Desc => '圖鑑收集 30 種小吃（含稀有和季節限定）';
+
+  @override
+  String get skinGourmet => '夜市美食家';
+
+  @override
+  String get foodGuideRare => '稀有';
+
+  @override
+  String get foodGuideSeasonal => '季節';
+
+  @override
+  String foodGuideRareNote(String effect) {
+    return '✨ 稀有小吃：偶爾才會上桌，配到這一局金幣 +10%。\n大胃王效果：$effect';
+  }
+
+  @override
+  String foodGuideSeasonNote(String from, String to) {
+    return '🏮 季節限定：$from～$to 才會上桌，配到這一局金幣 +10%';
+  }
+
+  @override
+  String get foodGuideLockedRare => '稀有？';
+
+  @override
+  String foodGuideLockedSeason(String from, String to) {
+    return '$from～$to';
+  }
+
+  @override
+  String foodMilestoneTitle(int found, int total) {
+    return '收集獎勵 $found/$total';
+  }
+
+  @override
+  String foodMilestoneClaimed(int coins, String item) {
+    return '$coins 金幣$item已領取';
+  }
+
+  @override
+  String rareEffect(String id) {
+    String _temp0 = intl.Intl.selectLogic(
+      id,
+      {
+        'stinky_tofu': '香味飄出來，亮出桌上一組對子',
+        'oyster_vermicelli': '一碗下肚，桌上收掉 2 組',
+        'pepper_bun': '吃完精神好，下一組分數 ×2',
+        'wheel_cake': '順手多吃一組，照連擊加分',
+        'douhua': '老闆停下來看你吃，接下來 5 翻不上菜',
+        'gua_bao': '吃飽有力氣，下一次翻錯不斷連擊',
+        'other': '',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String rareEffectDone(String id) {
+    String _temp0 = intl.Intl.selectLogic(
+      id,
+      {
+        'stinky_tofu': '香味指路！看亮起來的那組',
+        'oyster_vermicelli': '桌上收掉 2 組',
+        'pepper_bun': '下一組分數 ×2',
+        'wheel_cake': '順手多吃一組',
+        'douhua': '老闆 5 翻不上菜',
+        'gua_bao': '連擊護盾！下次翻錯不斷連擊',
+        'other': '',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String signatureHint(String food, int percent) {
+    return '這攤招牌是$food，第一組就配到它金幣 +$percent%';
+  }
+
+  @override
+  String signatureMatched(String head) {
+    return '🏮先吃招牌！$head';
+  }
+
+  @override
+  String signatureBonusLine(String food, int coins) {
+    return '🏮 先吃招牌$food +🪙 $coins';
+  }
+
+  @override
+  String signatureTag(String food) {
+    return '招牌：$food';
+  }
+
+  @override
+  String signatureGuideNote(String markets) {
+    return '🏮 招牌小吃：$markets';
+  }
+
+  @override
+  String fishKindName(String kind) {
+    String _temp0 = intl.Intl.selectLogic(
+      kind,
+      {
+        'silver': '小銀魚',
+        'guppy': '大肚魚',
+        'pearl': '珍珠鱗',
+        'lionhead': '獅子頭',
+        'bubbleEye': '水泡眼',
+        'turtle': '小烏龜',
+        'koi': '錦鯉寶寶',
+        'other': '',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fishKindAbout(String kind) {
+    String _temp0 = intl.Intl.selectLogic(
+      kind,
+      {
+        'silver': '小小一隻、游得很快，身體很輕，紙網不太會破，新手最好撈。',
+        'guppy': '一群一群游進來，一隻很便宜，一網撈好幾隻才划算。',
+        'pearl': '鱗片一顆一顆像珍珠，圓滾滾游很慢，但是很重，紙網要夠新。',
+        'lionhead': '頭上長滿肉瘤像獅子的鬃毛，又胖又重，撈的時候要小心。',
+        'bubbleEye': '眼睛下面掛著兩個大水泡，被嚇到會亂衝亂竄。',
+        'turtle': '慢慢划水，不怕紙網的水花，可是殼很重，一不小心紙網就破了。',
+        'koi': '夜市很少見的錦鯉寶寶，游得飛快，撈到就是今晚的大獎。',
+        'other': '',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fishStallProgress(int level, int left) {
+    return '攤位 Lv.$level・再撈 $left 隻升級';
+  }
+
+  @override
+  String fishStallMax(int level) {
+    return '攤位 Lv.$level（最高級）';
+  }
+
+  @override
+  String fishStallLevelUp(int level, String fish) {
+    return '🎉 撈金魚攤升到 Lv.$level！開始出現$fish';
+  }
+
+  @override
+  String fishGuideLocked(int level) {
+    return '攤位 Lv.$level 出現';
+  }
+
+  @override
+  String get achievementFish7 => '撈魚好手';
+
+  @override
+  String get achievementFish7Desc => '圖鑑收集 7 種魚';
+
+  @override
+  String get achievementFishAll => '撈魚達人';
+
+  @override
+  String get achievementFishAllDesc => '圖鑑收集全部 11 種魚';
+
+  @override
+  String get skinFishMaster => '撈魚達人';
+
+  @override
+  String starsInfoTitle(int stars, int max) {
+    return '⭐ 星星 $stars / $max';
+  }
+
+  @override
+  String get starsInfoHow => '時間剩越多，星星越多';
+
+  @override
+  String get starsInfoOk => '知道了';
+
+  @override
+  String get howToMore => '看詳細規則 ▾';
+
+  @override
+  String get howToLess => '收起來 ▴';
+
+  @override
+  String howToPic(String id) {
+    String _temp0 = intl.Intl.selectLogic(
+      id,
+      {
+        'remember': '先記住位置',
+        'same': '一樣就配對',
+        'different': '不一樣蓋回去',
+        'time_stars': '時間剩越多，星星越多',
+        'stars_coins': '星越多\n金幣越多',
+        'next_stall': '過關開\n下一攤',
+        'signature': '先吃招牌\n金幣 +20%',
+        'table_full': '桌子塞滿\n就收攤',
+        'fever': '連配 5 組\n分數加倍',
+        'all_clear': '全部吃光\n加分',
+        'revive': '喝酸梅湯\n再吃一輪',
+        'fish_scoop': '魚游進網\n再撈',
+        'fish_tear': '亂動紙會破',
+        'fish_rare': '越稀有\n越值錢',
+        'ad_peek': '偷看全部牌',
+        'ad_time': '多一點時間',
+        'ad_double': '金幣加倍',
+        'daily': '每日任務',
+        'wheel': '轉盤',
+        'challenge': '每日挑戰',
+        'achievements': '成就',
+        'guide': '圖鑑',
+        'other': '',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fishStallInfoTitle(int level) {
+    return '🐟 撈金魚攤 Lv.$level';
+  }
+
+  @override
+  String fishStallInfoCount(int total, int next) {
+    return '累計撈到 $total / $next 隻';
+  }
+
+  @override
+  String fishStallInfoMax(int total) {
+    return '累計撈到 $total 隻・已經最高級';
+  }
+
+  @override
+  String get fishStallInfoHow => '撈越多魚，攤位升級，水盆出現新的魚';
+
+  @override
+  String fishStallInfoNeed(int count) {
+    return '$count 隻';
   }
 }

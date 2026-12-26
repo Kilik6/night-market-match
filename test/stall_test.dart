@@ -219,7 +219,9 @@ void main() {
       final cutlet = foods.firstWhere((f) => f.id == 'chicken_cutlet');
       var withCutlet = 0, firstPair = 0;
       for (var seed = 0; seed < 200; seed++) {
-        if (MatchingGame(level: levels.first, random: Random(seed)).cards.contains(cutlet)) withCutlet++;
+        // 招牌小吃一定上桌，這裡用沒有招牌的關卡看一般小吃怎麼抽
+        final level = Level(name: levels.first.name, city: levels.first.city, pairs: 1, seconds: 20);
+        if (MatchingGame(level: level, random: Random(seed)).cards.contains(cutlet)) withCutlet++;
         if (EndlessGame(random: Random(seed)).slots.whereType<Food>().contains(cutlet)) firstPair++;
       }
       expect(withCutlet, inExclusiveRange(1, 199), reason: '有時候有、有時候沒有：$withCutlet');

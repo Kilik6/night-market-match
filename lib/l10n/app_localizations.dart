@@ -97,13 +97,13 @@ abstract class AppLocalizations {
   /// 小吃名稱，id 是 night_market_data.dart 的 Food.id
   ///
   /// In zh, this message translates to:
-  /// **'{id, select, chicken_cutlet{雞排} bubble_tea{珍珠奶茶} oyster_omelette{蚵仔煎} grilled_squid{烤魷魚} xiaolongbao{小籠包} beef_noodles{牛肉麵} tanghulu{糖葫蘆} grilled_corn{烤玉米} mango_ice{芒果冰} sausage_bun{大腸包小腸} sweet_potato_balls{地瓜球} tea_egg{茶葉蛋} heilun{黑輪} fried_shrimp{炸蝦} soft_serve{霜淇淋} meat_skewer{烤肉串} egg_cake{雞蛋糕} pudding{布丁} papaya_milk{木瓜牛奶} rice_roll{飯糰} other{}}'**
+  /// **'{id, select, chicken_cutlet{雞排} bubble_tea{珍珠奶茶} oyster_omelette{蚵仔煎} grilled_squid{烤魷魚} xiaolongbao{小籠包} beef_noodles{牛肉麵} tanghulu{糖葫蘆} grilled_corn{烤玉米} mango_ice{芒果冰} sausage_bun{大腸包小腸} sweet_potato_balls{地瓜球} tea_egg{茶葉蛋} heilun{黑輪} fried_shrimp{炸蝦} soft_serve{霜淇淋} meat_skewer{烤肉串} egg_cake{雞蛋糕} pudding{布丁} papaya_milk{木瓜牛奶} rice_roll{飯糰} stinky_tofu{臭豆腐} oyster_vermicelli{蚵仔麵線} pepper_bun{胡椒餅} wheel_cake{車輪餅} douhua{豆花} gua_bao{刈包} tangyuan{湯圓} aiyu{愛玉} zongzi{粽子} mooncake{月餅} other{}}'**
   String foodName(String id);
 
   /// 小吃圖鑑介紹
   ///
   /// In zh, this message translates to:
-  /// **'{id, select, chicken_cutlet{夜市人氣王，炸得酥脆再撒上胡椒鹽，有些攤位的雞排比臉還大。} bubble_tea{1980 年代誕生於台灣的手搖飲，Q 彈的粉圓現在紅遍全世界。} oyster_omelette{鮮蚵加上地瓜粉漿和雞蛋煎成，淋上甜辣醬是經典吃法。} grilled_squid{刷上醬料在炭火上烤，還沒走到攤位就先聞到香味。} xiaolongbao{薄皮裡包著鮮肉和湯汁，咬開前要小心燙口。} beef_noodles{紅燒或清燉的湯頭配上大塊牛肉，是台灣代表性的麵食。} tanghulu{水果裹上一層薄薄的糖衣，咬下去又脆又酸甜。} grilled_corn{一邊烤一邊刷上特製醬料，帶點焦香是好吃的關鍵。} mango_ice{綿密的冰品鋪上大塊芒果，是台灣夏天最受歡迎的甜點。} sausage_bun{用糯米腸當麵包夾住台式香腸，再加上蒜片和酸菜。} sweet_potato_balls{用剪刀壓一壓就會膨起來，外酥內 Q，一口一顆剛剛好。} tea_egg{用茶葉和滷料慢慢浸煮，蛋白上有漂亮的大理石紋路。} heilun{源自日本關東煮的魚漿製品，沾上甜辣醬，冬天吃特別暖。} fried_shrimp{裹粉炸得金黃酥脆，連蝦殼都能一起吃下去。} soft_serve{綿密的口感在夜市很受歡迎，常見牛奶和抹茶口味。} meat_skewer{肉串烤得滋滋作響，撒上孜然或胡椒粉一起吃。} egg_cake{用各種造型的模具烤成小蛋糕，外皮香、裡面鬆軟。} pudding{滑嫩的雞蛋布丁配上焦糖，有些攤位還會現場烤。} papaya_milk{新鮮木瓜和牛奶打成的飲品，是夜市常見的果汁攤招牌。} rice_roll{糯米包著油條、肉鬆和菜脯，台式飯糰一個就很有飽足感。} other{}}'**
+  /// **'{id, select, chicken_cutlet{夜市人氣王，炸得酥脆再撒上胡椒鹽，有些攤位的雞排比臉還大。} bubble_tea{1980 年代誕生於台灣的手搖飲，Q 彈的粉圓現在紅遍全世界。} oyster_omelette{鮮蚵加上地瓜粉漿和雞蛋煎成，淋上甜辣醬是經典吃法。} grilled_squid{刷上醬料在炭火上烤，還沒走到攤位就先聞到香味。} xiaolongbao{薄皮裡包著鮮肉和湯汁，咬開前要小心燙口。} beef_noodles{紅燒或清燉的湯頭配上大塊牛肉，是台灣代表性的麵食。} tanghulu{水果裹上一層薄薄的糖衣，咬下去又脆又酸甜。} grilled_corn{一邊烤一邊刷上特製醬料，帶點焦香是好吃的關鍵。} mango_ice{綿密的冰品鋪上大塊芒果，是台灣夏天最受歡迎的甜點。} sausage_bun{用糯米腸當麵包夾住台式香腸，再加上蒜片和酸菜。} sweet_potato_balls{用剪刀壓一壓就會膨起來，外酥內 Q，一口一顆剛剛好。} tea_egg{用茶葉和滷料慢慢浸煮，蛋白上有漂亮的大理石紋路。} heilun{源自日本關東煮的魚漿製品，沾上甜辣醬，冬天吃特別暖。} fried_shrimp{裹粉炸得金黃酥脆，連蝦殼都能一起吃下去。} soft_serve{綿密的口感在夜市很受歡迎，常見牛奶和抹茶口味。} meat_skewer{肉串烤得滋滋作響，撒上孜然或胡椒粉一起吃。} egg_cake{用各種造型的模具烤成小蛋糕，外皮香、裡面鬆軟。} pudding{滑嫩的雞蛋布丁配上焦糖，有些攤位還會現場烤。} papaya_milk{新鮮木瓜和牛奶打成的飲品，是夜市常見的果汁攤招牌。} rice_roll{糯米包著油條、肉鬆和菜脯，台式飯糰一個就很有飽足感。} stinky_tofu{聞起來臭、吃起來香，炸得外酥內嫩，配上台式泡菜最對味。} oyster_vermicelli{紅麵線煮成濃稠的湯，加上鮮蚵或大腸，再淋烏醋和蒜泥。} pepper_bun{貼在炭爐壁上烤的酥皮餅，裡面是滿滿胡椒味的豬肉和青蔥，小心燙口。} wheel_cake{圓圓的像車輪，常見紅豆和奶油口味，各地叫法不一樣，常吵成話題。} douhua{嫩嫩的豆花淋上黑糖水，加花生、粉圓，冬天吃熱的、夏天吃冰的。} gua_bao{白白的饅頭皮夾滷五花肉、酸菜和花生粉，有人叫它台灣漢堡。} tangyuan{冬至和元宵都要吃，粉紅和白色的小湯圓泡在甜湯裡，象徵團圓。} aiyu{用愛玉子搓洗出來的果凍，加檸檬汁和冰塊，夏天消暑第一名。} zongzi{端午節的應景美食，竹葉包著糯米、滷肉、蛋黃和花生，綁成一串一串。} mooncake{中秋節一定要吃，酥皮裡包蓮蓉或豆沙，切開還有鹹蛋黃。} other{}}'**
   String foodDescription(String id);
 
   /// achievements.dart
@@ -187,7 +187,7 @@ abstract class AppLocalizations {
   /// achievements.dart
   ///
   /// In zh, this message translates to:
-  /// **'圖鑑收集全部 20 種小吃'**
+  /// **'圖鑑收集 20 種小吃'**
   String get achievement14;
 
   /// achievements.dart
@@ -4410,7 +4410,7 @@ abstract class AppLocalizations {
   /// goldfish：玩法說明
   ///
   /// In zh, this message translates to:
-  /// **'紅金魚 {red}、花金魚 {calico}、黑金魚 {black}、稀有的黃金魚 {gold} 枚金幣；一次撈多隻有加碼。'**
+  /// **'紅金魚 {red}、花金魚 {calico}、黑金魚 {black}、稀有的黃金魚 {gold} 枚金幣；一次撈多隻有加碼。撈金魚攤升級後會出現更多種魚，越稀有越值錢。'**
   String howToFish4(int red, int calico, int black, int gold);
 
   /// card_modes_screen.dart：玩法說明
@@ -6308,6 +6308,270 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'🔒 走透透過第 {level} 攤開放'**
   String boothLocked(int level);
+
+  /// 配到稀有小吃的提示（head 是原本的配對訊息，大胃王是空字串）
+  ///
+  /// In zh, this message translates to:
+  /// **'✨稀有小吃！{head}'**
+  String rareFoodMatched(String head);
+
+  /// 配到季節限定小吃的提示
+  ///
+  /// In zh, this message translates to:
+  /// **'🏮季節限定！{head}'**
+  String seasonalFoodMatched(String head);
+
+  /// 走透透結算：配到稀有／季節小吃多拿的金幣（已算進上面的金幣）
+  ///
+  /// In zh, this message translates to:
+  /// **'✨ {food}加成 +🪙 {coins}'**
+  String specialBonusLine(String food, int coins);
+
+  /// 大胃王結算：配到過稀有／季節小吃的加成
+  ///
+  /// In zh, this message translates to:
+  /// **'✨ 吃到稀有小吃，金幣 +{percent}%（已算進上面）'**
+  String specialBonusEndless(int percent);
+
+  /// achievements.dart：收集 30 種小吃
+  ///
+  /// In zh, this message translates to:
+  /// **'夜市美食家'**
+  String get achievementFoods30;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'圖鑑收集 30 種小吃（含稀有和季節限定）'**
+  String get achievementFoods30Desc;
+
+  /// card_skins.dart：收集 30 種小吃的成就卡背
+  ///
+  /// In zh, this message translates to:
+  /// **'夜市美食家'**
+  String get skinGourmet;
+
+  /// 小吃圖鑑：稀有小吃的小標籤
+  ///
+  /// In zh, this message translates to:
+  /// **'稀有'**
+  String get foodGuideRare;
+
+  /// 小吃圖鑑：季節限定小吃的小標籤
+  ///
+  /// In zh, this message translates to:
+  /// **'季節'**
+  String get foodGuideSeasonal;
+
+  /// 小吃圖鑑：稀有小吃介紹最後一行，effect 是 rareEffect
+  ///
+  /// In zh, this message translates to:
+  /// **'✨ 稀有小吃：偶爾才會上桌，配到這一局金幣 +10%。\n大胃王效果：{effect}'**
+  String foodGuideRareNote(String effect);
+
+  /// 小吃圖鑑：季節限定小吃介紹最後一行，from/to 是「12/1」這種日期
+  ///
+  /// In zh, this message translates to:
+  /// **'🏮 季節限定：{from}～{to} 才會上桌，配到這一局金幣 +10%'**
+  String foodGuideSeasonNote(String from, String to);
+
+  /// 小吃圖鑑：還沒收錄的稀有小吃
+  ///
+  /// In zh, this message translates to:
+  /// **'稀有？'**
+  String get foodGuideLockedRare;
+
+  /// 小吃圖鑑：還沒收錄的季節限定小吃，顯示出現期間
+  ///
+  /// In zh, this message translates to:
+  /// **'{from}～{to}'**
+  String foodGuideLockedSeason(String from, String to);
+
+  /// 小吃圖鑑上方的收集進度
+  ///
+  /// In zh, this message translates to:
+  /// **'收集獎勵 {found}/{total}'**
+  String foodMilestoneTitle(int found, int total);
+
+  /// 領完圖鑑里程碑的提示，item 是「＋道具名」或空字串
+  ///
+  /// In zh, this message translates to:
+  /// **'{coins} 金幣{item}已領取'**
+  String foodMilestoneClaimed(int coins, String item);
+
+  /// 稀有小吃在大胃王的效果說明（圖鑑用），id 是 Food.id
+  ///
+  /// In zh, this message translates to:
+  /// **'{id, select, stinky_tofu{香味飄出來，亮出桌上一組對子} oyster_vermicelli{一碗下肚，桌上收掉 2 組} pepper_bun{吃完精神好，下一組分數 ×2} wheel_cake{順手多吃一組，照連擊加分} douhua{老闆停下來看你吃，接下來 5 翻不上菜} gua_bao{吃飽有力氣，下一次翻錯不斷連擊} other{}}'**
+  String rareEffect(String id);
+
+  /// 大胃王配到稀有小吃時的提示，id 是 Food.id
+  ///
+  /// In zh, this message translates to:
+  /// **'{id, select, stinky_tofu{香味指路！看亮起來的那組} oyster_vermicelli{桌上收掉 2 組} pepper_bun{下一組分數 ×2} wheel_cake{順手多吃一組} douhua{老闆 5 翻不上菜} gua_bao{連擊護盾！下次翻錯不斷連擊} other{}}'**
+  String rareEffectDone(String id);
+
+  /// 走透透開局提示：這一攤的招牌小吃
+  ///
+  /// In zh, this message translates to:
+  /// **'這攤招牌是{food}，第一組就配到它金幣 +{percent}%'**
+  String signatureHint(String food, int percent);
+
+  /// 走透透第一組就配到招牌小吃
+  ///
+  /// In zh, this message translates to:
+  /// **'🏮先吃招牌！{head}'**
+  String signatureMatched(String head);
+
+  /// 走透透結算：先吃招牌多拿的金幣（已算進上面的金幣）
+  ///
+  /// In zh, this message translates to:
+  /// **'🏮 先吃招牌{food} +🪙 {coins}'**
+  String signatureBonusLine(String food, int coins);
+
+  /// 選擇夜市列表：這一攤的招牌小吃
+  ///
+  /// In zh, this message translates to:
+  /// **'招牌：{food}'**
+  String signatureTag(String food);
+
+  /// 小吃圖鑑：這道小吃是哪個夜市的招牌
+  ///
+  /// In zh, this message translates to:
+  /// **'🏮 招牌小吃：{markets}'**
+  String signatureGuideNote(String markets);
+
+  /// 撈金魚 1.0.20 新增的魚名，kind 是 FishKind.name
+  ///
+  /// In zh, this message translates to:
+  /// **'{kind, select, silver{小銀魚} guppy{大肚魚} pearl{珍珠鱗} lionhead{獅子頭} bubbleEye{水泡眼} turtle{小烏龜} koi{錦鯉寶寶} other{}}'**
+  String fishKindName(String kind);
+
+  /// 圖鑑：1.0.20 新增的魚介紹
+  ///
+  /// In zh, this message translates to:
+  /// **'{kind, select, silver{小小一隻、游得很快，身體很輕，紙網不太會破，新手最好撈。} guppy{一群一群游進來，一隻很便宜，一網撈好幾隻才划算。} pearl{鱗片一顆一顆像珍珠，圓滾滾游很慢，但是很重，紙網要夠新。} lionhead{頭上長滿肉瘤像獅子的鬃毛，又胖又重，撈的時候要小心。} bubbleEye{眼睛下面掛著兩個大水泡，被嚇到會亂衝亂竄。} turtle{慢慢划水，不怕紙網的水花，可是殼很重，一不小心紙網就破了。} koi{夜市很少見的錦鯉寶寶，游得飛快，撈到就是今晚的大獎。} other{}}'**
+  String fishKindAbout(String kind);
+
+  /// 撈金魚畫面標題下：攤位等級和升級進度
+  ///
+  /// In zh, this message translates to:
+  /// **'攤位 Lv.{level}・再撈 {left} 隻升級'**
+  String fishStallProgress(int level, int left);
+
+  /// 撈金魚攤已經最高級
+  ///
+  /// In zh, this message translates to:
+  /// **'攤位 Lv.{level}（最高級）'**
+  String fishStallMax(int level);
+
+  /// 撈金魚結算：攤位升級，fish 是新出現的魚名
+  ///
+  /// In zh, this message translates to:
+  /// **'🎉 撈金魚攤升到 Lv.{level}！開始出現{fish}'**
+  String fishStallLevelUp(int level, String fish);
+
+  /// 圖鑑：還沒撈到、攤位等級還不夠的魚
+  ///
+  /// In zh, this message translates to:
+  /// **'攤位 Lv.{level} 出現'**
+  String fishGuideLocked(int level);
+
+  /// achievements.dart：圖鑑收集 7 種魚
+  ///
+  /// In zh, this message translates to:
+  /// **'撈魚好手'**
+  String get achievementFish7;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'圖鑑收集 7 種魚'**
+  String get achievementFish7Desc;
+
+  /// achievements.dart：圖鑑收集全部 11 種魚
+  ///
+  /// In zh, this message translates to:
+  /// **'撈魚達人'**
+  String get achievementFishAll;
+
+  /// achievements.dart
+  ///
+  /// In zh, this message translates to:
+  /// **'圖鑑收集全部 11 種魚'**
+  String get achievementFishAllDesc;
+
+  /// card_skins.dart：收集全部魚的成就卡背
+  ///
+  /// In zh, this message translates to:
+  /// **'撈魚達人'**
+  String get skinFishMaster;
+
+  /// 首頁點星星的說明視窗標題
+  ///
+  /// In zh, this message translates to:
+  /// **'⭐ 星星 {stars} / {max}'**
+  String starsInfoTitle(int stars, int max);
+
+  /// 首頁星星說明：時間條下面的一句話
+  ///
+  /// In zh, this message translates to:
+  /// **'時間剩越多，星星越多'**
+  String get starsInfoHow;
+
+  /// 首頁星星說明的關閉按鈕
+  ///
+  /// In zh, this message translates to:
+  /// **'知道了'**
+  String get starsInfoOk;
+
+  /// 玩法說明：展開條列的詳細規則
+  ///
+  /// In zh, this message translates to:
+  /// **'看詳細規則 ▾'**
+  String get howToMore;
+
+  /// 玩法說明：收起詳細規則
+  ///
+  /// In zh, this message translates to:
+  /// **'收起來 ▴'**
+  String get howToLess;
+
+  /// 玩法說明圖解下面的短說明
+  ///
+  /// In zh, this message translates to:
+  /// **'{id, select, remember{先記住位置} same{一樣就配對} different{不一樣蓋回去} time_stars{時間剩越多，星星越多} stars_coins{星越多\n金幣越多} next_stall{過關開\n下一攤} signature{先吃招牌\n金幣 +20%} table_full{桌子塞滿\n就收攤} fever{連配 5 組\n分數加倍} all_clear{全部吃光\n加分} revive{喝酸梅湯\n再吃一輪} fish_scoop{魚游進網\n再撈} fish_tear{亂動紙會破} fish_rare{越稀有\n越值錢} ad_peek{偷看全部牌} ad_time{多一點時間} ad_double{金幣加倍} daily{每日任務} wheel{轉盤} challenge{每日挑戰} achievements{成就} guide{圖鑑} other{}}'**
+  String howToPic(String id);
+
+  /// 撈金魚攤等級說明標題
+  ///
+  /// In zh, this message translates to:
+  /// **'🐟 撈金魚攤 Lv.{level}'**
+  String fishStallInfoTitle(int level);
+
+  /// 撈金魚攤升級進度
+  ///
+  /// In zh, this message translates to:
+  /// **'累計撈到 {total} / {next} 隻'**
+  String fishStallInfoCount(int total, int next);
+
+  /// 撈金魚攤已滿級
+  ///
+  /// In zh, this message translates to:
+  /// **'累計撈到 {total} 隻・已經最高級'**
+  String fishStallInfoMax(int total);
+
+  /// 撈金魚攤等級說明一句話
+  ///
+  /// In zh, this message translates to:
+  /// **'撈越多魚，攤位升級，水盆出現新的魚'**
+  String get fishStallInfoHow;
+
+  /// 升到這一級要累計撈幾隻
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 隻'**
+  String fishStallInfoNeed(int count);
 }
 
 class _AppLocalizationsDelegate

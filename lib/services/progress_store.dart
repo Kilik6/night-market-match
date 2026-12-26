@@ -12,6 +12,7 @@ import '../game/cutlet_flavor.dart';
 import '../game/daily_challenge.dart';
 import '../game/game_booth.dart';
 import '../game/goldfish_game.dart';
+import '../game/collections.dart';
 import '../game/items.dart';
 import '../game/night_market_data.dart';
 import '../game/rival.dart';
@@ -376,6 +377,28 @@ class ProgressStore {
     '飯糰': 'rice_roll',
   };
 
+  static const _foodMilestonesKey = 'stat_food_milestones';
+
+  /// 已經領過的圖鑑里程碑（[FoodMilestone.count]）。
+  Set<int> get claimedFoodMilestones =>
+      (_prefs.getStringList(_foodMilestonesKey) ?? const []).map(int.parse).toSet();
+
+  /// 收集到了、還沒領的圖鑑里程碑。
+  bool foodMilestoneClaimable(FoodMilestone m) =>
+      discoveredFoods.length >= m.count && !claimedFoodMilestones.contains(m.count);
+
+  /// 圖鑑有獎勵可以領（首頁「圖鑑」和圖鑑裡的紅點）。
+  bool get hasClaimableFoodMilestone => foodMilestones.any(foodMilestoneClaimable);
+
+  /// 領圖鑑里程碑的獎勵；還沒收集到或領過了回傳 false。
+  Future<bool> claimFoodMilestone(FoodMilestone m) async {
+    if (!foodMilestoneClaimable(m)) return false;
+    await _prefs.setStringList(_foodMilestonesKey, [...claimedFoodMilestones.map((c) => '$c'), '${m.count}']);
+    await addCoins(m.coins, source: CoinSource.achievement);
+    if (m.item != null) await addItem(m.item!);
+    return true;
+  }
+
   /// 每配對成功一組就呼叫；走透透沒有連擊，不用傳 [combo]。回傳這次是否收錄了新的小吃。
   Future<bool> recordMatch(Food food, [int combo = 1]) async {
     final found = discoveredFoods;
@@ -457,6 +480,12 @@ class ProgressStore {
   /// 圖鑑：這種金魚總共撈到幾隻（從有圖鑑的版本開始算）。
   int fishCaught(FishKind kind) => _prefs.getInt('fish_caught_${kind.name}') ?? 0;
 
+  /// 累計撈到幾隻（各種魚加起來），決定撈金魚攤等級。
+  int get fishTotalCaught => FishKind.values.fold(0, (sum, k) => sum + fishCaught(k));
+
+  /// 撈金魚攤等級（[FishStallLevels]）。
+  int get fishStallLevel => FishStallLevels.levelFor(fishTotalCaught);
+
   /// 記下這局撈到的魚（圖鑑用）。
   Future<void> recordFishCatch(Iterable<FishKind> kinds) async {
     for (final k in FishKind.values) {
@@ -515,6 +544,7 @@ class ProgressStore {
         Metric.endlessBestMatches => endlessBestMatches,
         Metric.endlessRounds => endlessRounds,
         Metric.dailyBestStreak => dailyBestStreak,
+        Metric.fishKinds => FishKind.values.where((k) => fishCaught(k) > 0).length,
       };
 
   bool isAchieved(Achievement a) => metricValue(a.metric) >= a.target;

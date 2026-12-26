@@ -197,4 +197,48 @@ void main() {
     final thick = soak(GoldfishGame(random: Random(1))..useItem(FishItem.thickNet));
     expect(thick, closeTo(plain * GoldfishGame.thickWear, 1e-9));
   });
+
+  group('撈金魚攤等級與新魚', () {
+    test('累計撈到的魚數決定等級', () {
+      expect([for (final n in [0, 29, 30, 79, 80, 150, 249, 250, 400, 599, 600, 5000]) FishStallLevels.levelFor(n)],
+          [1, 1, 2, 2, 3, 4, 4, 5, 6, 6, 7, 7]);
+      expect(FishStallLevels.nextAt(1), 30);
+      expect(FishStallLevels.nextAt(7), isNull);
+      expect(FishStallLevels.newAt(3), [FishKind.pearl]);
+      expect(FishStallLevels.newAt(1), isEmpty, reason: '一開始就有的魚不算新出現');
+    });
+
+    // 跑一段時間，記下出現過哪些魚
+    Set<FishKind> seen(int level) {
+      final kinds = <FishKind>{};
+      for (var seed = 0; seed < 20; seed++) {
+        final g = GoldfishGame(random: Random(seed), height: 180, level: level);
+        for (var t = 0; t < 600; t++) {
+          // 一直撈走一隻，讓新的魚游進來
+          if (t % 20 == 0 && g.fish.isNotEmpty) {
+            g.fish.removeAt(0);
+            g.lift(); // 沒放網子：什麼都不會發生
+          }
+          g.tick(1 / 10);
+          kinds.addAll(g.fish.map((f) => f.kind));
+          if (g.isEnded) break;
+        }
+      }
+      return kinds;
+    }
+
+    test('攤位等級不夠的魚不會出現；等級夠了都會出現', () {
+      final low = seen(1);
+      expect(low.every((k) => k.level <= 1), isTrue, reason: '$low');
+      expect(low, containsAll([FishKind.red, FishKind.calico, FishKind.black, FishKind.silver]));
+      final high = seen(7);
+      expect(high, containsAll([FishKind.pearl, FishKind.lionhead, FishKind.bubbleEye]));
+    });
+
+    test('水盆裡的魚比以前多：10～18 隻', () {
+      expect(GoldfishGame(random: Random(1), height: 80).fishCount, 10);
+      expect(GoldfishGame(random: Random(1), height: 180).fishCount, 16);
+      expect(GoldfishGame(random: Random(1), height: 400).fishCount, 18);
+    });
+  });
 }

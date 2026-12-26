@@ -78,7 +78,7 @@ class _Burst {
 }
 
 /// 過關存好的結果：以前的最佳星數、這次的金幣、是否刷新星數、累計玩了幾局。
-typedef _WinResult = ({int previousBest, int earned, int bonus, bool isRecord, int games});
+typedef _WinResult = ({int previousBest, int earned, int special, int signature, int bonus, bool isRecord, int games});
 
 class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   /// 每玩完幾局播一次插頁式廣告（過關、時間到都算）。
@@ -164,13 +164,22 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       random: widget.random,
       bonusSeconds: GearEffects.bonusSeconds(_store.gearLevel(GearType.hat)),
       coinMultiplier: GearEffects.coinMultiplier(_store.gearLevel(GearType.abacus)),
+      // 偶爾混進一組稀有或當季小吃；測試傳了固定種子就不混，結果才可預測
+      specials: widget.random == null ? specialFoodsOn(DateTime.now()) : const [],
+      specialChance: widget.levelList[index].pairs > 2 ? MatchingGame.defaultSpecialChance : 0,
     );
     _achievedAtStart = {
       for (final a in achievements)
         if (_store.isAchieved(a)) a.id
     };
-    _message = l10n.game01;
+    _message = _startMessage;
     _startPreview();
+  }
+
+  /// 開局提示：這一攤有招牌小吃就提醒先吃招牌。
+  String get _startMessage {
+    final food = _game.level.signatureFood;
+    return food == null ? l10n.game01 : l10n.signatureHint(food.name, (MatchingGame.signatureBonusRate * 100).round());
   }
 
   /// 開局先把牌全部翻開 [previewSeconds] 秒讓玩家記位置，蓋回去後才開始倒數。
@@ -199,7 +208,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         timer.cancel();
         setState(() {
           _game.endPreview();
-          _message = l10n.game01;
+          _message = _startMessage;
         });
         _startClock();
       });
@@ -406,7 +415,12 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     _sounds.play(_game.isWon ? Sfx.win : Sfx.match);
     vibrateOnMatch(_store, strong: _game.isWon);
     setState(() {
-      final head = l10n.game13(food.name);
+      final plain = l10n.game13(food.name);
+      final head = food.isRare
+          ? l10n.rareFoodMatched(plain)
+          : (food.isSeasonal
+              ? l10n.seasonalFoodMatched(plain)
+              : (_game.signatureFirst && _game.matchedPairs == 1 ? l10n.signatureMatched(plain) : plain));
       _message = isNew ? l10n.game14(head) : head;
     });
     _restockFrom(food, _game.lastMatchedCards[1]);
@@ -522,7 +536,12 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   Future<_WinResult> _saveWin() async {
     // 重玩同一攤只有星數進步才發金幣，而且只拿差額（第一次過關之前是 0 顆星，就是全額）
     final previousBest = _store.bestStars(_levelIndex);
-    final earned = _game.coinsEarned(previousBest: previousBest);
+    final base = _game.coinsEarned(previousBest: previousBest);
+    // 配到稀有／季節限定小吃：這一攤金幣多一成
+    final special = _game.specialBonus(base);
+    // 第一組就配到招牌小吃：這一攤金幣多兩成
+    final signature = _game.signatureBonus(base);
+    final earned = base + special + signature;
     final hasNext = _hasNext;
     final isRecord = await _store.recordStars(_levelIndex, _game.stars);
     if (hasNext) await _store.unlockUpTo(_levelIndex + 2);
@@ -531,13 +550,21 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     await _store.recordWin(stars: _game.stars, mistakes: _game.mistakes);
     Economy.levelEnd('tour', success: true, level: _levelIndex + 1, stars: _game.stars, revived: _game.revived);
     final bonus = await _store.addCoins(earned, source: CoinSource.tour);
-    return (previousBest: previousBest, earned: earned, bonus: bonus, isRecord: isRecord, games: games);
+    return (
+      previousBest: previousBest,
+      earned: earned,
+      special: special,
+      signature: signature,
+      bonus: bonus,
+      isRecord: isRecord,
+      games: games,
+    );
   }
 
   bool get _hasNext => _levelIndex + 1 < widget.levelList.length;
 
   Future<void> _showWinDialog() async {
-    final (:previousBest, :earned, :bonus, :isRecord, :games) = await _win!;
+    final (:previousBest, :earned, :special, :signature, :bonus, :isRecord, :games) = await _win!;
     if (!mounted || _leaving) return;
     setState(() {}); // 招牌上的金幣更新
     final hasNext = _hasNext;
@@ -556,6 +583,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
             l10n.game27(earned)
           else
             previousBest >= 3 ? l10n.game29 : l10n.game28(previousBest),
+          if (signature > 0) l10n.signatureBonusLine(_game.level.signatureFood!.name, signature),
+          if (special > 0) l10n.specialBonusLine(_game.special!.name, special),
           if (bonus > 0) l10n.skinBonusLine(bonus),
           // 第一次過這攤：撈金魚攤開幕倒數，剛好過到開幕那攤就說開幕了（回夜市街會播開幕動畫）
           if (previousBest == 0 && _store.boothOpeningPending(GameBooth.goldfish) &&

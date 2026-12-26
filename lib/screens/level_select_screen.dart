@@ -7,6 +7,7 @@ import '../services/progress_store.dart';
 import '../services/sound_service.dart';
 import '../theme.dart';
 import '../widgets/coin.dart';
+import '../widgets/food_icon.dart';
 import '../widgets/night_scaffold.dart';
 import '../widgets/street_art.dart';
 import '../widgets/tutorial.dart';
@@ -159,6 +160,20 @@ class _LevelSelectScreenState extends State<LevelSelectScreen> {
                             l10n.levelSelect03(level.pairs * 2, level.seconds),
                             style: const TextStyle(color: NightColors.mist, fontSize: 13),
                           ),
+                          if (level.signatureFood case final food?)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 3),
+                              child: Row(
+                                key: ValueKey('level_signature_$i'),
+                                children: [
+                                  FoodIcon(food: food, size: 14),
+                                  const SizedBox(width: 4),
+                                  Text(l10n.signatureTag(food.name),
+                                      style: const TextStyle(
+                                          color: NightColors.glow, fontSize: 12, fontWeight: FontWeight.w800)),
+                                ],
+                              ),
+                            ),
                           // 過了這攤撈金魚攤就開幕
                           if (i == GameBooth.goldfish.level - 1 && !store.boothOpen(GameBooth.goldfish))
                             Padding(

@@ -16,6 +16,9 @@ enum Metric {
 
   /// 每日挑戰最長連續天數。
   dailyBestStreak,
+
+  /// 圖鑑收集了幾種魚。
+  fishKinds,
 }
 
 /// 成就：達成後到成就頁領獎。id 會寫進存檔，上架後不要改。
@@ -49,6 +52,9 @@ final achievements = <Achievement>[
   Achievement(id: 'stars10', name: l10n.achievement09, description: l10n.achievement10, metric: Metric.totalStars, target: 10, coins: 150),
   Achievement(id: 'foods10', name: l10n.achievement11, description: l10n.achievement12, metric: Metric.foods, target: 10, coins: 100),
   Achievement(id: 'foods20', name: l10n.achievement13, description: l10n.achievement14, metric: Metric.foods, target: 20, skinId: 'foodking'),
+  Achievement(id: 'foods30', name: l10n.achievementFoods30, description: l10n.achievementFoods30Desc, metric: Metric.foods, target: 30, skinId: 'food_critic'),
+  Achievement(id: 'fish7', name: l10n.achievementFish7, description: l10n.achievementFish7Desc, metric: Metric.fishKinds, target: 7, coins: 300),
+  Achievement(id: 'fish_all', name: l10n.achievementFishAll, description: l10n.achievementFishAllDesc, metric: Metric.fishKinds, target: 11, skinId: 'fish_master'),
   Achievement(id: 'clears50', name: l10n.achievement15, description: l10n.achievement16, metric: Metric.clears, target: 50, coins: 300),
   Achievement(id: 'tour', name: l10n.achievement17, description: l10n.achievement18, metric: Metric.levelsCleared, target: 18, skinId: 'tour'),
   Achievement(id: 'god', name: l10n.achievement19, description: l10n.achievement20, metric: Metric.totalStars, target: 54, skinId: 'god'),

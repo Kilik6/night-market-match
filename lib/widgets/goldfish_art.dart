@@ -8,11 +8,35 @@ const _ink = Color(0xFF4A2A1C);
 
 /// 從上面往下看的一隻金魚，頭朝右。[s] 是身體半長（像素），[phase] 是尾巴擺動的相位。
 void paintGoldfish(Canvas canvas, FishKind kind, double s, double phase, {int seed = 0}) {
+  if (kind == FishKind.turtle) return _paintTurtle(canvas, s, phase);
   final (Color body, Color belly, Color fin) = switch (kind) {
     FishKind.red => (const Color(0xFFF26A2E), const Color(0xFFFFA45C), const Color(0xFFFF9257)),
     FishKind.calico => (const Color(0xFFFFF3E2), const Color(0xFFFFFFFF), const Color(0xFFFFD9BC)),
     FishKind.black => (const Color(0xFF3B3944), const Color(0xFF5B5867), const Color(0xFF57536A)),
     FishKind.gold => (const Color(0xFFFFC928), const Color(0xFFFFEB8A), const Color(0xFFFFE27A)),
+    FishKind.silver => (const Color(0xFFC9D3DC), const Color(0xFFF4F8FB), const Color(0xFFDCE4EA)),
+    FishKind.guppy => (const Color(0xFF9AA27A), const Color(0xFFD8DCC0), const Color(0xFF4FA3E8)),
+    FishKind.pearl => (const Color(0xFFFF8A3D), const Color(0xFFFFE2C4), const Color(0xFFFFB07A)),
+    FishKind.lionhead => (const Color(0xFFFFF1E6), const Color(0xFFFFFFFF), const Color(0xFFFFD2C0)),
+    FishKind.bubbleEye => (const Color(0xFFFF9A2E), const Color(0xFFFFD08A), const Color(0xFFFFB45C)),
+    FishKind.koi => (const Color(0xFFFFFBF4), const Color(0xFFFFFFFF), const Color(0xFFFFF0E4)),
+    FishKind.turtle => (const Color(0xFF6E9A3A), const Color(0xFF9CC060), const Color(0xFF6E9A3A)),
+  };
+  // 身體胖瘦、尾巴大小：銀魚、大肚魚、錦鯉細長，珍珠鱗、獅子頭圓滾滾
+  final fat = switch (kind) {
+    FishKind.black => 0.62,
+    FishKind.silver || FishKind.guppy => 0.38,
+    FishKind.koi => 0.4,
+    FishKind.pearl => 0.82,
+    FishKind.lionhead => 0.7,
+    FishKind.bubbleEye => 0.58,
+    _ => 0.54,
+  };
+  final tail = switch (kind) {
+    FishKind.silver || FishKind.koi => 0.6,
+    FishKind.guppy => 0.9,
+    FishKind.pearl => 0.85,
+    _ => 1.0,
   };
   final outline = Paint()
     ..style = PaintingStyle.stroke
@@ -32,7 +56,8 @@ void paintGoldfish(Canvas canvas, FishKind kind, double s, double phase, {int se
   canvas
     ..save()
     ..translate(-s * 0.62, 0)
-    ..rotate(wag * 0.32);
+    ..rotate(wag * 0.32)
+    ..scale(tail, tail);
   for (final side in [-1.0, 1.0]) {
     shape(
       Path()
@@ -63,7 +88,6 @@ void paintGoldfish(Canvas canvas, FishKind kind, double s, double phase, {int se
   }
 
   // 身體：圓滾滾的水滴形
-  final fat = kind == FishKind.black ? 0.62 : 0.54;
   final bodyPath = Path()
     ..moveTo(s, 0)
     ..cubicTo(s * 0.95, -s * fat * 1.05, s * 0.1, -s * fat * 1.25, -s * 0.8, 0)
@@ -86,6 +110,38 @@ void paintGoldfish(Canvas canvas, FishKind kind, double s, double phase, {int se
       );
     }
   }
+  if (kind == FishKind.koi) {
+    // 紅白錦鯉：背上幾塊大紅斑
+    final r = Random(seed + 7);
+    for (var k = 0; k < 3; k++) {
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset((0.5 - k * 0.55 + r.nextDouble() * 0.15) * s, (r.nextDouble() - 0.5) * s * 0.3),
+          width: s * (0.55 + r.nextDouble() * 0.2),
+          height: s * (0.45 + r.nextDouble() * 0.15),
+        ),
+        fill..color = const Color(0xFFE8391E),
+      );
+    }
+  }
+  if (kind == FishKind.pearl) {
+    // 珍珠鱗：一顆一顆凸起的白點
+    for (var row = -2; row <= 2; row++) {
+      for (var col = -3; col <= 2; col++) {
+        canvas.drawCircle(Offset(col * s * 0.22 + (row.isOdd ? s * 0.11 : 0), row * s * 0.17), s * 0.065,
+            fill..color = const Color(0xCCFFF4E6));
+      }
+    }
+  }
+  if (kind == FishKind.lionhead) {
+    // 獅子頭：身體有紅斑
+    canvas.drawOval(Rect.fromCenter(center: Offset(-s * 0.2, s * 0.08), width: s * 0.8, height: s * 0.6),
+        fill..color = const Color(0xFFF2552E));
+  }
+  if (kind == FishKind.guppy) {
+    canvas.drawOval(Rect.fromCenter(center: Offset(-s * 0.1, 0), width: s * 0.5, height: s * 0.32),
+        fill..color = const Color(0xFFEFA040));
+  }
   // 背上的反光
   canvas
     ..drawOval(Rect.fromCenter(center: Offset(s * 0.12, -s * 0.16), width: s * 0.95, height: s * 0.26),
@@ -93,8 +149,42 @@ void paintGoldfish(Canvas canvas, FishKind kind, double s, double phase, {int se
     ..restore()
     ..drawPath(bodyPath, outline);
 
+  if (kind == FishKind.lionhead) {
+    // 頭上一團一團的肉瘤
+    final wen = Paint()..color = const Color(0xFFF2552E);
+    for (final (dx, dy, r) in const [(0.5, -0.26, 0.2), (0.5, 0.26, 0.2), (0.66, 0.0, 0.22), (0.8, -0.18, 0.15), (0.8, 0.18, 0.15), (0.34, 0.0, 0.2)]) {
+      canvas
+        ..drawCircle(Offset(dx * s, dy * s), r * s, wen)
+        ..drawCircle(Offset(dx * s, dy * s), r * s, outline..strokeWidth = max(1.0, s * 0.05));
+    }
+    outline.strokeWidth = max(1.2, s * 0.09);
+  }
+  if (kind == FishKind.bubbleEye) {
+    // 眼睛下面兩個大水泡，跟著擺動晃
+    for (final side in [-1.0, 1.0]) {
+      final at = Offset(s * 0.58, side * s * (0.66 + sin(phase * 0.5) * 0.03));
+      canvas
+        ..drawCircle(at, s * 0.38, fill..color = const Color(0xCCFFE9D0))
+        ..drawCircle(at, s * 0.38, outline)
+        ..drawCircle(at + Offset(-s * 0.08, -side * s * 0.08), s * 0.08, fill..color = const Color(0xCCFFFFFF));
+    }
+  }
+  if (kind == FishKind.koi) {
+    // 兩根鬍鬚
+    for (final side in [-1.0, 1.0]) {
+      canvas.drawPath(
+          Path()
+            ..moveTo(s * 0.92, side * s * 0.1)
+            ..quadraticBezierTo(s * 1.15, side * s * 0.2, s * 1.1, side * s * 0.36),
+          outline);
+    }
+  }
   // 眼睛：黑金魚是凸眼
-  final eye = kind == FishKind.black ? s * 0.2 : s * 0.13;
+  final eye = switch (kind) {
+    FishKind.black => s * 0.2,
+    FishKind.silver || FishKind.guppy => s * 0.16,
+    _ => s * 0.13,
+  };
   for (final side in [-1.0, 1.0]) {
     final at = Offset(s * 0.66, side * s * (kind == FishKind.black ? 0.4 : 0.3));
     canvas
@@ -102,6 +192,72 @@ void paintGoldfish(Canvas canvas, FishKind kind, double s, double phase, {int se
       ..drawCircle(at, eye, outline)
       ..drawCircle(at + Offset(eye * 0.2, 0), eye * 0.55, fill..color = const Color(0xFF1E1410));
   }
+}
+
+/// 小烏龜：從上面看是殼、頭、四隻腳，腳跟著划水。
+void _paintTurtle(Canvas canvas, double s, double phase) {
+  final outline = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = max(1.2, s * 0.08)
+    ..strokeJoin = StrokeJoin.round
+    ..color = const Color(0xFF2E3A16);
+  final skin = Paint()..color = const Color(0xFF8DB85A);
+  final paddle = sin(phase);
+  // 四隻腳：前後交替划
+  for (final (x, side, k) in const [(0.45, -1.0, 1.0), (0.45, 1.0, -1.0), (-0.45, -1.0, -1.0), (-0.45, 1.0, 1.0)]) {
+    canvas
+      ..save()
+      ..translate(x * s, side * s * 0.55)
+      ..rotate(side * (0.5 + k * paddle * 0.35));
+    final leg = Rect.fromCenter(center: Offset(0, side * s * 0.2), width: s * 0.32, height: s * 0.48);
+    canvas
+      ..drawOval(leg, skin)
+      ..drawOval(leg, outline)
+      ..restore();
+  }
+  // 頭和小尾巴
+  final head = Rect.fromCenter(center: Offset(s * 0.95, 0), width: s * 0.5, height: s * 0.42);
+  canvas
+    ..drawOval(head, skin)
+    ..drawOval(head, outline);
+  for (final side in [-1.0, 1.0]) {
+    canvas.drawCircle(Offset(s * 1.06, side * s * 0.1), s * 0.05, Paint()..color = const Color(0xFF1E1410));
+  }
+  canvas.drawPath(
+      Path()
+        ..moveTo(-s * 0.7, -s * 0.08)
+        ..lineTo(-s * 0.98, 0)
+        ..lineTo(-s * 0.7, s * 0.08)
+        ..close(),
+      skin);
+  // 殼：橢圓，中間六角形紋路
+  final shell = Rect.fromCenter(center: Offset.zero, width: s * 1.6, height: s * 1.3);
+  canvas
+    ..drawOval(shell, Paint()..color = const Color(0xFF5E8A2E))
+    ..drawOval(shell.deflate(s * 0.1), Paint()..color = const Color(0xFF7BA845));
+  final line = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = max(1.0, s * 0.05)
+    ..color = const Color(0xFF3E6420);
+  Path hex(Offset c, double r) {
+    final p = Path();
+    for (var k = 0; k < 6; k++) {
+      final a = k * pi / 3;
+      final pt = c + Offset(cos(a) * r, sin(a) * r);
+      k == 0 ? p.moveTo(pt.dx, pt.dy) : p.lineTo(pt.dx, pt.dy);
+    }
+    return p..close();
+  }
+
+  canvas.drawPath(hex(Offset.zero, s * 0.28), line);
+  for (var k = 0; k < 6; k++) {
+    final a = k * pi / 3 + pi / 6;
+    canvas.drawLine(Offset(cos(a) * s * 0.25, sin(a) * s * 0.25), Offset(cos(a) * s * 0.62, sin(a) * s * 0.5), line);
+  }
+  canvas
+    ..drawOval(Rect.fromCenter(center: Offset(-s * 0.1, -s * 0.28), width: s * 0.6, height: s * 0.16),
+        Paint()..color = const Color(0x55FFFFFF))
+    ..drawOval(shell, outline);
 }
 
 /// 紙網。[paper] 剩多少紙，[torn] 是已經破了的樣子。原點在網子中心，握把往右下。
