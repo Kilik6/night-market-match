@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'economy.dart';
 
 import '../game/achievements.dart';
+import '../game/season.dart';
 import '../game/card_skins.dart';
 import '../game/cooking.dart';
 import '../game/cutlet_flavor.dart';
@@ -429,12 +430,77 @@ class ProgressStore {
 
   /// 時間到時呼叫（續命後再次時間到也要呼叫）。記錄單輪最高分和最多組數，回傳是否刷新最高分。
   Future<bool> recordEndlessScore(int score, {int matches = 0}) async {
+    await _recordSeasonScore(score);
     // 喝酸梅湯後會再呼叫一次，所以這個任務只記一次
     if (score >= 10000 && dailyProgress('endless_score') == 0) _bumpDaily('endless_score');
     if (matches > endlessBestMatches) await _prefs.setInt(_endlessBestMatchesKey, matches);
     if (score <= endlessBest) return false;
     await _prefs.setInt(_endlessBestKey, score);
     return true;
+  }
+
+  // ---------- 大胃王賽季 ----------
+
+  static const _seasonIntroKey = 'season_intro_seen';
+  static String _seasonBestKey(String id) => 'season_best_$id';
+  static String _seasonClaimedKey(String id) => 'season_claimed_$id';
+
+  /// 現在是哪一季（台灣時間），這個月沒有賽季是 null。
+  ScoreSeason? get season => ScoreSeason.at(_clock());
+
+  /// [s] 這一季的大胃王單局最高分。
+  int seasonBest(ScoreSeason s) => _prefs.getInt(_seasonBestKey(s.id)) ?? 0;
+
+  /// [s] 這一季已經領過的門檻獎勵。
+  Set<SeasonTier> seasonClaimed(ScoreSeason s) {
+    final names = _prefs.getStringList(_seasonClaimedKey(s.id)) ?? const [];
+    return {
+      for (final t in SeasonTier.values)
+        if (names.contains(t.name)) t
+    };
+  }
+
+  /// [s] 這一季下一個還沒達到的門檻，全部達到是 null。
+  SeasonTier? nextSeasonTier(ScoreSeason s) => SeasonTier.values.where((t) => t.score > seasonBest(s)).firstOrNull;
+
+  /// 記本季最高分，新達到的門檻馬上發獎（先記成領過再發，不會重複發）。
+  Future<void> _recordSeasonScore(int score) async {
+    final s = season;
+    if (s == null) return;
+    if (score > seasonBest(s)) await _prefs.setInt(_seasonBestKey(s.id), score);
+    final claimed = seasonClaimed(s);
+    final reached = [
+      for (final t in SeasonTier.values)
+        if (seasonBest(s) >= t.score && !claimed.contains(t)) t
+    ];
+    if (reached.isEmpty) return;
+    await _prefs.setStringList(_seasonClaimedKey(s.id), [for (final t in {...claimed, ...reached}) t.name]);
+    for (final t in reached) {
+      switch (t) {
+        case SeasonTier.tickets:
+          await _prefs.setInt(_playTicketsKey, boughtPlayTickets + SeasonTier.ticketCount);
+        case SeasonTier.items:
+          for (final item in SeasonTier.rewardItems) {
+            await addItem(item, SeasonTier.itemCount);
+          }
+        case SeasonTier.decor:
+          final owned = ownedDecor;
+          if (!owned.contains(s.decor)) {
+            await _prefs.setStringList(_stallDecorKey, [for (final d in owned) d.name, s.decor.name]);
+          }
+        case SeasonTier.skin:
+          await _grantSkin(s.skinId);
+      }
+      Economy.event('season_reward', {'season': s.id, 'tier': t.name, 'score': score});
+    }
+  }
+
+  /// 這一季的開季公告還沒看過（每季跳一次）。
+  bool get seasonIntroPending => season != null && _prefs.getString(_seasonIntroKey) != season!.id;
+
+  Future<void> markSeasonIntroSeen() async {
+    final s = season;
+    if (s != null) await _prefs.setString(_seasonIntroKey, s.id);
   }
 
   /// 每一輪只呼叫一次，累積玩了幾輪。
@@ -1649,7 +1715,7 @@ class ProgressStore {
     bool canUse(StallDecor d) => owned.contains(d) || d.price <= coins;
     return {
       for (final d in StallDecor.values)
-        if (!owned.contains(d) && d.price <= coins) 'buy_${d.name}',
+        if (d.buyable && !owned.contains(d) && d.price <= coins) 'buy_${d.name}',
       for (final s in DecorSet.values)
         if (decorSetShown(s) case final n when n > 0 && n < s.pieces.length)
           if (s.pieces.any((p) => !shown.contains(p) && canUse(p))) 'set_${s.name}_$n',

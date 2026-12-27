@@ -38,4 +38,17 @@ void main() {
     expect(off.at(30).at.dx, lessThan(-60));
     expect(off.at(30).facingLeft, isTrue);
   });
+
+  test('已經站在走道上直接離開：不會出錯，往指定的方向走出去', () {
+    const lane = Offset(800, 506);
+    final trip = StreetTrip.leave(start: 0, from: lane, laneY: 506, toLeft: true);
+    final begin = trip.at(0);
+    expect(begin.at, lane);
+    expect(begin.facingLeft, isTrue);
+    final later = trip.at(2);
+    expect(later.at.dx, lessThan(lane.dx), reason: '往左走');
+    expect(later.at.dy, lane.dy);
+    expect(later.walking, isTrue);
+    expect(StreetTrip.leave(start: 0, from: lane, laneY: 506).at(2).at.dx, greaterThan(lane.dx), reason: '預設往右走');
+  });
 }

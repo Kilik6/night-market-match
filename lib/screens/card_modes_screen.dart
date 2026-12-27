@@ -57,7 +57,11 @@ class _CardModesScreenState extends State<CardModesScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _WideModeCard(
+              TutorialTarget(
+                active: !store.tutorialDone,
+                text: l10n.tutorial02,
+                onSkip: _skipTutorial,
+                child: _WideModeCard(
                 buttonKey: 'mode_endless',
                 image: HomeArt.bowl,
                 title: l10n.street13,
@@ -75,6 +79,7 @@ class _CardModesScreenState extends State<CardModesScreen> {
                     setState(() {});
                   }
                 },
+              ),
               ),
               const SizedBox(height: 18),
               _WideModeCard(
@@ -96,20 +101,15 @@ class _CardModesScreenState extends State<CardModesScreen> {
                     : () => _open(_launcher.endless(daily: true)),
               ),
               const SizedBox(height: 18),
-              TutorialTarget(
-                active: !store.tutorialDone,
-                text: l10n.tutorial02,
-                onSkip: _skipTutorial,
-                child: _WideModeCard(
-                  buttonKey: 'mode_tour',
-                  image: HomeArt.map,
-                  title: l10n.street15,
-                  description: l10n.modes03,
-                  status: l10n.street18(_launcher.latestLevel + 1),
-                  color: StreetColors.green,
-                  edge: StreetColors.greenInk,
-                  onTap: () => _open(_launcher.levelSelect()),
-                ),
+              _WideModeCard(
+                buttonKey: 'mode_tour',
+                image: HomeArt.map,
+                title: l10n.street15,
+                description: l10n.modes03,
+                status: l10n.street18(_launcher.latestLevel + 1),
+                color: StreetColors.green,
+                edge: StreetColors.greenInk,
+                onTap: () => _open(_launcher.levelSelect()),
               ),
             ],
           ),

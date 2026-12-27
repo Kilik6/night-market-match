@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../game/game_booth.dart';
+import '../game/season.dart';
 import '../game/card_skins.dart';
 import '../game/items.dart';
 import '../game/wheel.dart';
@@ -68,10 +69,12 @@ class ShopScreen extends StatefulWidget {
       return total(a).compareTo(total(b));
     });
 
-  /// 卡背：能用金幣買的依價格由便宜到貴（免費的紅燈籠在最前面），接著是新手禮包限定，只能靠成就取得的排在最後。
+  /// 卡背：能用金幣買的依價格由便宜到貴（免費的紅燈籠在最前面），接著是新手禮包限定、賽季限定，
+  /// 只能靠成就取得的排在最後。
   static final sortedSkins = [
     ...cardSkins.where((s) => s.buyable).toList()..sort((a, b) => a.price.compareTo(b.price)),
     ...cardSkins.where((s) => s.packOnly),
+    ...cardSkins.where((s) => s.seasonOnly),
     ...cardSkins.where((s) => s.achievementOnly),
     ...cardSkins.where((s) => s.upcoming),
   ];
@@ -118,6 +121,8 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
 
   /// 去儲值：在商店就切到儲值分頁；在記憶翻牌攤就回到商店再切過去。
   void _goTopUp() {
+    // 「金幣不夠」的提示條會留在畫面上幾秒，離開商店後才按「去儲值」就什麼都不做
+    if (!mounted) return;
     if (widget.stall != null) {
       Navigator.of(context).pop(ShopScreen.goTopUp);
     } else {
@@ -155,13 +160,19 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
     if (result == ShopScreen.goTopUp && _hasTopUpTab) _tabs.animateTo(ShopScreen.topUpTab);
   }
 
-  /// 卡背列表：沒開放儲值時不顯示新手禮包的限定卡背（已經有的還是看得到）。
-  List<CardSkin> get _skins => _open
-      ? ShopScreen.sortedSkins
-      : [
-          for (final s in ShopScreen.sortedSkins)
-            if (!s.packOnly || _store.ownedSkins.contains(s.id)) s
-        ];
+  /// 卡背列表：沒開放儲值時不顯示新手禮包的限定卡背；賽季限定只在那一季顯示（已經有的都看得到）。
+  List<CardSkin> get _skins => [
+        for (final s in ShopScreen.sortedSkins)
+          if (_store.ownedSkins.contains(s.id) ||
+              ((_open || !s.packOnly) && (!s.seasonOnly || _isThisSeason(s))))
+            s
+      ];
+
+  /// 這款賽季限定卡背是不是這一季的（這個月沒有賽季就都不是）。
+  bool _isThisSeason(CardSkin skin) {
+    final now = _store.season;
+    return now != null && ScoreSeason.ofSkin(skin.id)?.id == now.id;
+  }
 
   /// 正在等商店回應，避免連點重複購買。
   bool _buying = false;
@@ -571,6 +582,15 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
       _toast(l10n.shop27(skin.name));
       return;
     }
+    if (skin.seasonOnly) {
+      final season = ScoreSeason.ofSkin(skin.id);
+      if (season != null) {
+        _toast(season.id == _store.season?.id
+            ? l10n.seasonSkinHow(season.title, SeasonTier.skin.score ~/ 10000)
+            : l10n.seasonSkinOver(season.title));
+      }
+      return;
+    }
     if (skin.upcoming) {
       _toast(l10n.skinUpcomingToast(skin.name));
       return;
@@ -869,8 +889,10 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
 
   /// 攤位裝潢的一個位置（招牌、燈串、擺飾）：便宜的在前。買過才看得到加多少人氣上限。
   Widget _decorTab(DecorSlot slot) {
-    final decors = StallDecor.values.where((d) => d.slot == slot).toList()..sort((a, b) => a.price.compareTo(b.price));
     final owned = _store.ownedDecor;
+    // 賽季限定的不能買，拿到了才列出來
+    final decors = StallDecor.values.where((d) => d.slot == slot && (d.buyable || owned.contains(d))).toList()
+      ..sort((a, b) => a.price.compareTo(b.price));
     final on = _store.decorOn(slot);
     return ListView.separated(
       padding: const EdgeInsets.all(16),
@@ -1007,6 +1029,8 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
           label = l10n.shop41;
         } else if (skin.achievementOnly) {
           label = l10n.shop42;
+        } else if (skin.seasonOnly) {
+          label = l10n.seasonLimited(ScoreSeason.ofSkin(skin.id)?.month ?? 0);
         } else if (skin.packOnly) {
           label = l10n.shop43;
         } else if (skin.upcoming) {

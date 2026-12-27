@@ -67,6 +67,8 @@ class StreetTrip {
       }
       go(to);
     }
+    // 已經站在走道上、又是直接走出畫面：一段路都不用走，補一段原地的，at() 才有終點可以接著往外走
+    if (trip._legs.isEmpty) trip._add(from, from, 0, facingLeft: dir < 0);
     return trip;
   }
 

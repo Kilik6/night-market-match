@@ -2502,7 +2502,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tutorial01 => '來逛夜市吧！';
 
   @override
-  String get tutorial02 => '先從「夜市走透透」開始！';
+  String get tutorial02 => '先從「大胃王」開始！';
 
   @override
   String get tutorial03 => '點第一攤開始玩';
@@ -4048,4 +4048,115 @@ class AppLocalizationsZh extends AppLocalizations {
   String fishStallInfoNeed(int count) {
     return '$count 隻';
   }
+
+  @override
+  String seasonTitle(int month, String theme) {
+    return '$month 月$theme賽季';
+  }
+
+  @override
+  String seasonTheme(String id) {
+    String _temp0 = intl.Intl.selectLogic(
+      id,
+      {
+        'y2027m01': '新春',
+        'other': '大胃王',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String seasonRewardTickets(int count) {
+    return '遊戲券 ×$count';
+  }
+
+  @override
+  String seasonRewardItems(int count) {
+    return '放大鏡、護身符各 ×$count';
+  }
+
+  @override
+  String seasonRewardDecor(String name) {
+    return '限定燈串「$name」';
+  }
+
+  @override
+  String get seasonRewardSkin => '限定卡背';
+
+  @override
+  String seasonEndsIn(int days, int hours) {
+    return '還剩 $days 天 $hours 小時';
+  }
+
+  @override
+  String seasonEndsInHours(int hours) {
+    return '最後 $hours 小時！';
+  }
+
+  @override
+  String seasonBest(int score) {
+    return '本季最高 $score 分';
+  }
+
+  @override
+  String get seasonHow => '大胃王一局拿到門檻分數就送獎勵，每月 1 號重新開始';
+
+  @override
+  String seasonTierScore(int man) {
+    return '$man 萬';
+  }
+
+  @override
+  String seasonNext(int need, String reward) {
+    return '再 $need 分拿$reward';
+  }
+
+  @override
+  String get seasonAllDone => '本季獎勵全部拿到了！';
+
+  @override
+  String seasonGot(String reward) {
+    return '🎉 賽季獎勵：$reward';
+  }
+
+  @override
+  String seasonResult(String best, String next) {
+    return '🏆 $best・$next';
+  }
+
+  @override
+  String get seasonPill => '賽季';
+
+  @override
+  String seasonIntroTitle(String title) {
+    return '🎉 $title開始！';
+  }
+
+  @override
+  String get seasonOk => '知道了';
+
+  @override
+  String seasonLimited(int month) {
+    return '$month 月賽季限定';
+  }
+
+  @override
+  String seasonSkinHow(String title, int man) {
+    return '$title：大胃王一局 $man 萬分就能拿到';
+  }
+
+  @override
+  String seasonSkinOver(String title) {
+    return '這款是$title限定，已經結束了';
+  }
+
+  @override
+  String get decorLightsNewYear => '新春燈籠';
+
+  @override
+  String get skinSeason202701 => '新春開運';
+
+  @override
+  String get skinSeason202701Mark => '福';
 }

@@ -91,7 +91,8 @@ class _StallDecorPickerState extends State<StallDecorPicker> {
         const SizedBox(height: 10),
         Row(
           children: [
-            for (final (i, d) in _slot.items.indexed) ...[
+            // 賽季限定的不能買，拿到了才出現
+            for (final (i, d) in _slot.items.where((d) => d.buyable || _store.ownedDecor.contains(d)).indexed) ...[
               if (i > 0) const SizedBox(width: 8),
               Expanded(child: _card(d)),
             ],

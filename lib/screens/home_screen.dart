@@ -24,6 +24,7 @@ import '../widgets/lanterns.dart';
 import '../widgets/market_dialog.dart';
 import '../widgets/night_scaffold.dart';
 import '../widgets/q_home_art.dart';
+import '../widgets/season_info.dart';
 import '../widgets/tutorial.dart';
 import 'achievements_screen.dart';
 import 'daily_screen.dart';
@@ -84,15 +85,29 @@ class _HomeScreenState extends State<HomeScreen> {
     // 新手第一次看到導覽：記一筆「教學開始」
     if (!_store.tutorialDone) _store.beginTutorial();
     // 老玩家更新後回到首頁：跳一次卡背加成的公告
-    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeSkinIntro());
+    // 每季第一次回到首頁：跳一次開季公告（同一次開 App 先跳卡背公告，下次才跳這個）
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (await _maybeSkinIntro()) return;
+      await _maybeSeasonIntro();
+    });
+  }
+
+  /// 開季公告：玩過、教學和首頁導覽都走完了才跳，每季一次。
+  Future<void> _maybeSeasonIntro() async {
+    if (!mounted || !_store.seasonIntroPending || !_store.tutorialDone || _store.homeTourStep != null) return;
+    if (_store.gamesPlayed == 0) return;
+    await _store.markSeasonIntroSeen();
+    if (!mounted) return;
+    await showSeasonInfo(context, _store, intro: true);
   }
 
   /// 卡背加成的公告：玩過、教學和首頁導覽都走完了才跳，每個人只跳一次。按「去看卡背」打開卡背商店。
-  Future<void> _maybeSkinIntro() async {
-    if (!mounted || _store.skinIntroShown || !_store.tutorialDone || _store.homeTourStep != null) return;
-    if (_store.gamesPlayed == 0) return;
+  /// 回傳有沒有跳。
+  Future<bool> _maybeSkinIntro() async {
+    if (!mounted || _store.skinIntroShown || !_store.tutorialDone || _store.homeTourStep != null) return false;
+    if (_store.gamesPlayed == 0) return false;
     await _store.markSkinIntroShown();
-    if (!mounted) return;
+    if (!mounted) return true;
     final go = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -124,7 +139,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
     );
-    if (go != true || !mounted) return;
+    if (go != true || !mounted) return true;
     await _open(ShopScreen(
       store: _store,
       sounds: widget.sounds,
@@ -133,6 +148,7 @@ class _HomeScreenState extends State<HomeScreen> {
       stall: ShopStall.cards,
       initialTab: ShopScreen.skinsTab,
     ));
+    return true;
   }
 
   /// 首頁導覽第 [step] 步要不要顯示。

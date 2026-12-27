@@ -4152,7 +4152,7 @@ abstract class AppLocalizations {
   /// tutorial：夜市街新手導覽，指著走透透
   ///
   /// In zh, this message translates to:
-  /// **'先從「夜市走透透」開始！'**
+  /// **'先從「大胃王」開始！'**
   String get tutorial02;
 
   /// tutorial：選擇夜市新手導覽，指著第一攤
@@ -6572,6 +6572,150 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'{count} 隻'**
   String fishStallInfoNeed(int count);
+
+  /// 賽季名稱，例如「1 月新春賽季」
+  ///
+  /// In zh, this message translates to:
+  /// **'{month} 月{theme}賽季'**
+  String seasonTitle(int month, String theme);
+
+  /// 每一季的主題
+  ///
+  /// In zh, this message translates to:
+  /// **'{id, select, y2027m01{新春} other{大胃王}}'**
+  String seasonTheme(String id);
+
+  /// 賽季獎勵：遊戲券
+  ///
+  /// In zh, this message translates to:
+  /// **'遊戲券 ×{count}'**
+  String seasonRewardTickets(int count);
+
+  /// 賽季獎勵：道具
+  ///
+  /// In zh, this message translates to:
+  /// **'放大鏡、護身符各 ×{count}'**
+  String seasonRewardItems(int count);
+
+  /// 賽季獎勵：限定裝潢
+  ///
+  /// In zh, this message translates to:
+  /// **'限定燈串「{name}」'**
+  String seasonRewardDecor(String name);
+
+  /// 賽季獎勵：限定卡背
+  ///
+  /// In zh, this message translates to:
+  /// **'限定卡背'**
+  String get seasonRewardSkin;
+
+  /// 賽季倒數
+  ///
+  /// In zh, this message translates to:
+  /// **'還剩 {days} 天 {hours} 小時'**
+  String seasonEndsIn(int days, int hours);
+
+  /// 賽季倒數最後一天
+  ///
+  /// In zh, this message translates to:
+  /// **'最後 {hours} 小時！'**
+  String seasonEndsInHours(int hours);
+
+  /// 本季大胃王最高分
+  ///
+  /// In zh, this message translates to:
+  /// **'本季最高 {score} 分'**
+  String seasonBest(int score);
+
+  /// 賽季說明一句話
+  ///
+  /// In zh, this message translates to:
+  /// **'大胃王一局拿到門檻分數就送獎勵，每月 1 號重新開始'**
+  String get seasonHow;
+
+  /// 門檻分數（幾萬分）
+  ///
+  /// In zh, this message translates to:
+  /// **'{man} 萬'**
+  String seasonTierScore(int man);
+
+  /// 離下一個門檻還差多少
+  ///
+  /// In zh, this message translates to:
+  /// **'再 {need} 分拿{reward}'**
+  String seasonNext(int need, String reward);
+
+  /// 門檻全部達到
+  ///
+  /// In zh, this message translates to:
+  /// **'本季獎勵全部拿到了！'**
+  String get seasonAllDone;
+
+  /// 大胃王結算時剛拿到的賽季獎勵
+  ///
+  /// In zh, this message translates to:
+  /// **'🎉 賽季獎勵：{reward}'**
+  String seasonGot(String reward);
+
+  /// 大胃王結算的賽季進度
+  ///
+  /// In zh, this message translates to:
+  /// **'🏆 {best}・{next}'**
+  String seasonResult(String best, String next);
+
+  /// 夜市街翻牌攤看板上的賽季按鈕
+  ///
+  /// In zh, this message translates to:
+  /// **'賽季'**
+  String get seasonPill;
+
+  /// 開季公告標題
+  ///
+  /// In zh, this message translates to:
+  /// **'🎉 {title}開始！'**
+  String seasonIntroTitle(String title);
+
+  /// 賽季說明的按鈕
+  ///
+  /// In zh, this message translates to:
+  /// **'知道了'**
+  String get seasonOk;
+
+  /// 商店、裝潢上的賽季限定標籤
+  ///
+  /// In zh, this message translates to:
+  /// **'{month} 月賽季限定'**
+  String seasonLimited(int month);
+
+  /// 點還沒拿到的賽季限定卡背
+  ///
+  /// In zh, this message translates to:
+  /// **'{title}：大胃王一局 {man} 萬分就能拿到'**
+  String seasonSkinHow(String title, int man);
+
+  /// 點已經結束的賽季限定卡背
+  ///
+  /// In zh, this message translates to:
+  /// **'這款是{title}限定，已經結束了'**
+  String seasonSkinOver(String title);
+
+  /// 2027 年 1 月賽季限定燈串
+  ///
+  /// In zh, this message translates to:
+  /// **'新春燈籠'**
+  String get decorLightsNewYear;
+
+  /// 2027 年 1 月賽季限定卡背
+  ///
+  /// In zh, this message translates to:
+  /// **'新春開運'**
+  String get skinSeason202701;
+
+  /// 新春開運卡背中間的字
+  ///
+  /// In zh, this message translates to:
+  /// **'福'**
+  String get skinSeason202701Mark;
 }
 
 class _AppLocalizationsDelegate

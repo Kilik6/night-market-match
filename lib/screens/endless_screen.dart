@@ -11,6 +11,7 @@ import '../game/endless_game.dart';
 import '../game/items.dart';
 import '../game/matching_game.dart' show PickResult;
 import '../game/night_market_data.dart';
+import '../game/season.dart';
 import '../services/ad_service.dart';
 import '../services/diagnostics.dart';
 import '../services/haptics.dart';
@@ -29,6 +30,7 @@ import '../widgets/match_effects.dart';
 import '../widgets/night_scaffold.dart';
 import '../widgets/rolling_number.dart';
 import '../widgets/stall_dialog.dart';
+import '../widgets/tutorial.dart';
 import '../l10n/l10n.dart';
 
 /// 「夜市大胃王」無盡模式：沒有時間限制，老闆一直上菜，桌子塞滿就收攤，挑戰最高分。
@@ -220,6 +222,9 @@ class EndlessScreenState extends State<EndlessScreen> with WidgetsBindingObserve
   /// 這一輪開始前已達成的成就，用來判斷這輪新達成了哪些。
   Set<String> _achievedAtStart = {};
 
+  /// 這一輪開始前已經領過的賽季門檻，用來顯示這輪新拿到哪些賽季獎勵。
+  Set<SeasonTier> _seasonAtStart = {};
+
   /// 這一輪是否已經算進「累積玩幾輪」。廣告失敗會重開結算視窗、喝酸梅湯後會再結算一次，都只算一次。
   bool _roundCounted = false;
 
@@ -270,7 +275,32 @@ class EndlessScreenState extends State<EndlessScreen> with WidgetsBindingObserve
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (_tutorial) _store.noteTutorialStep('first_endless');
     _startRound();
+  }
+
+  /// 新手導覽在大胃王走：記牌時間過了、還沒配對成功前，手指指著下一張要翻的牌。
+  bool get _tutorial => !_store.tutorialDone && !widget.dailyChallenge;
+  bool get _tutorialCards => _tutorial && !_game.isPreviewing && !_game.isEnded && !_paused;
+
+  /// 下一張要翻的牌：已經翻開一張就指另一張一樣的，不然指最靠中間那一欄的牌（提示框才不會超出螢幕）。
+  int? _tutorialCard(int columns) {
+    final slots = _game.slots;
+    final first = _game.firstPickedIndex;
+    if (first != null && slots[first] != null) {
+      for (var i = 0; i < slots.length; i++) {
+        if (i != first && slots[i] != null && slots[i]!.id == slots[first]!.id) return i;
+      }
+    }
+    final mid = (columns - 1) / 2;
+    final order = [
+      for (var i = 0; i < slots.length; i++)
+        if (slots[i] != null) i
+    ]..sort((a, b) {
+        final da = ((a % columns) - mid).abs(), db = ((b % columns) - mid).abs();
+        return da != db ? da.compareTo(db) : a.compareTo(b);
+      });
+    return order.firstOrNull;
   }
 
   @override
@@ -339,6 +369,7 @@ class EndlessScreenState extends State<EndlessScreen> with WidgetsBindingObserve
     _coinsDoubled = false;
     if (_feverStart) _game.startWithFever();
     _bestAtStart = _best;
+    _seasonAtStart = switch (_store.season) { final s? => _store.seasonClaimed(s), null => {} };
     _achievedAtStart = {
       for (final a in achievements)
         if (_store.isAchieved(a)) a.id
@@ -645,6 +676,8 @@ class EndlessScreenState extends State<EndlessScreen> with WidgetsBindingObserve
   /// [opened] 是配對前已經翻開的那張（沒有就是 null），其餘的牌在飛行動畫裡先翻開。
   void _onMatched(int? opened) {
     final food = _game.lastMatched!;
+    // 新手導覽：第一次配對成功就算走完
+    if (_tutorial) _store.finishTutorial();
     final reduceMotion = MediaQuery.of(context).disableAnimations;
     if (!reduceMotion) {
       _merges.add(_Merge(
@@ -872,6 +905,20 @@ class EndlessScreenState extends State<EndlessScreen> with WidgetsBindingObserve
     }
   }
 
+  /// 結算視窗的賽季那幾行（每日挑戰不算賽季）：這輪新拿到的獎勵，加上本季最高分和下一個門檻。
+  List<String> _seasonLines() {
+    final season = _store.season;
+    if (season == null || widget.dailyChallenge) return const [];
+    final next = _store.nextSeasonTier(season);
+    final best = _store.seasonBest(season);
+    return [
+      for (final t in SeasonTier.values)
+        if (_store.seasonClaimed(season).contains(t) && !_seasonAtStart.contains(t)) l10n.seasonGot(t.reward(season)),
+      l10n.seasonResult(l10n.seasonBest(best),
+          next == null ? l10n.seasonAllDone : l10n.seasonNext(next.score - best, next.reward(season))),
+    ];
+  }
+
   /// 桌子塞滿：成績已經存好（[_saveRound]），問要不要喝酸梅湯；按右上角 X 確認後離開（每日挑戰用回到首頁）。
   Future<void> _showEndDialog() async {
     Diagnostics.roundEnded(score: _game.score, matches: _game.matches);
@@ -901,6 +948,7 @@ class EndlessScreenState extends State<EndlessScreen> with WidgetsBindingObserve
           if (_game.specialsMatched > 0) l10n.specialBonusEndless((EndlessGame.specialBonusRate * 100).round()),
           if (_paidBonus > 0) l10n.skinBonusLine(_paidBonus * (_coinsDoubled ? 2 : 1)),
           for (final a in newAchievements) l10n.endless48(a.name),
+          ..._seasonLines(),
         ],
         // 總分那一行放大（前面有「吃了幾組」，全部吃光過的話再多一行）
         emphasisLine: _game.allClears > 0 ? 2 : 1,
@@ -1380,6 +1428,14 @@ class EndlessScreenState extends State<EndlessScreen> with WidgetsBindingObserve
                         },
                       ),
                     ),
+                  ),
+                // 新手導覽：手指指著下一張要翻的牌
+                if (_tutorialCards && _tutorialCard(columns) != null)
+                  Positioned(
+                    left: cardCenter(_tutorialCard(columns)!).dx - 130,
+                    width: 260,
+                    bottom: boardSize.height - cardCenter(_tutorialCard(columns)!).dy + 4,
+                    child: IgnorePointer(child: TutorialTip(text: l10n.tutorial04)),
                   ),
                 // 開局翻牌記憶的提示框：牌桌正中央倒數
                 if (_game.isPreviewing && _previewHint)
