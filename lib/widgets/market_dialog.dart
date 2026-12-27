@@ -65,7 +65,7 @@ class MarketFrame extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           CustomPaint(
-            painter: _FramePainter(),
+            painter: const MarketFramePainter(),
             child: Container(
               width: width,
               padding: const EdgeInsets.fromLTRB(_border + 14, _border + 22, _border + 14, _border + 14),
@@ -94,7 +94,13 @@ class MarketFrame extends StatelessWidget {
       );
 }
 
-class _FramePainter extends CustomPainter {
+/// 木框加米色紙（四角金屬片），排行榜招牌和長按選單也用。
+class MarketFramePainter extends CustomPainter {
+  const MarketFramePainter();
+
+  /// 木框的寬度：內容至少要往內縮這麼多。
+  static const border = MarketFrame._border;
+
   @override
   void paint(Canvas canvas, Size size) {
     const b = MarketFrame._border;
@@ -181,7 +187,7 @@ class _FramePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_FramePainter old) => false;
+  bool shouldRepaint(MarketFramePainter old) => false;
 }
 
 /// 從角落斜斜垂下來的一串三角旗。

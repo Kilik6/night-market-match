@@ -449,6 +449,9 @@ class ProgressStore {
   /// 現在是哪一季（台灣時間），這個月沒有賽季是 null。
   ScoreSeason? get season => ScoreSeason.at(_clock());
 
+  /// 最近結束的一季（夜市街的冠軍攤位擺這一季的第 1 名）。
+  ScoreSeason? get lastSeason => ScoreSeason.lastEnded(_clock());
+
   /// [s] 這一季的大胃王單局最高分。
   int seasonBest(ScoreSeason s) => _prefs.getInt(_seasonBestKey(s.id)) ?? 0;
 
@@ -526,6 +529,23 @@ class ProgressStore {
   String? seasonSent(ScoreSeason s) => _prefs.getString(_seasonSentKey(s.id));
 
   Future<void> markSeasonSent(ScoreSeason s, String signature) => _prefs.setString(_seasonSentKey(s.id), signature);
+
+  static const _stallSentKey = 'stall_showcase_sent';
+
+  /// 要不要把攤位外觀送上去：這一季或上一季打過大胃王的人才送（只有可能當上冠軍的人需要）。
+  bool get stallShowcaseWanted =>
+      stallOpened && [season, lastSeason].any((s) => s != null && seasonBest(s) > 0);
+
+  /// 攤位現在的外觀（等級和三個位置的裝潢），和上次送成功的不一樣才要再送。
+  String get stallShowcaseSignature => [
+        stallLevel,
+        for (final slot in DecorSlot.values) decorOn(slot)?.name ?? '',
+      ].join('|');
+
+  /// 上次送成功的 [stallShowcaseSignature]。
+  String? get stallShowcaseSent => _prefs.getString(_stallSentKey);
+
+  Future<void> markStallShowcaseSent(String signature) => _prefs.setString(_stallSentKey, signature);
 
   /// 玩家選了「不要再顯示這個人的名稱」的玩家 ID（只對自己有效）。
   Set<String> get seasonHidden => {...?_prefs.getStringList(_seasonHiddenKey)};

@@ -4161,11 +4161,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get skinSeason202701Mark => '福';
 
   @override
-  String seasonBoardTitle(String title) {
-    return '$title排行榜';
-  }
-
-  @override
   String seasonBoardRank(int rank, int total) {
     return '你是第 $rank 名・共 $total 人';
   }
@@ -4216,22 +4211,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get seasonBoardRewards => '名次獎勵（賽季結束後發）';
 
   @override
-  String get seasonRankReward1 =>
-      '🥇 第 1 名：金獎盃、皇冠、名字掛在夜市入口、名店 30 天、無限暢玩 7 天、招財貓 ×3';
-
-  @override
-  String get seasonRankReward2 => '🥈🥉 第 2～3 名：銀／銅獎盃、名店 14 天、無限暢玩 3 天、招財貓 ×2';
-
-  @override
-  String get seasonRankReward3 => '🏮 前 10%：紅燈籠、名店 7 天、無限暢玩 1 天、招財貓 ×1';
-
-  @override
-  String get seasonRankReward4 => '🎁 前 50%：遊戲券 ×10、放大鏡和護身符各 ×2';
-
-  @override
-  String get seasonRankReward5 => '🎟️ 有上榜：遊戲券 ×5、金幣 500';
-
-  @override
   String get seasonBoardOpen => '看排行榜';
 
   @override
@@ -4242,4 +4221,125 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get stallNameNotAllowed => '這個名字不能用喔，換一個吧';
+
+  @override
+  String get seasonRankTier1 => '第 1 名';
+
+  @override
+  String get seasonRankTier2 => '第 2～3 名';
+
+  @override
+  String get seasonRankTier3 => '前 10%';
+
+  @override
+  String get seasonRankTier4 => '前 50%';
+
+  @override
+  String get seasonRankTier5 => '有上榜';
+
+  @override
+  String get seasonRankBody1 => '金獎盃・皇冠\n名字掛夜市入口\n名店 30 天\n無限暢玩 7 天\n招財貓 ×3';
+
+  @override
+  String get seasonRankBody2 => '銀／銅獎盃\n名店 14 天\n無限暢玩 3 天\n招財貓 ×2';
+
+  @override
+  String get seasonRankBody3 => '限定紅燈籠\n名店 7 天\n無限暢玩 1 天\n招財貓 ×1';
+
+  @override
+  String get seasonRankBody4 => '遊戲券 ×10\n放大鏡 ×2\n護身符 ×2';
+
+  @override
+  String get seasonRankBody5 => '遊戲券 ×5\n金幣 500';
+
+  @override
+  String get seasonBoardSwipe => '左右滑動看全部獎勵';
+
+  @override
+  String seasonBannerRank(String title, int rank) {
+    return '$title・你是第 $rank 名';
+  }
+
+  @override
+  String seasonBannerOpen(String title) {
+    return '$title・看排行榜';
+  }
+
+  @override
+  String seasonPillRank(int rank) {
+    return '第 $rank 名';
+  }
+
+  @override
+  String seasonResultRank(int rank) {
+    return '🏆 本季排行第 $rank 名';
+  }
+
+  @override
+  String seasonResultRankUp(int rank, int up) {
+    return '🏆 本季排行第 $rank 名（▲$up）';
+  }
+
+  @override
+  String get streetChampion => '冠軍攤位';
+
+  @override
+  String get streetChampionShort => '冠軍';
+
+  @override
+  String get streetChampionVacant => '虛位以待';
+
+  @override
+  String streetChampionPlate(int month) {
+    return '$month 月冠軍';
+  }
+
+  @override
+  String get streetChampionEmpty => '每個月大胃王賽季的第 1 名，下個月攤位會整間擺在這裡，大家的夜市街都看得到！';
+
+  @override
+  String get streetChampionBoard => '🏆 看本季排行榜，我也要上榜';
+
+  @override
+  String get streetChampionScore => '冠軍成績';
+
+  @override
+  String streetChampionScoreValue(int score, int level) {
+    return '$score 分・攤位 Lv.$level';
+  }
+
+  @override
+  String get streetChampionNote => '冠軍升級、換裝潢，這裡也會跟著變。';
+
+  @override
+  String streetGateChampion(int month) {
+    return '$month 月大胃王冠軍';
+  }
+
+  @override
+  String streetGateScore(int score) {
+    return '$score 分';
+  }
+
+  @override
+  String streetGateBoard(int month) {
+    return '點布條看 $month 月完整榜單';
+  }
+
+  @override
+  String get seasonEnded => '這季已經結束';
+
+  @override
+  String streetGateLeader(int month) {
+    return '$month 月目前領先';
+  }
+
+  @override
+  String get streetGateBoardNow => '點布條看本季排行榜';
+
+  @override
+  String get streetLeaderScore => '目前成績';
+
+  @override
+  String get streetLeaderNote => '賽季還沒結束，誰拿第一名，這間攤位就換成誰的！';
 }

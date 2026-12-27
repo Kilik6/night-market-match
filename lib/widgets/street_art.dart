@@ -7,8 +7,12 @@ import '../l10n/l10n.dart';
 import 'coin.dart';
 import 'home_buttons.dart';
 
-/// 夜市街的大插畫（原圖 4096×1365）。
+/// 夜市街的大插畫（原圖 4620×1365）。
 const streetArtAsset = 'assets/street/street.jpg';
+
+/// 插畫的寬度（以圖高 576 計）：原本 1728，撈金魚攤旁邊插了冠軍攤位那一格（tools/make_champion_slot.swift）後變寬。
+/// 插畫上的座標都以這個單位計，撈金魚攤（含）以左的位置跟原本一樣，金幣攤以右都往右移了 221。
+const streetArtWidth = 1949.0;
 
 /// 夜市街插畫，照畫面上實際要的寬度 [displayWidth]（邏輯像素）解碼。
 ///
@@ -16,7 +20,7 @@ const streetArtAsset = 'assets/street/street.jpg';
 /// 寬度取 256 的倍數，捲動或稍微改變大小時共用同一份快取，不會一直重新解碼。
 ImageProvider streetArtImage(BuildContext context, double displayWidth) {
   final px = displayWidth * MediaQuery.devicePixelRatioOf(context);
-  final width = min(4096, max(256, (px / 256).ceil() * 256));
+  final width = min(4620, max(256, (px / 256).ceil() * 256));
   return ResizeImage(const AssetImage(streetArtAsset), width: width, policy: ResizeImagePolicy.fit);
 }
 

@@ -45,6 +45,12 @@ class ScoreSeason {
     return all.where((s) => s.id == id).firstOrNull;
   }
 
+  /// [now] 之前最近結束的一季（冠軍攤位擺的是這一季的第 1 名），還沒有結束的賽季是 null。
+  static ScoreSeason? lastEnded(DateTime now) {
+    final ended = [for (final s in all) if (!s.endsAt.isAfter(now)) s]..sort((a, b) => a.id.compareTo(b.id));
+    return ended.lastOrNull;
+  }
+
   /// 這款卡背是哪一季的限定，不是限定就是 null。
   static ScoreSeason? ofSkin(String skinId) => all.where((s) => s.skinId == skinId).firstOrNull;
 

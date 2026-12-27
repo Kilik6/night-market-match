@@ -310,8 +310,23 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
               const Expanded(child: _Hero()),
-              // 上半部招牌和小吃卡片、下半部按鈕區，各佔一半高度
-              const SizedBox(height: 8),
+              // 有賽季時：招牌和按鈕區中間一條金色橫幅，顯示自己的名次、點了看排行榜
+              if (_store.season != null && widget.seasonBoard.available)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: SeasonBanner(
+                    store: _store,
+                    board: widget.seasonBoard,
+                    onTap: () async {
+                      await openSeasonBoard(context,
+                          store: _store, board: widget.seasonBoard, leaderboards: widget.leaderboards);
+                      if (mounted) setState(() {});
+                    },
+                  ),
+                )
+              else
+                // 上半部招牌和小吃卡片、下半部按鈕區，各佔一半高度
+                const SizedBox(height: 8),
               Expanded(child: LayoutBuilder(builder: (context, c) => _buttons(c.maxHeight))),
             ],
           ),
@@ -352,7 +367,7 @@ class _HomeScreenState extends State<HomeScreen> {
         SizedBox(height: 18 * k),
         _tourTarget(
           2,
-          widget.leaderboards.available ? l10n.tutorial08 : l10n.tutorial09,
+          hasAnyBoard(_store, widget.seasonBoard, widget.leaderboards) ? l10n.tutorial08 : l10n.tutorial09,
           Row(
             children: [
               _tile(
@@ -381,9 +396,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   k,
                   'achievements',
                   HomeArt.trophy,
-                  widget.leaderboards.available ? l10n.home18 : l10n.home10,
-                  () => _open(
-                      AchievementsScreen(store: _store, sounds: widget.sounds, leaderboards: widget.leaderboards)),
+                  hasAnyBoard(_store, widget.seasonBoard, widget.leaderboards) ? l10n.home18 : l10n.home10,
+                  () => _open(AchievementsScreen(
+                      store: _store,
+                      sounds: widget.sounds,
+                      leaderboards: widget.leaderboards,
+                      seasonBoard: widget.seasonBoard)),
                   dot: _store.hasClaimableAchievement),
             ],
           ),

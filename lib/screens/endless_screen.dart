@@ -230,6 +230,12 @@ class EndlessScreenState extends State<EndlessScreen> with WidgetsBindingObserve
   /// 這一輪開始前已經領過的賽季門檻，用來顯示這輪新拿到哪些賽季獎勵。
   Set<SeasonTier> _seasonAtStart = {};
 
+  /// 開局時的賽季名次（上次讀到的），結算時比較進步幾名。
+  int? _seasonRankAtStart;
+
+  /// 這一局的賽季名次：存好分數就送出、讀自己的名次，結算視窗等它一下。
+  Future<int?>? _seasonRank;
+
   /// 這一輪是否已經算進「累積玩幾輪」。廣告失敗會重開結算視窗、喝酸梅湯後會再結算一次，都只算一次。
   bool _roundCounted = false;
 
@@ -375,6 +381,8 @@ class EndlessScreenState extends State<EndlessScreen> with WidgetsBindingObserve
     if (_feverStart) _game.startWithFever();
     _bestAtStart = _best;
     _seasonAtStart = switch (_store.season) { final s? => _store.seasonClaimed(s), null => {} };
+    _seasonRankAtStart = switch (_store.season) { final s? => widget.seasonBoard.cachedMe(s)?.rank, null => null };
+    _seasonRank = null;
     _achievedAtStart = {
       for (final a in achievements)
         if (_store.isAchieved(a)) a.id
@@ -576,7 +584,15 @@ class EndlessScreenState extends State<EndlessScreen> with WidgetsBindingObserve
     }
     await _payCoins();
     if (widget.leaderboards.available) unawaited(widget.leaderboards.submit(_board, _game.score));
-    if (!widget.dailyChallenge) unawaited(syncSeasonScore(_store, widget.seasonBoard));
+    if (!widget.dailyChallenge) _seasonRank = _fetchSeasonRank();
+  }
+
+  /// 送出本季最高分，再讀自己現在第幾名；連不上是 null（結算就不顯示名次）。
+  Future<int?> _fetchSeasonRank() async {
+    final s = _store.season;
+    if (s == null || !widget.seasonBoard.available) return null;
+    await syncSeasonScore(_store, widget.seasonBoard);
+    return (await widget.seasonBoard.loadMe(s))?.rank;
   }
 
   /// 播全螢幕廣告時暫停背景音樂。
@@ -913,12 +929,15 @@ class EndlessScreenState extends State<EndlessScreen> with WidgetsBindingObserve
   }
 
   /// 結算視窗的賽季那幾行（每日挑戰不算賽季）：這輪新拿到的獎勵，加上本季最高分和下一個門檻。
-  List<String> _seasonLines() {
+  List<String> _seasonLines(int? rank) {
     final season = _store.season;
     if (season == null || widget.dailyChallenge) return const [];
     final next = _store.nextSeasonTier(season);
     final best = _store.seasonBest(season);
+    final before = _seasonRankAtStart;
     return [
+      if (rank != null)
+        before != null && rank < before ? l10n.seasonResultRankUp(rank, before - rank) : l10n.seasonResultRank(rank),
       for (final t in SeasonTier.values)
         if (_store.seasonClaimed(season).contains(t) && !_seasonAtStart.contains(t)) l10n.seasonGot(t.reward(season)),
       l10n.seasonResult(l10n.seasonBest(best),
@@ -930,6 +949,8 @@ class EndlessScreenState extends State<EndlessScreen> with WidgetsBindingObserve
   Future<void> _showEndDialog() async {
     Diagnostics.roundEnded(score: _game.score, matches: _game.matches);
     await _saved;
+    // 名次最多等 3 秒，沒網路不要卡住結算
+    final rank = await (_seasonRank ?? Future<int?>.value()).timeout(const Duration(seconds: 3), onTimeout: () => null);
     if (!mounted || _leaving) return;
     final newAchievements = achievements.where((a) => _store.isAchieved(a) && !_achievedAtStart.contains(a.id));
     final isRecord = _game.score > _bestAtStart;
@@ -955,7 +976,7 @@ class EndlessScreenState extends State<EndlessScreen> with WidgetsBindingObserve
           if (_game.specialsMatched > 0) l10n.specialBonusEndless((EndlessGame.specialBonusRate * 100).round()),
           if (_paidBonus > 0) l10n.skinBonusLine(_paidBonus * (_coinsDoubled ? 2 : 1)),
           for (final a in newAchievements) l10n.endless48(a.name),
-          ..._seasonLines(),
+          ..._seasonLines(rank),
         ],
         // 總分那一行放大（前面有「吃了幾組」，全部吃光過的話再多一行）
         emphasisLine: _game.allClears > 0 ? 2 : 1,

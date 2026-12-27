@@ -9,6 +9,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../firebase_options.dart';
 import '../game/season.dart';
 import '../game/season_names.dart';
+import '../game/stall_decor.dart';
 import 'progress_store.dart';
 
 /// 賽季排行榜上的一行。
@@ -54,6 +55,62 @@ class SeasonStanding {
   final int total;
 }
 
+/// 攤位的外觀（等級和三個位置的裝潢）：冠軍攤位照這個畫在每個人的夜市街上。
+class StallShowcase {
+  const StallShowcase({required this.level, this.sign, this.lights, this.ornament});
+
+  factory StallShowcase.of(ProgressStore store) => StallShowcase(
+        level: store.stallLevel,
+        sign: store.decorOn(DecorSlot.sign),
+        lights: store.decorOn(DecorSlot.lights),
+        ornament: store.decorOn(DecorSlot.ornament),
+      );
+
+  /// 從後台讀到的資料；認不得的裝潢（較新版本才有的）當作沒擺。
+  factory StallShowcase.fromMap(Map<String, dynamic> d) {
+    StallDecor? decor(String key, DecorSlot slot) =>
+        StallDecor.values.where((e) => e.name == d[key] && e.slot == slot).firstOrNull;
+    return StallShowcase(
+      level: ((d['level'] as num?)?.toInt() ?? 1).clamp(1, 99),
+      sign: decor('sign', DecorSlot.sign),
+      lights: decor('lights', DecorSlot.lights),
+      ornament: decor('ornament', DecorSlot.ornament),
+    );
+  }
+
+  final int level;
+  final StallDecor? sign;
+  final StallDecor? lights;
+  final StallDecor? ornament;
+
+  StallDecor? decorOn(DecorSlot slot) => switch (slot) {
+        DecorSlot.sign => sign,
+        DecorSlot.lights => lights,
+        DecorSlot.ornament => ornament,
+      };
+
+  Map<String, Object?> toMap() =>
+      {'level': level, 'sign': sign?.name, 'lights': lights?.name, 'ornament': ornament?.name};
+}
+
+/// 上一季的冠軍：榜上那一行和他現在的攤位（攤位沒送上來過是 null，畫成最基本的攤車）。
+class SeasonChampion {
+  const SeasonChampion({required this.season, required this.entry, this.stall});
+
+  final ScoreSeason season;
+  final SeasonEntry entry;
+  final StallShowcase? stall;
+
+  /// 冠軍攤位招牌上的名字：開發者在後台核准過才顯示玩家取的名字，不然用替代名稱。
+  String shownName(Set<String> hidden) {
+    final n = entry.name;
+    if (n == null || !entry.approved || hidden.contains(entry.uid) || !nameAllowed(n)) {
+      return substituteName(entry.uid);
+    }
+    return n;
+  }
+}
+
 /// 賽季排行榜的後端。畫面只依賴這個介面，測試時換成假的。
 abstract class SeasonBoardService {
   /// 能不能用（false 時不顯示賽季排行榜，例如 debug 版沒開）。
@@ -70,6 +127,22 @@ abstract class SeasonBoardService {
 
   /// 檢舉某個玩家的名稱。成功回傳 true。
   Future<bool> report(ScoreSeason season, String uid);
+
+  /// 只讀自己的名次（2 次讀取，比整份榜單省很多）：首頁橫幅、夜市街按鈕、大胃王結算用。
+  /// 連不上或還沒上榜回傳 null，不會丟出錯誤。
+  Future<SeasonEntry?> loadMe(ScoreSeason season);
+
+  /// 上次讀到的自己那一行（首頁橫幅、夜市街按鈕顯示名次用，不會連網）；還沒讀過或沒上榜是 null。
+  SeasonEntry? cachedMe(ScoreSeason season);
+
+  /// 送出自己攤位現在的外觀（冠軍攤位用）。成功回傳 true，不會丟出錯誤。
+  Future<bool> submitStall(StallShowcase stall);
+
+  /// 讀 [season] 的第 1 名和他現在的攤位（2 次讀取，存 1 小時）；本季還沒結束時就是目前領先的人。沒人上榜或連不上回傳 null，不會丟出錯誤。
+  Future<SeasonChampion?> loadChampion(ScoreSeason season);
+
+  /// 上次讀到的冠軍（不會連網）。
+  SeasonChampion? cachedChampion(ScoreSeason season);
 }
 
 class NoSeasonBoardService implements SeasonBoardService {
@@ -89,6 +162,21 @@ class NoSeasonBoardService implements SeasonBoardService {
 
   @override
   Future<bool> report(ScoreSeason season, String uid) async => false;
+
+  @override
+  SeasonEntry? cachedMe(ScoreSeason season) => null;
+
+  @override
+  Future<SeasonEntry?> loadMe(ScoreSeason season) async => null;
+
+  @override
+  Future<bool> submitStall(StallShowcase stall) async => false;
+
+  @override
+  Future<SeasonChampion?> loadChampion(ScoreSeason season) async => null;
+
+  @override
+  SeasonChampion? cachedChampion(ScoreSeason season) => null;
 }
 
 /// 本季最高分或名字和上次送的不一樣就送一次（打完大胃王、開排行榜、開 App 時呼叫）。
@@ -101,6 +189,14 @@ Future<void> syncSeasonScore(ProgressStore store, SeasonBoardService board) asyn
   final signature = store.seasonSendSignature(s);
   if (store.seasonSent(s) == signature) return;
   if (await board.submit(s, score: best, name: store.seasonBoardName)) await store.markSeasonSent(s, signature);
+}
+
+/// 攤位外觀和上次送的不一樣就送一次（開 App、進夜市街時呼叫）；只有這季或上季打過大胃王的人才送。
+Future<void> syncStallShowcase(ProgressStore store, SeasonBoardService board) async {
+  if (!board.available || !store.stallShowcaseWanted) return;
+  final signature = store.stallShowcaseSignature;
+  if (store.stallShowcaseSent == signature) return;
+  if (await board.submitStall(StallShowcase.of(store))) await store.markStallShowcaseSent(signature);
 }
 
 /// Firebase（免費方案）：匿名登入＋Firestore。
@@ -180,12 +276,84 @@ class FirestoreSeasonBoardService implements SeasonBoardService {
       }
       final standing = SeasonStanding(top: top, me: mine, total: total);
       _cache[season.id] = (DateTime.now(), standing);
+      if (mine != null) _lastMe[season.id] = mine;
       return standing;
     } catch (e) {
       debugPrint('賽季榜單讀不到：$e');
       return null;
     }
   }
+
+  @override
+  SeasonEntry? cachedMe(ScoreSeason season) => _lastMe[season.id];
+
+  @override
+  Future<SeasonEntry?> loadMe(ScoreSeason season) async {
+    try {
+      final me = await _signIn().timeout(timeout);
+      final col = _scores(season);
+      final data = (await col.doc(me).get().timeout(timeout)).data();
+      if (data == null) return null;
+      final above = (await col.where('score', isGreaterThan: _score(data)).count().get().timeout(timeout)).count ?? 0;
+      return _lastMe[season.id] = _entry(me, data, above + 1);
+    } catch (e) {
+      debugPrint('賽季名次讀不到：$e');
+      return null;
+    }
+  }
+
+  /// 冠軍和本季目前第一名一小時讀一次就好。
+  static const championCacheFor = Duration(hours: 1);
+  final _champions = <String, (DateTime, SeasonChampion)>{};
+
+  @override
+  Future<bool> submitStall(StallShowcase stall) async {
+    try {
+      final me = await _signIn().timeout(timeout);
+      await FirebaseFirestore.instance
+          .collection('stalls')
+          .doc(me)
+          .set({...stall.toMap(), 'at': FieldValue.serverTimestamp()}).timeout(timeout);
+      return true;
+    } catch (e) {
+      debugPrint('攤位外觀送不出去：$e');
+      return false;
+    }
+  }
+
+  @override
+  SeasonChampion? cachedChampion(ScoreSeason season) => _champions[season.id]?.$2;
+
+  @override
+  Future<SeasonChampion?> loadChampion(ScoreSeason season) async {
+    final cached = _champions[season.id];
+    if (cached != null && DateTime.now().difference(cached.$1) < championCacheFor) return cached.$2;
+    try {
+      await _signIn().timeout(timeout);
+      // 多抓兩筆：同分的話先打到的算冠軍
+      final docs = [...(await _scores(season).orderBy('score', descending: true).limit(3).get().timeout(timeout)).docs]
+        ..sort((a, b) {
+          final byScore = _score(b.data()).compareTo(_score(a.data()));
+          return byScore != 0 ? byScore : _at(a.data()).compareTo(_at(b.data()));
+        });
+      if (docs.isEmpty) return null;
+      final top = docs.first;
+      final stall = (await FirebaseFirestore.instance.collection('stalls').doc(top.id).get().timeout(timeout)).data();
+      final champion = SeasonChampion(
+        season: season,
+        entry: _entry(top.id, top.data(), 1),
+        stall: stall == null ? null : StallShowcase.fromMap(stall),
+      );
+      _champions[season.id] = (DateTime.now(), champion);
+      return champion;
+    } catch (e) {
+      debugPrint('冠軍攤位讀不到：$e');
+      return cached?.$2;
+    }
+  }
+
+  /// 每季最後一次讀到的自己（快取過期也留著，畫面先顯示舊的名次）。
+  final _lastMe = <String, SeasonEntry>{};
 
   @override
   Future<bool> report(ScoreSeason season, String uid) async {

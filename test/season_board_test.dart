@@ -1,15 +1,20 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:night_market_match/game/season.dart';
 import 'package:night_market_match/game/season_names.dart';
+import 'package:night_market_match/game/stall_decor.dart';
 import 'package:night_market_match/services/progress_store.dart';
 import 'package:night_market_match/services/season_board_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// 假的賽季排行榜：記下送了什麼，可以設定成連不上。
 class FakeSeasonBoard implements SeasonBoardService {
-  FakeSeasonBoard({this.standing, this.online = true});
+  FakeSeasonBoard({this.standing, this.online = true, this.champion});
 
   SeasonStanding? standing;
+
+  /// 上一季的冠軍（冠軍攤位用）。
+  SeasonChampion? champion;
+  final stalls = <StallShowcase>[];
   bool online;
   final sent = <(int, String?)>[];
   final reported = <String>[];
@@ -28,8 +33,24 @@ class FakeSeasonBoard implements SeasonBoardService {
   }
 
   @override
-  Future<SeasonStanding?> load(ScoreSeason season, {int limit = 50, bool force = false}) async =>
-      online ? standing : null;
+  Future<SeasonStanding?> load(ScoreSeason season, {int limit = 50, bool force = false}) async {
+    if (!online) return null;
+    loaded = true;
+    return standing;
+  }
+
+  @override
+  SeasonEntry? cachedMe(ScoreSeason season) => loaded ? standing?.me : null;
+
+  @override
+  Future<SeasonEntry?> loadMe(ScoreSeason season) async {
+    if (!online) return null;
+    loaded = true;
+    return standing?.me;
+  }
+
+  /// 讀過一次榜單之後，[cachedMe] 才有東西。
+  bool loaded = false;
 
   @override
   Future<bool> report(ScoreSeason season, String uid) async {
@@ -37,6 +58,20 @@ class FakeSeasonBoard implements SeasonBoardService {
     reported.add(uid);
     return true;
   }
+
+  @override
+  Future<bool> submitStall(StallShowcase stall) async {
+    if (!online) return false;
+    stalls.add(stall);
+    return true;
+  }
+
+  @override
+  Future<SeasonChampion?> loadChampion(ScoreSeason season) async =>
+      online && champion?.season.id == season.id ? champion : null;
+
+  @override
+  SeasonChampion? cachedChampion(ScoreSeason season) => null;
 }
 
 void main() {
@@ -133,5 +168,60 @@ void main() {
     await store.recordEndlessScore(12000);
     await syncSeasonScore(store, board);
     expect(board.sent, [(12000, null)]);
+  });
+
+  test('冠軍攤位：上一季是最近結束的那季，還沒結束的不算', () {
+    ScoreSeason.debugSeasons = const [
+      ScoreSeason(id: '2027-01', decor: StallDecor.lightsNewYear, skinId: 'a'),
+      ScoreSeason(id: '2027-02', decor: StallDecor.lightsNewYear, skinId: 'b'),
+    ];
+    expect(ScoreSeason.lastEnded(DateTime.utc(2027, 1, 20)), isNull);
+    // 台灣時間 2 月 1 日 00:00 一到，1 月就結束了
+    expect(ScoreSeason.lastEnded(DateTime.utc(2027, 1, 31, 15, 59)), isNull);
+    expect(ScoreSeason.lastEnded(DateTime.utc(2027, 1, 31, 16))?.id, '2027-01');
+    expect(ScoreSeason.lastEnded(DateTime.utc(2027, 3, 5))?.id, '2027-02');
+  });
+
+  test('攤位外觀：打過大胃王賽季才送，外觀變了才再送', () async {
+    ScoreSeason.debugSeasons = const [ScoreSeason(id: '2027-01', decor: StallDecor.lightsNewYear, skinId: 'a')];
+    final board = FakeSeasonBoard();
+    // 攤位開張了但這季還沒打：不送
+    var store = await storeAt(DateTime.utc(2027, 1, 10), {'stall_last': 1, 'stall_level': 4});
+    await syncStallShowcase(store, board);
+    expect(board.stalls, isEmpty);
+    await store.recordEndlessScore(5000);
+    await syncStallShowcase(store, board);
+    await syncStallShowcase(store, board);
+    expect(board.stalls.map((s) => s.level), [4]);
+    // 換了燈串：再送一次
+    store = await storeAt(DateTime.utc(2027, 1, 11),
+        {'stall_last': 1, 'stall_level': 4, 'season_best_2027-01': 5000, 'stall_showcase_sent': store.stallShowcaseSignature,
+         'stall_decor': ['lightsStar'], 'stall_decor_on_lights': 'lightsStar'});
+    await syncStallShowcase(store, board);
+    expect(board.stalls.last.lights, StallDecor.lightsStar);
+    expect(board.stalls, hasLength(2));
+    // 賽季結束後，上一季打過的人（可能是冠軍）外觀變了也照樣送
+    store = await storeAt(DateTime.utc(2027, 2, 10), {'stall_last': 1, 'stall_level': 7, 'season_best_2027-01': 5000});
+    await syncStallShowcase(store, board);
+    expect(board.stalls.last.level, 7);
+  });
+
+  test('冠軍攤位：後台核准過才顯示名字；認不得的裝潢當作沒擺', () {
+    const season = ScoreSeason(id: '2027-01', decor: StallDecor.lightsNewYear, skinId: 'a');
+    SeasonChampion champ({bool approved = false, String? name = '阿嬤的雞排'}) => SeasonChampion(
+        season: season, entry: SeasonEntry(uid: 'u1', name: name, score: 9000, rank: 1, approved: approved));
+    expect(champ().shownName({}), substituteName('u1'));
+    expect(champ(approved: true).shownName({}), '阿嬤的雞排');
+    expect(champ(approved: true).shownName({'u1'}), substituteName('u1'));
+    expect(champ(approved: true, name: null).shownName({}), substituteName('u1'));
+
+    final stall = StallShowcase.fromMap({'level': 7, 'sign': 'signNeon', 'lights': 'futureLights', 'ornament': 'kumquat'});
+    expect(stall.level, 7);
+    expect(stall.sign, StallDecor.signNeon);
+    expect(stall.lights, isNull);
+    expect(stall.ornament, StallDecor.kumquat);
+    // 欄位放錯位置（燈串寫在招牌）也不畫
+    expect(StallShowcase.fromMap({'level': 1, 'sign': 'lightsStar'}).sign, isNull);
+    expect(StallShowcase.fromMap({'level': 999}).level, 99);
   });
 }
