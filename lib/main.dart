@@ -18,6 +18,7 @@ import 'services/push_service.dart';
 import 'services/reminder_service.dart';
 import 'services/review_service.dart';
 import 'services/screen_tracker.dart';
+import 'services/season_board_service.dart';
 import 'services/sound_service.dart';
 import 'services/store_purchase_service.dart';
 import 'services/update_service.dart';
@@ -94,12 +95,20 @@ Future<void> main() async {
           },
         )
       : const NoLeaderboardService();
+  // 大胃王賽季排行榜（Firebase）：只有正式版開，免得測試分數混進真的榜；debug 版要測時加 --dart-define=SEASON_BOARD=true
+  final SeasonBoardService seasonBoard = kReleaseMode || const bool.fromEnvironment('SEASON_BOARD')
+      ? FirestoreSeasonBoardService()
+      : const NoSeasonBoardService();
+  // 上次沒送出去的本季最高分（沒網路、App 被關掉）開 App 後補送；
+  // 晚一點再送，不跟推播等其他 Firebase 功能同時初始化
+  unawaited(Future.delayed(const Duration(seconds: 8), () => syncSeasonScore(store, seasonBoard)));
   // 評分提示：記下第一次開到這個版本的時間（裝了幾天後才問）
   final reviews = ReviewPrompter(store: store)..markSeen();
   runApp(NightMarketMatchApp(
     store: store,
     reviews: reviews,
     leaderboards: leaderboards,
+    seasonBoard: seasonBoard,
     ads: ads,
     sounds: sounds,
     purchases: purchases,
@@ -124,6 +133,7 @@ class NightMarketMatchApp extends StatefulWidget {
     required this.purchases,
     this.reminders,
     this.leaderboards = const NoLeaderboardService(),
+    this.seasonBoard = const NoSeasonBoardService(),
     this.reviews,
     this.loading,
     this.updateCheck,
@@ -135,6 +145,9 @@ class NightMarketMatchApp extends StatefulWidget {
 
   /// 排行榜（iPhone 是 Game Center）。
   final LeaderboardService leaderboards;
+
+  /// 大胃王賽季排行榜。
+  final SeasonBoardService seasonBoard;
 
   /// 評分提示。
   final ReviewPrompter? reviews;
@@ -236,6 +249,7 @@ class _NightMarketMatchAppState extends State<NightMarketMatchApp> with WidgetsB
             purchases: widget.purchases,
             reminders: widget.reminders,
             leaderboards: widget.leaderboards,
+            seasonBoard: widget.seasonBoard,
             reviews: widget.reviews,
           );
           final check = widget.updateCheck;

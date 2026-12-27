@@ -24,6 +24,9 @@ import 'package:night_market_match/game/street_crowd.dart';
 import 'package:night_market_match/game/cooking.dart';
 import 'package:night_market_match/game/stall_decor.dart';
 import 'package:night_market_match/game/season.dart';
+import 'package:night_market_match/game/season_names.dart';
+import 'package:night_market_match/services/season_board_service.dart';
+import 'season_board_test.dart' show FakeSeasonBoard;
 import 'package:night_market_match/game/stall_unlock.dart';
 import 'package:night_market_match/game/stall_event.dart';
 import 'package:night_market_match/widgets/play_ticket.dart';
@@ -1150,11 +1153,19 @@ void main() {
 
   /// 從首頁開始。
   Future<void> pumpHome(WidgetTester tester,
-      {Map<String, Object> saved = const {}, LeaderboardService leaderboards = const NoLeaderboardService()}) async {
+      {Map<String, Object> saved = const {},
+      LeaderboardService leaderboards = const NoLeaderboardService(),
+      SeasonBoardService seasonBoard = const NoSeasonBoardService()}) async {
     await setUpStore(tester, saved);
     await tester.pumpWidget(MaterialApp(
       home: HomeScreen(
-          store: store, ads: ads, sounds: sounds, random: Random(1), previewSeconds: 0, leaderboards: leaderboards),
+          store: store,
+          ads: ads,
+          sounds: sounds,
+          random: Random(1),
+          previewSeconds: 0,
+          leaderboards: leaderboards,
+          seasonBoard: seasonBoard),
     ));
   }
 
@@ -8065,6 +8076,113 @@ void main() {
       expect(find.byKey(const ValueKey('season_info')), findsNothing);
       await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_fish')));
       expect(find.byKey(const ValueKey('street_season')), findsNothing, reason: '只有翻牌攤有');
+    });
+
+    FakeSeasonBoard fakeBoard({bool online = true}) => FakeSeasonBoard(
+          online: online,
+          standing: SeasonStanding(
+            top: const [
+              SeasonEntry(uid: 'a', name: '阿嬤的雞排', score: 412600, rank: 1),
+              SeasonEntry(uid: 'b', name: '壞名字', score: 300000, rank: 2, flagged: true),
+              SeasonEntry(uid: 'c', name: null, score: 200000, rank: 3),
+              SeasonEntry(uid: 'd', name: '小明炸物', score: 100000, rank: 4),
+            ],
+            me: const SeasonEntry(uid: 'me', name: 'XDD', score: 60000, rank: 57),
+            total: 230,
+          ),
+        );
+
+    testWidgets('排行榜圖示（Android 沒有 Game Center 也有）打開賽季排行榜：名次、前幾名、自己那一行、名次獎勵', (tester) async {
+      final board = fakeBoard();
+      await pumpHome(tester, saved: {...seasonSaved(best: 60000), 'stall_name': 'XDD'}, seasonBoard: board);
+      await tapAndSettle(tester, find.byKey(const ValueKey('home_leaderboard')));
+      expect(find.byKey(const ValueKey('season_board_header')), findsOneWidget);
+      expect(find.text('${season.title}排行榜'), findsOneWidget);
+      expect(find.text('你是第 57 名・共 230 人'), findsOneWidget);
+      expect(find.text('阿嬤的雞排'), findsOneWidget);
+      expect(find.text('壞名字'), findsNothing, reason: '被檢舉、還沒核准：顯示替代名稱');
+      expect(find.text(substituteName('b')), findsOneWidget);
+      expect(find.text(substituteName('c')), findsOneWidget, reason: '沒給名字');
+      expect(find.byKey(const ValueKey('season_row_me')), findsOneWidget, reason: '不在前幾名：最後面另外列自己');
+      expect(board.sent, [(60000, 'XDD')], reason: '打開時補送還沒送的本季最高分');
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('season_board_rewards')), 300,
+          scrollable: find.descendant(of: find.byKey(const ValueKey('season_board_list')), matching: find.byType(Scrollable)));
+      expect(find.byKey(const ValueKey('season_board_global')), findsNothing, reason: '沒有 Game Center');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('連不上排行榜：顯示再試一次，連上後出現榜單', (tester) async {
+      final board = fakeBoard(online: false);
+      await pumpHome(tester, saved: seasonSaved(), seasonBoard: board);
+      await tapAndSettle(tester, find.byKey(const ValueKey('home_leaderboard')));
+      expect(find.byKey(const ValueKey('season_board_offline')), findsOneWidget);
+      expect(find.text('還沒上榜，玩一局大胃王就上榜'), findsOneWidget);
+      board.online = true;
+      await tapAndSettle(tester, find.byKey(const ValueKey('season_board_retry')));
+      expect(find.byKey(const ValueKey('season_board_offline')), findsNothing);
+      expect(find.text('阿嬤的雞排'), findsOneWidget);
+    });
+
+    testWidgets('長按別人的名字：不要再顯示（只對自己）、檢舉（送出並先換成替代名稱）；自己那一行長按沒反應', (tester) async {
+      final board = fakeBoard();
+      await pumpHome(tester, saved: seasonSaved(), seasonBoard: board);
+      await tapAndSettle(tester, find.byKey(const ValueKey('home_leaderboard')));
+
+      await tester.longPress(find.byKey(const ValueKey('season_row_a')));
+      await settle(tester);
+      await tapAndSettle(tester, find.byKey(const ValueKey('season_hide')));
+      expect(find.text('阿嬤的雞排'), findsNothing);
+      expect(find.text(substituteName('a')), findsOneWidget);
+      expect(store.seasonHidden, {'a'});
+      expect(board.reported, isEmpty);
+
+      await tester.longPress(find.byKey(const ValueKey('season_row_d')));
+      await settle(tester);
+      await tapAndSettle(tester, find.byKey(const ValueKey('season_report')));
+      expect(board.reported, ['d']);
+      expect(find.text('小明炸物'), findsNothing);
+      expect(find.text('已檢舉，我們會盡快處理'), findsOneWidget);
+
+      await tester.longPress(find.byKey(const ValueKey('season_row_me')));
+      await settle(tester);
+      expect(find.byKey(const ValueKey('season_report')), findsNothing);
+    });
+
+    testWidgets('夜市街賽季視窗的「看排行榜」打開賽季排行榜；沒有賽季也沒有 Game Center 就沒有排行榜圖示', (tester) async {
+      await pumpHome(tester, saved: seasonSaved(), seasonBoard: fakeBoard());
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      expect(find.byKey(const ValueKey('street_leaderboard')), findsOneWidget);
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_cards')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_season')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('season_info_board')));
+      expect(find.byKey(const ValueKey('season_info')), findsNothing);
+      expect(find.byKey(const ValueKey('season_board_header')), findsOneWidget);
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('season_board_play')), 300,
+          scrollable: find.descendant(of: find.byKey(const ValueKey('season_board_list')), matching: find.byType(Scrollable)));
+      expect(find.byKey(const ValueKey('season_board_play')), findsOneWidget, reason: '從夜市街來的可以直接去玩');
+
+      ScoreSeason.debugSeasons = const [];
+      await pumpHome(tester, seasonBoard: fakeBoard());
+      expect(find.byKey(const ValueKey('home_leaderboard')), findsNothing);
+    });
+
+    testWidgets('攤位名稱有髒話或聯絡方式不能存，改了就可以', (tester) async {
+      await pumpHome(tester, saved: {'coins': StallStats.openCost});
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_mine')));
+      await tapOpenStall(tester);
+      await tapAndSettle(tester, find.byKey(const ValueKey('stall_rename')));
+      await tester.enterText(find.byKey(const ValueKey('stall_name_field')), '加賴abc');
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('stall_name_save')));
+      await settle(tester);
+      expect(find.text('這個名字不能用喔，換一個吧'), findsOneWidget);
+      expect(find.byKey(const ValueKey('stall_name_confirm')), findsNothing);
+      await tester.enterText(find.byKey(const ValueKey('stall_name_field')), '阿嬤的雞排');
+      await tester.pump();
+      expect(find.text('這個名字不能用喔，換一個吧'), findsNothing);
+      await saveStallName(tester);
+      expect(store.stallName, '阿嬤的雞排');
     });
 
     testWidgets('沒有賽季的月份：夜市街不顯示賽季按鈕', (tester) async {

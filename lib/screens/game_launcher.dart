@@ -8,6 +8,7 @@ import '../services/leaderboard_service.dart';
 import '../services/progress_store.dart';
 import '../services/purchase_service.dart';
 import '../services/review_service.dart';
+import '../services/season_board_service.dart';
 import '../services/sound_service.dart';
 import 'card_modes_screen.dart';
 import 'endless_screen.dart';
@@ -24,6 +25,7 @@ class GameLauncher {
     required this.sounds,
     required this.purchases,
     required this.leaderboards,
+    this.seasonBoard = const NoSeasonBoardService(),
     this.random,
     this.previewSeconds = previewMemorizeSeconds,
     this.reviews,
@@ -34,6 +36,7 @@ class GameLauncher {
   final SoundService sounds;
   final PurchaseService purchases;
   final LeaderboardService leaderboards;
+  final SeasonBoardService seasonBoard;
   final Random? random;
   final int previewSeconds;
   final ReviewPrompter? reviews;
@@ -62,6 +65,7 @@ class GameLauncher {
         purchases: purchases,
         dailyChallenge: daily,
         leaderboards: leaderboards,
+        seasonBoard: seasonBoard,
         reviews: reviews,
       );
 

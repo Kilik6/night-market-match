@@ -32,6 +32,8 @@ import 'food_guide_screen.dart';
 import 'game_launcher.dart';
 import 'how_to_play_screen.dart';
 import 'settings_screen.dart';
+import '../services/season_board_service.dart';
+import 'season_board_screen.dart';
 import 'shop_screen.dart';
 import 'street_screen.dart';
 import '../l10n/l10n.dart';
@@ -47,6 +49,7 @@ class HomeScreen extends StatefulWidget {
     this.previewSeconds = previewMemorizeSeconds,
     this.purchases,
     this.leaderboards = const NoLeaderboardService(),
+    this.seasonBoard = const NoSeasonBoardService(),
     this.reminders,
     this.reviews,
   });
@@ -59,6 +62,9 @@ class HomeScreen extends StatefulWidget {
 
   /// 排行榜（iPhone 是 Game Center，Android 之後接 Google Play 遊戲服務）。
   final LeaderboardService leaderboards;
+
+  /// 大胃王賽季排行榜。
+  final SeasonBoardService seasonBoard;
 
   final ProgressStore store;
   final AdService ads;
@@ -98,7 +104,11 @@ class _HomeScreenState extends State<HomeScreen> {
     if (_store.gamesPlayed == 0) return;
     await _store.markSeasonIntroSeen();
     if (!mounted) return;
-    await showSeasonInfo(context, _store, intro: true);
+    await showSeasonInfo(context, _store,
+        intro: true,
+        onBoard: widget.seasonBoard.available
+            ? () => openSeasonBoard(context, store: _store, board: widget.seasonBoard, leaderboards: widget.leaderboards)
+            : null);
   }
 
   /// 卡背加成的公告：玩過、教學和首頁導覽都走完了才跳，每個人只跳一次。按「去看卡背」打開卡背商店。
@@ -216,6 +226,7 @@ class _HomeScreenState extends State<HomeScreen> {
     sounds: widget.sounds,
     purchases: _purchases,
     leaderboards: widget.leaderboards,
+    seasonBoard: widget.seasonBoard,
     random: widget.random,
     previewSeconds: widget.previewSeconds,
     reviews: widget.reviews,
@@ -265,11 +276,15 @@ class _HomeScreenState extends State<HomeScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           // 排行榜在金幣左邊（跟我的攤位、撈金魚一樣）：iPhone 才有（Game Center），Android 還沒接所以不顯示
-                          if (widget.leaderboards.available) ...[
+                          if (hasAnyBoard(_store, widget.seasonBoard, widget.leaderboards)) ...[
                             IconButton(
                               key: const ValueKey('home_leaderboard'),
                               tooltip: l10n.home18,
-                              onPressed: widget.leaderboards.showAll,
+                              onPressed: () async {
+                                await openSeasonBoard(context,
+                                    store: _store, board: widget.seasonBoard, leaderboards: widget.leaderboards);
+                                if (mounted) setState(() {});
+                              },
                               color: NightColors.glow,
                               visualDensity: VisualDensity.compact,
                               icon: const Icon(Icons.leaderboard_rounded),

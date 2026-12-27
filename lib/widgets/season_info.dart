@@ -13,7 +13,8 @@ import 'market_dialog.dart';
 
 /// 賽季說明：倒數、本季最高分、四個門檻（拿到的打勾）、離下一個還差多少。
 /// [intro] 是每季第一次開遊戲時的開季公告（標題換成「1 月新春賽季開始！」）。
-Future<void> showSeasonInfo(BuildContext context, ProgressStore store, {bool intro = false}) {
+/// 有給 [onBoard] 時多一個「看排行榜」，按了關掉視窗再呼叫。
+Future<void> showSeasonInfo(BuildContext context, ProgressStore store, {bool intro = false, VoidCallback? onBoard}) {
   final season = store.season;
   if (season == null) return Future.value();
   final best = store.seasonBest(season);
@@ -59,6 +60,18 @@ Future<void> showSeasonInfo(BuildContext context, ProgressStore store, {bool int
         Text(l10n.seasonHow,
             textAlign: TextAlign.center,
             style: const TextStyle(color: NightColors.ink, fontSize: 12, fontWeight: FontWeight.w600)),
+        if (onBoard != null)
+          Builder(
+            builder: (dialog) => TextButton(
+              key: const ValueKey('season_info_board'),
+              onPressed: () {
+                Navigator.of(dialog).pop();
+                onBoard();
+              },
+              child: Text('${l10n.seasonBoardOpen} ›',
+                  style: const TextStyle(color: NightColors.lantern, fontSize: 15, fontWeight: FontWeight.w900)),
+            ),
+          ),
       ],
     ),
   );

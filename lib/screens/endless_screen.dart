@@ -19,6 +19,7 @@ import '../services/leaderboard_service.dart';
 import '../services/share_service.dart';
 import '../services/progress_store.dart';
 import '../services/purchase_service.dart';
+import '../services/season_board_service.dart';
 import '../services/sound_service.dart';
 import '../services/review_service.dart';
 import '../theme.dart';
@@ -45,6 +46,7 @@ class EndlessScreen extends StatefulWidget {
     this.purchases,
     this.dailyChallenge = false,
     this.leaderboards = const NoLeaderboardService(),
+    this.seasonBoard = const NoSeasonBoardService(),
     this.share = const ImageScoreShareService(),
     this.reviews,
   });
@@ -60,6 +62,9 @@ class EndlessScreen extends StatefulWidget {
 
   /// 排行榜：結束時送出分數，可以用的話上面多一個排行榜按鈕。
   final LeaderboardService leaderboards;
+
+  /// 大胃王賽季排行榜：本季最高分刷新時送出（每日挑戰不算）。
+  final SeasonBoardService seasonBoard;
 
   /// 開局翻開讓玩家記的秒數固定是 [previewMemorizeSeconds]（每日挑戰的特殊規則例外）；
   /// 這裡傳 0 表示完全不翻開（測試用）。
@@ -523,6 +528,7 @@ class EndlessScreenState extends State<EndlessScreen> with WidgetsBindingObserve
     await _payCoins();
     // 沒有網路時排行榜可能要等很久，不要卡住離開
     if (widget.leaderboards.available) unawaited(widget.leaderboards.submit(_board, _game.score));
+    unawaited(syncSeasonScore(_store, widget.seasonBoard));
     if (_game.coinsEarned > 0) _sounds.play(Sfx.coin);
   }
 
@@ -570,6 +576,7 @@ class EndlessScreenState extends State<EndlessScreen> with WidgetsBindingObserve
     }
     await _payCoins();
     if (widget.leaderboards.available) unawaited(widget.leaderboards.submit(_board, _game.score));
+    if (!widget.dailyChallenge) unawaited(syncSeasonScore(_store, widget.seasonBoard));
   }
 
   /// 播全螢幕廣告時暫停背景音樂。

@@ -34,6 +34,7 @@ import '../widgets/served_food.dart';
 import '../widgets/street_art.dart';
 import '../widgets/season_info.dart';
 import '../widgets/tutorial.dart';
+import 'season_board_screen.dart';
 import 'game_launcher.dart';
 import 'level_select_screen.dart' show openStallResult;
 import 'stall_screen.dart';
@@ -1688,6 +1689,20 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
     if (mounted) await _open(page());
   }
 
+  /// 排行榜：有賽季開賽季排行榜（可以直接去玩大胃王），沒有就開 Game Center。
+  Future<void> _openBoard() async {
+    await openSeasonBoard(
+      context,
+      store: _launcher.store,
+      board: _launcher.seasonBoard,
+      leaderboards: _launcher.leaderboards,
+      onPlay: () {
+        if (mounted) _openWithTicket(_launcher.endless);
+      },
+    );
+    if (mounted) setState(() {});
+  }
+
   Future<void> _open(Widget page) async {
     _launcher.sounds.play(Sfx.flip);
     final result = await Navigator.of(context).push(MaterialPageRoute<Object?>(builder: (_) => page));
@@ -1933,12 +1948,12 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
                     ),
                   ),
                   // 排行榜在金幣左邊（跟首頁、我的攤位、撈金魚一樣）：iPhone 才有（Game Center），Android 還沒接所以不顯示
-                  if (_launcher.leaderboards.available)
+                  if (hasAnyBoard(store, _launcher.seasonBoard, _launcher.leaderboards))
                     IconButton(
                       key: const ValueKey('street_leaderboard'),
                       visualDensity: VisualDensity.compact,
                       tooltip: l10n.home18,
-                      onPressed: _launcher.leaderboards.showAll,
+                      onPressed: _openBoard,
                       icon: const Icon(Icons.leaderboard_rounded, color: StreetColors.gold),
                     ),
                   CoinBadge(coins: store.coins, onTopUp: widget.onTopUp == null ? null : _topUp),
@@ -3166,7 +3181,8 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
             GestureDetector(
               key: const ValueKey('street_season'),
               onTap: () async {
-                await showSeasonInfo(context, _launcher.store);
+                await showSeasonInfo(context, _launcher.store,
+                    onBoard: _launcher.seasonBoard.available ? _openBoard : null);
                 if (mounted) setState(() {});
               },
               child: Container(

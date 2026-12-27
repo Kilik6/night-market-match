@@ -4159,4 +4159,87 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get skinSeason202701Mark => '福';
+
+  @override
+  String seasonBoardTitle(String title) {
+    return '$title排行榜';
+  }
+
+  @override
+  String seasonBoardRank(int rank, int total) {
+    return '你是第 $rank 名・共 $total 人';
+  }
+
+  @override
+  String get seasonBoardNotYet => '還沒上榜，玩一局大胃王就上榜';
+
+  @override
+  String get seasonBoardList => '本季排行';
+
+  @override
+  String get seasonBoardOffline => '連不上排行榜，等一下再試';
+
+  @override
+  String get seasonBoardRetry => '再試一次';
+
+  @override
+  String get seasonBoardPlay => '去吃大胃王衝名次';
+
+  @override
+  String get seasonBoardGlobal => '全球歷史紀錄';
+
+  @override
+  String get seasonBoardHint => '長按名字可以檢舉，或不再顯示這個人的名稱';
+
+  @override
+  String get seasonBoardReport => '檢舉這個名稱';
+
+  @override
+  String get seasonBoardHide => '不要再顯示這個人的名稱';
+
+  @override
+  String get seasonBoardReported => '已檢舉，我們會盡快處理';
+
+  @override
+  String get seasonBoardReportFailed => '檢舉沒送出去，等一下再試';
+
+  @override
+  String get seasonBoardHidden => '之後這個人只會顯示替代名稱';
+
+  @override
+  String get seasonBoardYou => '你';
+
+  @override
+  String get seasonBoardEmpty => '還沒有人上榜，搶第一個！';
+
+  @override
+  String get seasonBoardRewards => '名次獎勵（賽季結束後發）';
+
+  @override
+  String get seasonRankReward1 =>
+      '🥇 第 1 名：金獎盃、皇冠、名字掛在夜市入口、名店 30 天、無限暢玩 7 天、招財貓 ×3';
+
+  @override
+  String get seasonRankReward2 => '🥈🥉 第 2～3 名：銀／銅獎盃、名店 14 天、無限暢玩 3 天、招財貓 ×2';
+
+  @override
+  String get seasonRankReward3 => '🏮 前 10%：紅燈籠、名店 7 天、無限暢玩 1 天、招財貓 ×1';
+
+  @override
+  String get seasonRankReward4 => '🎁 前 50%：遊戲券 ×10、放大鏡和護身符各 ×2';
+
+  @override
+  String get seasonRankReward5 => '🎟️ 有上榜：遊戲券 ×5、金幣 500';
+
+  @override
+  String get seasonBoardOpen => '看排行榜';
+
+  @override
+  String get settingsSeasonPublic => '攤位名稱可以出現在排行榜';
+
+  @override
+  String get settingsSeasonPublicSub => '關掉的話，賽季排行榜上顯示替代名稱';
+
+  @override
+  String get stallNameNotAllowed => '這個名字不能用喔，換一個吧';
 }

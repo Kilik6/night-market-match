@@ -8,6 +8,7 @@ import '../game/cutlet_flavor.dart';
 import '../game/night_market_data.dart';
 import '../game/stall.dart';
 import '../game/stall_customers.dart';
+import '../game/season_names.dart';
 import '../game/stall_decor.dart';
 import '../game/stall_unlock.dart';
 import '../l10n/l10n.dart';
@@ -1904,6 +1905,9 @@ class _RenameDialogState extends State<_RenameDialog> {
   /// 確認視窗開著時先藏起來，兩個小攤車才不會疊在一起。
   bool _confirming = false;
 
+  /// 名字有髒話、電話、網址這類不能公開的字（排行榜上會給別人看到）。
+  bool _rejected = false;
+
   @override
   void dispose() {
     _controller.dispose();
@@ -1917,6 +1921,10 @@ class _RenameDialogState extends State<_RenameDialog> {
   Future<void> _save() async {
     if (!_canSave(_controller.text)) return;
     final name = _controller.text.trim();
+    if (!nameAllowed(name)) {
+      setState(() => _rejected = true);
+      return;
+    }
     setState(() => _confirming = true);
     final sure = await showDialog<bool>(
       context: context,
@@ -1996,7 +2004,14 @@ class _RenameDialogState extends State<_RenameDialog> {
             counterStyle: const TextStyle(color: Wood.ink, fontSize: 12, fontWeight: FontWeight.w800),
             enabledBorder: border(Wood.edge),
             focusedBorder: border(StreetColors.gold),
+            errorText: _rejected ? l10n.stallNameNotAllowed : null,
+            errorStyle: const TextStyle(color: StreetColors.red, fontSize: 13, fontWeight: FontWeight.w900),
+            errorBorder: border(StreetColors.red),
+            focusedErrorBorder: border(StreetColors.red),
           ),
+          onChanged: (_) {
+            if (_rejected) setState(() => _rejected = false);
+          },
           // 留著鍵盤：還沒打字就按完成時不收起來
           onEditingComplete: _save,
         ),
