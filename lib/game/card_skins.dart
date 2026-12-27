@@ -71,7 +71,11 @@ class CardSkin {
     this.art,
     this.upcoming = false,
     this.stallLevel,
+    this.seasonOnly = false,
   });
+
+  /// 賽季限定：大胃王本季達到門檻才拿得到，不能用金幣買（哪一季看 [Season.ofSkin]）。
+  final bool seasonOnly;
 
   /// 攤車要升到幾級才能買（鹹酥雞 Lv.4、霓虹招牌 Lv.10）；null 是不用。已經擁有的不受影響。
   final int? stallLevel;
@@ -111,7 +115,7 @@ class CardSkin {
   final bool packOnly;
 
   /// 能不能用金幣買。
-  bool get buyable => !achievementOnly && !packOnly && !upcoming;
+  bool get buyable => !achievementOnly && !packOnly && !upcoming && !seasonOnly;
 
   /// 卡背圖案的放大倍率。emoji 圖案四周有留白，看起來比文字小，要放大一點。
   final double markScale;
@@ -439,6 +443,20 @@ final cardSkins = <CardSkin>[
     pattern: CardPattern.waves,
     perk: SkinPerk.goldfish,
     perkPercent: 12,
+  ),
+  // 2027 年 1 月賽季限定（大胃王本季 20 萬分）
+  CardSkin(
+    id: 'season_2027_01',
+    name: l10n.skinSeason202701,
+    price: 0,
+    base: Color(0xFFB3121B),
+    edge: Color(0xFFFFD43B),
+    mark: l10n.skinSeason202701Mark,
+    markColor: Color(0xFFFFD43B),
+    pattern: CardPattern.rays,
+    perk: SkinPerk.endless,
+    perkPercent: 8,
+    seasonOnly: true,
   ),
 ];
 

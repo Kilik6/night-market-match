@@ -32,6 +32,7 @@ import '../theme.dart';
 import '../widgets/fish_stall_info.dart';
 import '../widgets/served_food.dart';
 import '../widgets/street_art.dart';
+import '../widgets/season_info.dart';
 import '../widgets/tutorial.dart';
 import 'game_launcher.dart';
 import 'level_select_screen.dart' show openStallResult;
@@ -3160,6 +3161,32 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
               ),
             ),
           ),
+          // 翻牌攤：大胃王賽季（有賽季的月份才顯示）
+          if (at == StreetStall.cards && _launcher.store.season != null)
+            GestureDetector(
+              key: const ValueKey('street_season'),
+              onTap: () async {
+                await showSeasonInfo(context, _launcher.store);
+                if (mounted) setState(() {});
+              },
+              child: Container(
+                margin: const EdgeInsets.only(left: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
+                decoration: BoxDecoration(
+                  color: StreetColors.gold,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Wood.outline, width: 2),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('🏆 ${l10n.seasonPill}',
+                        style: const TextStyle(color: Wood.outline, fontSize: 14, fontWeight: FontWeight.w900)),
+                    const Icon(Icons.info_outline_rounded, color: Wood.outline, size: 14),
+                  ],
+                ),
+              ),
+            ),
           // 撈金魚攤等級（開幕後才顯示）
           if (at == StreetStall.fish && _launcher.store.boothOpen(GameBooth.goldfish))
             GestureDetector(
@@ -3296,7 +3323,13 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(
-                  child: _ModeCard(
+                  child: TutorialTarget(
+                    // 新手導覽第 2 步：從大胃王開始（一進去就能翻牌，不用先選關卡）
+                    active: !measure && !store.tutorialDone,
+                    text: l10n.tutorial02,
+                    onSkip: _skipTutorial,
+                    alignLeft: true,
+                    child: _ModeCard(
                     buttonKey: 'endless',
                     image: HomeArt.bowl,
                     title: l10n.street13,
@@ -3305,6 +3338,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
                     edge: StreetColors.redInk,
                     badge: l10n.ticket09(store.playTickets),
                     onTap: () => _openWithTicket(_launcher.endless),
+                  ),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -3324,21 +3358,14 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: TutorialTarget(
-                    // 新手導覽第 2 步：從走透透開始
-                    active: !measure && !store.tutorialDone,
-                    text: l10n.tutorial02,
-                    onSkip: _skipTutorial,
-                    alignRight: true,
-                    child: _ModeCard(
-                      buttonKey: 'start',
-                      image: HomeArt.map,
-                      title: l10n.street15,
-                      subtitle: l10n.street18(_launcher.latestLevel + 1),
-                      color: StreetColors.green,
-                      edge: StreetColors.greenInk,
-                      onTap: () => _open(_launcher.levelSelect()),
-                    ),
+                  child: _ModeCard(
+                    buttonKey: 'start',
+                    image: HomeArt.map,
+                    title: l10n.street15,
+                    subtitle: l10n.street18(_launcher.latestLevel + 1),
+                    color: StreetColors.green,
+                    edge: StreetColors.greenInk,
+                    onTap: () => _open(_launcher.levelSelect()),
                   ),
                 ),
               ],

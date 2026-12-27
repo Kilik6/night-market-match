@@ -23,6 +23,7 @@ import 'package:night_market_match/game/stall_customers.dart';
 import 'package:night_market_match/game/street_crowd.dart';
 import 'package:night_market_match/game/cooking.dart';
 import 'package:night_market_match/game/stall_decor.dart';
+import 'package:night_market_match/game/season.dart';
 import 'package:night_market_match/game/stall_unlock.dart';
 import 'package:night_market_match/game/stall_event.dart';
 import 'package:night_market_match/widgets/play_ticket.dart';
@@ -411,6 +412,9 @@ class FakeSoundService implements SoundService {
 }
 
 void main() {
+  // 賽季另外測（大胃王賽季那一組）；其他測試當作這個月沒有賽季，不管哪天跑結果都一樣
+  setUp(() => ScoreSeason.debugSeasons = const []);
+
   group('MatchingGame', () {
     test('每一關的牌數 = 組數 × 2，每種小吃各 2 張', () {
       for (final level in levels) {
@@ -678,7 +682,7 @@ void main() {
       final poke = skinById('pokepoke');
       expect((poke.name, poke.price, poke.pattern), ('戳戳樂', 9000, CardPattern.poke));
       expect(skinById('eagle_eye').mark, '🦉');
-      expect(cardSkins.length, 24);
+      expect(cardSkins.length, 25);
     });
 
     test('新卡背：珍奶、煙火、鹹酥雞、霓虹招牌用金幣買；彈珠台、夾娃娃等攤位開張，花紋各不相同', () {
@@ -3614,6 +3618,33 @@ void main() {
       expect(find.byKey(const ValueKey('ad_coins')), findsOneWidget);
     });
 
+    testWidgets('金幣不夠的提示還在時離開翻牌攤，再按「去儲值」不會出錯', (tester) async {
+      await setUpStore(tester, {'coins': 0});
+      await tester.pumpWidget(MaterialApp(
+        home: ShopScreen(
+            store: store,
+            sounds: sounds,
+            purchases: const ClosedPurchaseService(),
+            initialTab: ShopScreen.stallsTab,
+            ads: ads),
+      ));
+      await settle(tester);
+      await tapAndSettle(tester, find.byKey(const ValueKey('shop_cards_stall')));
+      await tapAndSettle(tester, find.text('道具'));
+      await tapAndSettle(tester, find.byKey(ValueKey('buy_${ShopScreen.sortedItems.last.name}')));
+      expect(find.byKey(const ValueKey('go_top_up')), findsWidgets);
+      // 提示條還在，先離開翻牌攤
+      final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
+      nav.pop();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1)); // 翻牌攤的畫面關掉
+      expect(find.byType(ShopScreen), findsOneWidget, reason: '只剩商店本身');
+      expect(find.byKey(const ValueKey('go_top_up')), findsWidgets, reason: '提示條還留在畫面上');
+      await tester.tap(find.byKey(const ValueKey('go_top_up')).last, warnIfMissed: false);
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('沒開放儲值：沒有廣告時商店只有夜市攤位一個分頁，翻牌攤裡三個分頁', (tester) async {
       await setUpStore(tester, const {});
       await tester.pumpWidget(MaterialApp(
@@ -4763,7 +4794,7 @@ void main() {
     Finder tip(String text) =>
         find.descendant(of: find.byKey(const ValueKey('tutorial_tip')), matching: find.text(text));
 
-    testWidgets('新手導覽：開始遊戲 → 走透透 → 第一攤 → 手指指著牌，配對成功就走完', (tester) async {
+    testWidgets('新手導覽：開始遊戲 → 大胃王 → 手指指著牌，配對成功就走完', (tester) async {
       final events = <String>[];
       // 導覽步驟記成「tutorial_step:步驟」，看得出走過哪幾步
       Economy.debugSink = (name, params) =>
@@ -4776,39 +4807,60 @@ void main() {
 
       await tapAndSettle(tester, find.byKey(const ValueKey('play')));
       await tester.pump();
-      expect(tip('先從「夜市走透透」開始！'), findsOneWidget);
+      expect(tip('先從「大胃王」開始！'), findsOneWidget);
       expect(tip('來逛夜市吧！'), findsNothing, reason: '換頁後首頁的提示不會留著');
-
-      await tapAndSettle(tester, find.byKey(const ValueKey('start')));
-      await tester.pump();
-      expect(tip('點第一攤開始玩'), findsOneWidget);
-
-      await tapAndSettle(tester, find.byKey(const ValueKey('level_0')));
-      expect(find.byType(GameScreen), findsOneWidget);
-      expect(tip('翻開兩張一樣的小吃就能吃掉！'), findsOneWidget);
+      final endlessCard = tester.getRect(find.byKey(const ValueKey('endless')));
       Rect handRect() => tester.getRect(find.byKey(const ValueKey('tutorial_hand')));
-      final first = tester.getRect(find.byKey(const ValueKey('card_0')));
-      expect(handRect().center.dx, closeTo(first.center.dx, 2), reason: '先指第一張');
+      expect(handRect().center.dx, closeTo(endlessCard.center.dx, endlessCard.width / 2), reason: '指著大胃王');
 
-      await tester.tap(find.byKey(const ValueKey('card_0')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('endless')));
+      expect(find.byType(EndlessScreen), findsOneWidget);
+      expect(tip('翻開兩張一樣的小吃就能吃掉！'), findsOneWidget);
+      // 手指指著哪張牌
+      int pointed() {
+        final at = Offset(handRect().center.dx, handRect().bottom);
+        for (var i = 0; i < EndlessGame.capacity; i++) {
+          final card = find.byKey(ValueKey('card_$i'));
+          if (card.evaluate().isNotEmpty && tester.getRect(card).inflate(8).contains(at)) return i;
+        }
+        fail('手指沒有指著任何一張牌');
+      }
+
+      final first = pointed();
+      final tipRect = tester.getRect(find.byKey(const ValueKey('tutorial_tip')));
+      expect(tipRect.left, greaterThanOrEqualTo(0), reason: '提示框不超出螢幕');
+      expect(tipRect.right, lessThanOrEqualTo(393));
+      await tester.tap(find.byKey(ValueKey('card_$first')));
       await tester.pump();
-      final second = tester.getRect(find.byKey(const ValueKey('card_1')));
-      expect(handRect().center.dx, closeTo(second.center.dx, 2), reason: '翻開一張後指另一張');
+      final second = pointed();
+      expect(second, isNot(first), reason: '翻開一張後指另一張一樣的');
       expect(store.tutorialDone, isFalse);
 
-      await tester.tap(find.byKey(const ValueKey('card_1')));
-      await settle(tester);
-      expect(store.tutorialDone, isTrue);
+      await tester.tap(find.byKey(ValueKey('card_$second')));
+      await settleEndlessEat(tester);
+      expect(store.tutorialDone, isTrue, reason: '配對成功（不是翻錯）就走完');
       expect(find.byKey(const ValueKey('tutorial_tip')), findsNothing);
       expect(events.where((e) => e.startsWith('tutorial')), [
         'tutorial_begin',
         'tutorial_step:home_play',
-        // 開場白在這個測試裡當作看過了；選玩法頁不在導覽路線上（木板直接按走透透）
-        'tutorial_step:level_select',
-        'tutorial_step:first_level',
+        'tutorial_step:first_endless',
         'tutorial_complete',
       ]);
-      await tester.pump(const Duration(seconds: 5)); // 過關後結算視窗的延遲跑完
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('新手導覽：選玩法頁也指大胃王；每日挑戰不算在導覽裡', (tester) async {
+      await pumpHome(tester, saved: {'tutorial_done': false});
+      await tester.pump();
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await tester.pump();
+      expect(tip('先從「大胃王」開始！'), findsOneWidget);
+      await tapAndSettle(tester, find.byKey(const ValueKey('daily_challenge')));
+      expect(find.byType(EndlessScreen), findsOneWidget);
+      expect(find.byKey(const ValueKey('tutorial_tip')), findsNothing, reason: '每日挑戰不出現導覽');
+      await eatEndlessPair(tester);
+      expect(store.tutorialDone, isFalse);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('新手導覽可以跳過；老玩家（有進度）不顯示', (tester) async {
@@ -5049,16 +5101,16 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('street_intro_tap')));
       await run(tester, 100);
       expect(introLine('開張要 🪙 200，\n先去翻牌賺金幣吧！'), findsOneWidget);
-      expect(tip('先從「夜市走透透」開始！'), findsNothing, reason: '開場白說完才接導覽');
+      expect(tip('先從「大胃王」開始！'), findsNothing, reason: '開場白說完才接導覽');
 
       await tester.tap(find.byKey(const ValueKey('open_stall')), warnIfMissed: false); // 點下面的面板也是換下一句
       await run(tester, 400);
-      expect(tip('先從「夜市走透透」開始！'), findsNothing, reason: '取好名字才接導覽');
+      expect(tip('先從「大胃王」開始！'), findsNothing, reason: '取好名字才接導覽');
       await nameStall(tester);
       expect(store.stallName, '阿嬤的雞排');
       expect(find.byKey(const ValueKey('street_intro_line')), findsNothing);
       expect(find.byKey(const ValueKey('street_panel_cards')), findsOneWidget);
-      expect(tip('先從「夜市走透透」開始！'), findsOneWidget);
+      expect(tip('先從「大胃王」開始！'), findsOneWidget);
       expect(store.streetIntroSeen, isTrue);
 
       await tapAndSettle(tester, find.byKey(const ValueKey('back')));
@@ -6389,7 +6441,8 @@ void main() {
       expect(find.byKey(const ValueKey('open_stall_dot')), findsOneWidget);
       await tapAndSettle(tester, find.byKey(const ValueKey('open_stall')));
       expect(find.byKey(const ValueKey('stall_dot_decor')), findsOneWidget);
-      expect(find.byKey(const ValueKey('stall_dot_rival')), findsNothing);
+      // 擂台每週最後一天（還沒拿獎牌）本來就會亮紅點提醒，所以看當天實際狀態
+      expect(find.byKey(const ValueKey('stall_dot_rival')), store.rivalDot ? findsOneWidget : findsNothing);
       await tapAndSettle(tester, find.byKey(const ValueKey('stall_tab_decor')));
       expect(find.byKey(const ValueKey('stall_dot_decor')), findsNothing, reason: '在裝潢分頁不亮');
       await tapAndSettle(tester, find.byKey(const ValueKey('stall_tab_manage')));
@@ -7976,6 +8029,124 @@ void main() {
       await pumpStalls(tester, 100);
       expect(find.byKey(const ValueKey('skin_bonus_tag')), findsOneWidget);
       expect(find.byKey(const ValueKey('skin_bonus_dot')), findsNothing);
+    });
+  });
+
+  group('大胃王賽季', () {
+    // 把「這個月」當成有賽季（內容借用 1 月的限定燈串和卡背），不管哪天跑測試都一樣
+    late ScoreSeason season;
+    setUp(() {
+      season = ScoreSeason(id: seasonIdAt(DateTime.now()), decor: StallDecor.lightsNewYear, skinId: 'season_2027_01');
+      ScoreSeason.debugSeasons = [season];
+    });
+    Map<String, Object> seasonSaved({int best = 0, List<String> claimed = const []}) => {
+          'season_best_${season.id}': best,
+          'season_claimed_${season.id}': claimed,
+          'season_intro_seen': season.id,
+        };
+
+    testWidgets('夜市街翻牌攤：標題旁有賽季按鈕，點了看本季最高分、四個門檻和下一個獎勵', (tester) async {
+      await pumpHome(tester, saved: seasonSaved(best: 60000, claimed: ['tickets', 'items']));
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_cards')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_season')));
+      expect(find.byKey(const ValueKey('season_info')), findsOneWidget);
+      expect(find.text(season.title), findsOneWidget);
+      expect(find.text('本季最高 60000 分'), findsOneWidget);
+      Finder check(SeasonTier t) => find.descendant(
+          of: find.byKey(ValueKey('season_tier_${t.name}')), matching: find.byIcon(Icons.check_circle_rounded));
+      expect(check(SeasonTier.tickets), findsOneWidget);
+      expect(check(SeasonTier.items), findsOneWidget);
+      expect(check(SeasonTier.decor), findsNothing);
+      expect(check(SeasonTier.skin), findsNothing);
+      expect(find.text('再 40000 分拿限定燈串「新春燈籠」'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tapAndSettle(tester, find.byKey(const ValueKey('season_info_ok')));
+      expect(find.byKey(const ValueKey('season_info')), findsNothing);
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_fish')));
+      expect(find.byKey(const ValueKey('street_season')), findsNothing, reason: '只有翻牌攤有');
+    });
+
+    testWidgets('沒有賽季的月份：夜市街不顯示賽季按鈕', (tester) async {
+      ScoreSeason.debugSeasons = const [];
+      await pumpHome(tester);
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_cards')));
+      expect(find.byKey(const ValueKey('street_season')), findsNothing);
+    });
+
+    testWidgets('大胃王結算：顯示剛拿到的賽季獎勵和離下一個門檻還差多少；每日挑戰不算', (tester) async {
+      // 本季最高已經 1 萬分但還沒領（例如上一局領獎前關掉 App）：這局結束就發
+      await pumpHome(tester, saved: seasonSaved(best: 10000));
+      await openMode(tester, 'endless');
+      await eatEndlessPair(tester);
+      await fillEndlessTable(tester);
+      expect(find.text('🎉 賽季獎勵：遊戲券 ×2'), findsOneWidget);
+      expect(find.text('🏆 本季最高 10000 分・再 40000 分拿放大鏡、護身符各 ×2'), findsOneWidget);
+      expect(store.boughtPlayTickets, 2);
+      expect(store.seasonClaimed(season), {SeasonTier.tickets});
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('每季第一次回首頁跳開季公告，只跳一次；還沒玩過的新玩家不跳', (tester) async {
+      await pumpHome(tester, saved: {'stat_endless_rounds': 1});
+      await tester.pump();
+      await settle(tester);
+      expect(find.byKey(const ValueKey('season_intro')), findsOneWidget);
+      expect(find.text('🎉 ${season.title}開始！'), findsOneWidget);
+      await tapAndSettle(tester, find.byKey(const ValueKey('season_info_ok')));
+      expect(store.seasonIntroPending, isFalse);
+
+      await tester.pumpWidget(Container());
+      await tester.pumpWidget(MaterialApp(
+        home: HomeScreen(store: store, ads: ads, sounds: sounds, random: Random(1), previewSeconds: 0),
+      ));
+      await settle(tester);
+      expect(find.byKey(const ValueKey('season_intro')), findsNothing, reason: '同一季不再跳');
+
+      await pumpHome(tester); // 沒玩過
+      await settle(tester);
+      expect(find.byKey(const ValueKey('season_intro')), findsNothing);
+    });
+
+    testWidgets('商店卡背：本季限定卡背標「賽季限定」，點了說幾分拿得到；沒有賽季的月份看不到', (tester) async {
+      Future<void> openSkins() async {
+        await tester.pumpWidget(MaterialApp(
+          home: ShopScreen(
+              store: store,
+              sounds: sounds,
+              purchases: DevPurchaseService(enabled: true),
+              initialTab: ShopScreen.skinsTab,
+              stall: ShopStall.cards),
+        ));
+        await settle(tester);
+      }
+
+      Future<bool> scrollTo(Finder f) async {
+        for (var i = 0; i < 12 && f.evaluate().isEmpty; i++) {
+          await tester.drag(find.byType(GridView), const Offset(0, -400));
+          await tester.pump();
+        }
+        return f.evaluate().isNotEmpty;
+      }
+
+      await setUpStore(tester, seasonSaved());
+      await openSkins();
+      final skin = find.byKey(const ValueKey('skin_season_2027_01'));
+      expect(await scrollTo(skin), isTrue);
+      expect(find.descendant(of: skin, matching: find.text('${season.month} 月賽季限定')), findsOneWidget);
+      // 最後一排可能被下面的收藏加成面板蓋住，直接按那一格
+      tester.widget<InkWell>(skin).onTap!();
+      await tester.pump();
+      expect(find.text('${season.title}：大胃王一局 20 萬分就能拿到'), findsOneWidget);
+      expect(store.ownedSkins, isNot(contains('season_2027_01')), reason: '不能用金幣買');
+
+      // 過季：這款卡背是以前那一季的，這個月沒有賽季
+      ScoreSeason.debugSeasons = [ScoreSeason(id: '2000-01', decor: StallDecor.lightsNewYear, skinId: 'season_2027_01')];
+      await setUpStore(tester, const {});
+      await tester.pumpWidget(Container());
+      await openSkins();
+      expect(await scrollTo(find.byKey(const ValueKey('skin_season_2027_01'))), isFalse, reason: '過季就看不到（沒拿到的話）');
     });
   });
 }

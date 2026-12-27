@@ -30,7 +30,10 @@ enum StallDecor {
   lightsStar(DecorSlot.lights, 2500, 'lights_star', 6),
   kumquat(DecorSlot.ornament, 1000, 'orn_kumquat', 3),
   luckyCat(DecorSlot.ornament, 3000, 'orn_cat', 6),
-  gacha(DecorSlot.ornament, 6000, 'orn_gacha', 10);
+  gacha(DecorSlot.ornament, 6000, 'orn_gacha', 10),
+
+  /// 2027 年 1 月賽季限定（大胃王本季 10 萬分），不能用金幣買。
+  lightsNewYear(DecorSlot.lights, 0, 'lights_newyear', 5);
 
   const StallDecor(this.slot, this.price, this._file, this.bonus);
 
@@ -46,6 +49,9 @@ enum StallDecor {
 
   String get image => 'assets/decor/$_file.png';
 
+  /// 能不能用金幣買（賽季限定的不行，價格是 0）。
+  bool get buyable => price > 0;
+
   String get label => switch (this) {
         StallDecor.signWood => l10n.stall49,
         StallDecor.signLightbox => l10n.stall50,
@@ -56,6 +62,7 @@ enum StallDecor {
         StallDecor.kumquat => l10n.stall55,
         StallDecor.luckyCat => l10n.stall56,
         StallDecor.gacha => l10n.stall57,
+        StallDecor.lightsNewYear => l10n.decorLightsNewYear,
       };
 }
 
