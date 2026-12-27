@@ -6716,6 +6716,324 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'福'**
   String get skinSeason202701Mark;
+
+  /// 自己的名次
+  ///
+  /// In zh, this message translates to:
+  /// **'你是第 {rank} 名・共 {total} 人'**
+  String seasonBoardRank(int rank, int total);
+
+  /// 還沒有分數
+  ///
+  /// In zh, this message translates to:
+  /// **'還沒上榜，玩一局大胃王就上榜'**
+  String get seasonBoardNotYet;
+
+  /// 榜單標題
+  ///
+  /// In zh, this message translates to:
+  /// **'本季排行'**
+  String get seasonBoardList;
+
+  /// 沒網路
+  ///
+  /// In zh, this message translates to:
+  /// **'連不上排行榜，等一下再試'**
+  String get seasonBoardOffline;
+
+  /// 沒網路時的按鈕
+  ///
+  /// In zh, this message translates to:
+  /// **'再試一次'**
+  String get seasonBoardRetry;
+
+  /// 排行榜頁底部按鈕
+  ///
+  /// In zh, this message translates to:
+  /// **'去吃大胃王衝名次'**
+  String get seasonBoardPlay;
+
+  /// 打開 Game Center 排行榜
+  ///
+  /// In zh, this message translates to:
+  /// **'全球歷史紀錄'**
+  String get seasonBoardGlobal;
+
+  /// 榜單下方說明
+  ///
+  /// In zh, this message translates to:
+  /// **'長按名字可以檢舉，或不再顯示這個人的名稱'**
+  String get seasonBoardHint;
+
+  /// 長按選單
+  ///
+  /// In zh, this message translates to:
+  /// **'檢舉這個名稱'**
+  String get seasonBoardReport;
+
+  /// 長按選單
+  ///
+  /// In zh, this message translates to:
+  /// **'不要再顯示這個人的名稱'**
+  String get seasonBoardHide;
+
+  /// 檢舉成功
+  ///
+  /// In zh, this message translates to:
+  /// **'已檢舉，我們會盡快處理'**
+  String get seasonBoardReported;
+
+  /// 檢舉失敗
+  ///
+  /// In zh, this message translates to:
+  /// **'檢舉沒送出去，等一下再試'**
+  String get seasonBoardReportFailed;
+
+  /// 封鎖名稱後
+  ///
+  /// In zh, this message translates to:
+  /// **'之後這個人只會顯示替代名稱'**
+  String get seasonBoardHidden;
+
+  /// 自己那一行的標記
+  ///
+  /// In zh, this message translates to:
+  /// **'你'**
+  String get seasonBoardYou;
+
+  /// 榜單是空的
+  ///
+  /// In zh, this message translates to:
+  /// **'還沒有人上榜，搶第一個！'**
+  String get seasonBoardEmpty;
+
+  /// 名次獎勵標題
+  ///
+  /// In zh, this message translates to:
+  /// **'名次獎勵（賽季結束後發）'**
+  String get seasonBoardRewards;
+
+  /// 賽季視窗的按鈕
+  ///
+  /// In zh, this message translates to:
+  /// **'看排行榜'**
+  String get seasonBoardOpen;
+
+  /// 設定頁開關
+  ///
+  /// In zh, this message translates to:
+  /// **'攤位名稱可以出現在排行榜'**
+  String get settingsSeasonPublic;
+
+  /// 設定頁開關說明
+  ///
+  /// In zh, this message translates to:
+  /// **'關掉的話，賽季排行榜上顯示替代名稱'**
+  String get settingsSeasonPublicSub;
+
+  /// 取名過濾不過
+  ///
+  /// In zh, this message translates to:
+  /// **'這個名字不能用喔，換一個吧'**
+  String get stallNameNotAllowed;
+
+  /// 排行榜名次獎勵卡片
+  ///
+  /// In zh, this message translates to:
+  /// **'第 1 名'**
+  String get seasonRankTier1;
+
+  /// 排行榜名次獎勵卡片
+  ///
+  /// In zh, this message translates to:
+  /// **'第 2～3 名'**
+  String get seasonRankTier2;
+
+  /// 排行榜名次獎勵卡片
+  ///
+  /// In zh, this message translates to:
+  /// **'前 10%'**
+  String get seasonRankTier3;
+
+  /// 排行榜名次獎勵卡片
+  ///
+  /// In zh, this message translates to:
+  /// **'前 50%'**
+  String get seasonRankTier4;
+
+  /// 排行榜名次獎勵卡片
+  ///
+  /// In zh, this message translates to:
+  /// **'有上榜'**
+  String get seasonRankTier5;
+
+  /// 排行榜名次獎勵卡片
+  ///
+  /// In zh, this message translates to:
+  /// **'金獎盃・皇冠\n名字掛夜市入口\n名店 30 天\n無限暢玩 7 天\n招財貓 ×3'**
+  String get seasonRankBody1;
+
+  /// 排行榜名次獎勵卡片
+  ///
+  /// In zh, this message translates to:
+  /// **'銀／銅獎盃\n名店 14 天\n無限暢玩 3 天\n招財貓 ×2'**
+  String get seasonRankBody2;
+
+  /// 排行榜名次獎勵卡片
+  ///
+  /// In zh, this message translates to:
+  /// **'限定紅燈籠\n名店 7 天\n無限暢玩 1 天\n招財貓 ×1'**
+  String get seasonRankBody3;
+
+  /// 排行榜名次獎勵卡片
+  ///
+  /// In zh, this message translates to:
+  /// **'遊戲券 ×10\n放大鏡 ×2\n護身符 ×2'**
+  String get seasonRankBody4;
+
+  /// 排行榜名次獎勵卡片
+  ///
+  /// In zh, this message translates to:
+  /// **'遊戲券 ×5\n金幣 500'**
+  String get seasonRankBody5;
+
+  /// 排行榜名次獎勵卡片
+  ///
+  /// In zh, this message translates to:
+  /// **'左右滑動看全部獎勵'**
+  String get seasonBoardSwipe;
+
+  /// 首頁賽季橫幅（有名次）
+  ///
+  /// In zh, this message translates to:
+  /// **'{title}・你是第 {rank} 名'**
+  String seasonBannerRank(String title, int rank);
+
+  /// 首頁賽季橫幅（還沒名次）
+  ///
+  /// In zh, this message translates to:
+  /// **'{title}・看排行榜'**
+  String seasonBannerOpen(String title);
+
+  /// 夜市街賽季按鈕上的名次
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {rank} 名'**
+  String seasonPillRank(int rank);
+
+  /// 大胃王結算的名次
+  ///
+  /// In zh, this message translates to:
+  /// **'🏆 本季排行第 {rank} 名'**
+  String seasonResultRank(int rank);
+
+  /// 大胃王結算的名次（進步了）
+  ///
+  /// In zh, this message translates to:
+  /// **'🏆 本季排行第 {rank} 名（▲{up}）'**
+  String seasonResultRankUp(int rank, int up);
+
+  /// No description provided for @streetChampion.
+  ///
+  /// In zh, this message translates to:
+  /// **'冠軍攤位'**
+  String get streetChampion;
+
+  /// No description provided for @streetChampionShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'冠軍'**
+  String get streetChampionShort;
+
+  /// No description provided for @streetChampionVacant.
+  ///
+  /// In zh, this message translates to:
+  /// **'虛位以待'**
+  String get streetChampionVacant;
+
+  /// No description provided for @streetChampionPlate.
+  ///
+  /// In zh, this message translates to:
+  /// **'{month} 月冠軍'**
+  String streetChampionPlate(int month);
+
+  /// No description provided for @streetChampionEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'每個月大胃王賽季的第 1 名，下個月攤位會整間擺在這裡，大家的夜市街都看得到！'**
+  String get streetChampionEmpty;
+
+  /// No description provided for @streetChampionBoard.
+  ///
+  /// In zh, this message translates to:
+  /// **'🏆 看本季排行榜，我也要上榜'**
+  String get streetChampionBoard;
+
+  /// No description provided for @streetChampionScore.
+  ///
+  /// In zh, this message translates to:
+  /// **'冠軍成績'**
+  String get streetChampionScore;
+
+  /// No description provided for @streetChampionScoreValue.
+  ///
+  /// In zh, this message translates to:
+  /// **'{score} 分・攤位 Lv.{level}'**
+  String streetChampionScoreValue(int score, int level);
+
+  /// No description provided for @streetChampionNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'冠軍升級、換裝潢，這裡也會跟著變。'**
+  String get streetChampionNote;
+
+  /// 夜市入口牌樓的冠軍布條
+  ///
+  /// In zh, this message translates to:
+  /// **'{month} 月大胃王冠軍'**
+  String streetGateChampion(int month);
+
+  /// 夜市入口牌樓的冠軍布條
+  ///
+  /// In zh, this message translates to:
+  /// **'{score} 分'**
+  String streetGateScore(int score);
+
+  /// 冠軍布條下的小木牌
+  ///
+  /// In zh, this message translates to:
+  /// **'點布條看 {month} 月完整榜單'**
+  String streetGateBoard(int month);
+
+  /// 看已結束的賽季排行榜時，倒數牌換成這句
+  ///
+  /// In zh, this message translates to:
+  /// **'這季已經結束'**
+  String get seasonEnded;
+
+  /// 第一季期間牌樓布條掛本季目前第一名
+  ///
+  /// In zh, this message translates to:
+  /// **'{month} 月目前領先'**
+  String streetGateLeader(int month);
+
+  /// 目前領先布條下的小木牌
+  ///
+  /// In zh, this message translates to:
+  /// **'點布條看本季排行榜'**
+  String get streetGateBoardNow;
+
+  /// 冠軍攤位擺本季目前第一名時的分數標題
+  ///
+  /// In zh, this message translates to:
+  /// **'目前成績'**
+  String get streetLeaderScore;
+
+  /// 冠軍攤位擺本季目前第一名時的說明
+  ///
+  /// In zh, this message translates to:
+  /// **'賽季還沒結束，誰拿第一名，這間攤位就換成誰的！'**
+  String get streetLeaderNote;
 }
 
 class _AppLocalizationsDelegate

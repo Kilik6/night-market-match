@@ -1,0 +1,71 @@
+rules_version = '2';
+
+// 夜市翻牌 大胃王賽季排行榜（免費方案，沒有 Cloud Functions，防作弊都靠這裡）
+// 部署：Firebase 主控台 → Firestore → 規則，貼上後發布；或 `firebase deploy --only firestore:rules`
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 現在是哪一季：台灣時間的「年-月」，例如 2027-01（用伺服器時間，改手機時間沒用）
+    function currentSeason() {
+      let t = request.time + duration.value(8, 'h');
+      return string(t.year()) + '-' + (t.month() < 10 ? '0' : '') + string(t.month());
+    }
+
+    // 玩家自己能寫的欄位（approved、flagged 不行：approved 只有開發者在主控台改）
+    function validScore(d) {
+      return d.keys().hasOnly(['name', 'score', 'at', 'platform', 'version', 'approved', 'flagged'])
+        && d.score is int && d.score > 0 && d.score <= 3000000
+        && d.at == request.time
+        && (d.name == null || (d.name is string && d.name.size() > 0 && d.name.size() <= 8))
+        && d.platform in ['ios', 'android']
+        && d.version is string && d.version.size() <= 20;
+    }
+
+    match /seasons/{season}/scores/{uid} {
+      allow read: if request.auth != null;
+
+      // 第一次上榜：只能寫自己、只能寫這個月、不能自己標核准或檢舉
+      allow create: if request.auth != null && request.auth.uid == uid
+        && season == currentSeason()
+        && validScore(request.resource.data)
+        && !('approved' in request.resource.data)
+        && !('flagged' in request.resource.data);
+
+      allow update: if request.auth != null && (
+        // 自己刷新分數或改名字：分數不能變低、至少隔 30 秒、不能動 approved 和 flagged
+        (request.auth.uid == uid
+          && season == currentSeason()
+          && validScore(request.resource.data)
+          && request.resource.data.score >= resource.data.score
+          && request.time > resource.data.at + duration.value(30, 's')
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['name', 'score', 'at', 'platform', 'version']))
+        ||
+        // 別的玩家檢舉：只能把 flagged 改成 true
+        (request.auth.uid != uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['flagged'])
+          && request.resource.data.flagged == true)
+      );
+
+      allow delete: if false;
+    }
+
+    // 攤位外觀（等級、三個位置的裝潢）：冠軍攤位照這個畫在大家的夜市街上。只能寫自己的，至少隔 30 秒
+    match /stalls/{uid} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['level', 'sign', 'lights', 'ornament', 'at'])
+        && request.resource.data.level is int && request.resource.data.level >= 1 && request.resource.data.level <= 99
+        && (request.resource.data.sign == null || (request.resource.data.sign is string && request.resource.data.sign.size() <= 30))
+        && (request.resource.data.lights == null || (request.resource.data.lights is string && request.resource.data.lights.size() <= 30))
+        && (request.resource.data.ornament == null || (request.resource.data.ornament is string && request.resource.data.ornament.size() <= 30))
+        && request.resource.data.at == request.time
+        && (resource == null || request.time > resource.data.at + duration.value(30, 's'));
+      allow delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

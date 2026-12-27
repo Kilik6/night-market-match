@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../game/game_booth.dart';
@@ -5,6 +7,7 @@ import '../game/achievements.dart';
 import '../game/card_skins.dart';
 import '../services/leaderboard_service.dart';
 import '../services/progress_store.dart';
+import '../services/season_board_service.dart';
 import '../services/sound_service.dart';
 import '../theme.dart';
 import '../widgets/coin.dart';
@@ -13,14 +16,21 @@ import '../widgets/night_scaffold.dart';
 import '../widgets/street_art.dart';
 import '../widgets/wood_list.dart';
 import '../l10n/l10n.dart';
+import 'season_board_screen.dart';
 
 /// 成就：顯示進度，達成後領獎。
 ///
 /// 有排行榜（iPhone 的 Game Center）時變成「排行榜」頁：預設顯示排行榜分頁（四個排行榜和自己的最佳成績，
-/// 點了打開 Game Center），切到「成就」分頁才是成就。Android 還沒有排行榜，直接是成就頁。
+/// 點了打開 Game Center），切到「成就」分頁才是成就。有大胃王賽季時排行榜分頁最上面多一張賽季卡（Android 也有）。
+/// 沒有 Game Center 也沒有賽季（Android 沒賽季的月份），直接是成就頁。
 class AchievementsScreen extends StatefulWidget {
-  const AchievementsScreen(
-      {super.key, required this.store, required this.sounds, this.leaderboards = const NoLeaderboardService()});
+  const AchievementsScreen({
+    super.key,
+    required this.store,
+    required this.sounds,
+    this.leaderboards = const NoLeaderboardService(),
+    this.seasonBoard = const NoSeasonBoardService(),
+  });
 
   /// 顯示順序：可以領取的置頂，接著是還沒達成的，已經領過的放最下面；同一類維持原本的順序。
   static List<Achievement> ordered(ProgressStore store) {
@@ -39,12 +49,27 @@ class AchievementsScreen extends StatefulWidget {
   final SoundService sounds;
   final LeaderboardService leaderboards;
 
+  /// 大胃王賽季排行榜。
+  final SeasonBoardService seasonBoard;
+
   @override
   State<AchievementsScreen> createState() => _AchievementsScreenState();
 }
 
 class _AchievementsScreenState extends State<AchievementsScreen> {
   ProgressStore get _store => widget.store;
+
+  @override
+  void initState() {
+    super.initState();
+    // 賽季卡顯示名次：背景讀一次自己的名次
+    final season = _store.season;
+    if (season != null && widget.seasonBoard.available) {
+      unawaited(syncSeasonScore(_store, widget.seasonBoard).then((_) => widget.seasonBoard.loadMe(season)).then((_) {
+        if (mounted) setState(() {});
+      }));
+    }
+  }
 
   Future<void> _claim(Achievement a) async {
     if (!await _store.claimAchievement(a) || !mounted) return;
@@ -63,7 +88,7 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
     final coins = [
       Padding(padding: const EdgeInsets.only(right: 16), child: Center(child: CoinBadge(coins: _store.coins)))
     ];
-    if (!widget.leaderboards.available) {
+    if (!hasAnyBoard(_store, widget.seasonBoard, widget.leaderboards)) {
       return NightScaffold(
           title: l10n.achievementsScreen03(done, achievements.length),
           titleStyle: WoodText.page,
@@ -135,10 +160,40 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
         _store.stallIncomeTotal > 0 ? l10n.rank07(_store.stallIncomeTotal) : l10n.rank08
       ),
     ];
+    final season = _store.season;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
-        for (final (board, emoji, name, mine) in rows) ...[
+        // 大胃王賽季：季名、自己的名次，點了開完整榜單
+        if (season != null && widget.seasonBoard.available) ...[
+          PressScale(
+            key: const ValueKey('board_season'),
+            onTap: () async {
+              await openSeasonBoard(context,
+                  store: _store, board: widget.seasonBoard, leaderboards: widget.leaderboards);
+              if (mounted) setState(() {});
+            },
+            child: WoodRow(
+              seed: 1,
+              glow: true,
+              icon: const Text('🏆', style: TextStyle(fontSize: 25)),
+              title: season.title,
+              lines: [
+                CoinText(
+                  switch (widget.seasonBoard.cachedMe(season)) {
+                    final me? => l10n.seasonPillRank(me.rank),
+                    null => _store.seasonBest(season) > 0 ? l10n.seasonBest(_store.seasonBest(season)) : l10n.seasonBoardNotYet,
+                  },
+                  style: WoodText.body.copyWith(fontSize: 15),
+                ),
+              ],
+              action: const WoodArrow(),
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
+        if (widget.leaderboards.available)
+          for (final (board, emoji, name, mine) in rows) ...[
           PressScale(
             key: ValueKey('board_${board.name}'),
             onTap: () => widget.leaderboards.show(board),
@@ -152,21 +207,24 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
           ),
           const SizedBox(height: 10),
         ],
-        Text(l10n.rank09, textAlign: TextAlign.center, style: const TextStyle(color: NightColors.mist, fontSize: 13)),
-        const SizedBox(height: 8),
-        Center(
-          child: SizedBox(
-            width: 220,
-            child: StreetButton(
-              key: const ValueKey('board_all'),
-              label: l10n.rank10,
-              color: StreetColors.gold,
-              edge: StreetColors.goldEdge,
-              textColor: StreetColors.goldInk,
-              onTap: widget.leaderboards.showAll,
+        if (widget.leaderboards.available) ...[
+          Text(l10n.rank09,
+              textAlign: TextAlign.center, style: const TextStyle(color: NightColors.mist, fontSize: 13)),
+          const SizedBox(height: 8),
+          Center(
+            child: SizedBox(
+              width: 220,
+              child: StreetButton(
+                key: const ValueKey('board_all'),
+                label: l10n.rank10,
+                color: StreetColors.gold,
+                edge: StreetColors.goldEdge,
+                textColor: StreetColors.goldInk,
+                onTap: widget.leaderboards.showAll,
+              ),
             ),
           ),
-        ),
+        ],
       ],
     );
   }

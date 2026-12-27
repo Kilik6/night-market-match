@@ -15,6 +15,7 @@ class NightScaffold extends StatelessWidget {
       this.actions,
       this.glow = defaultGlow,
       this.background,
+      this.centerTitle,
       this.qBackdrop = true});
 
   /// 上方暈染的顏色（每日挑戰用月光的藍色）。
@@ -29,6 +30,9 @@ class NightScaffold extends StatelessWidget {
   /// 標題的字，預設是米色粗體。
   final TextStyle? titleStyle;
   final List<Widget>? actions;
+
+  /// 標題要不要置中；沒給照平台（iPhone 置中、Android 靠左）。
+  final bool? centerTitle;
 
   /// 給的話用這個漸層當整個背景，取代上方的暈染（Q 版首頁用）。
   final Gradient? background;
@@ -46,6 +50,7 @@ class NightScaffold extends StatelessWidget {
           : AppBar(
               backgroundColor: Colors.transparent,
               foregroundColor: NightColors.paper,
+              centerTitle: centerTitle,
               title: Text(title!, style: titleStyle ?? const TextStyle(fontWeight: FontWeight.w700)),
               actions: actions,
             ),

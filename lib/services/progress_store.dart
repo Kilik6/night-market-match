@@ -7,6 +7,7 @@ import 'economy.dart';
 
 import '../game/achievements.dart';
 import '../game/season.dart';
+import '../game/season_names.dart';
 import '../game/card_skins.dart';
 import '../game/cooking.dart';
 import '../game/cutlet_flavor.dart';
@@ -448,6 +449,9 @@ class ProgressStore {
   /// 現在是哪一季（台灣時間），這個月沒有賽季是 null。
   ScoreSeason? get season => ScoreSeason.at(_clock());
 
+  /// 最近結束的一季（夜市街的冠軍攤位擺這一季的第 1 名）。
+  ScoreSeason? get lastSeason => ScoreSeason.lastEnded(_clock());
+
   /// [s] 這一季的大胃王單局最高分。
   int seasonBest(ScoreSeason s) => _prefs.getInt(_seasonBestKey(s.id)) ?? 0;
 
@@ -502,6 +506,51 @@ class ProgressStore {
     final s = season;
     if (s != null) await _prefs.setString(_seasonIntroKey, s.id);
   }
+
+  static const _seasonNamePublicKey = 'season_name_public';
+  static const _seasonHiddenKey = 'season_hidden';
+  static String _seasonSentKey(String id) => 'season_sent_$id';
+
+  /// 攤位名稱可以出現在賽季排行榜上（設定頁的開關，預設開）。
+  bool get seasonNamePublic => _prefs.getBool(_seasonNamePublicKey) ?? true;
+
+  Future<void> setSeasonNamePublic(bool value) => _prefs.setBool(_seasonNamePublicKey, value);
+
+  /// 送到排行榜的名字：沒取名、不公開或名字不能公開時是 null（榜上顯示替代名稱）。
+  String? get seasonBoardName {
+    final name = stallName;
+    return seasonNamePublic && name != null && nameAllowed(name) ? name : null;
+  }
+
+  /// 這一季要送到排行榜的內容（最高分和名字），和上次送成功的不一樣才要再送。
+  String seasonSendSignature(ScoreSeason s) => '${seasonBest(s)}|${seasonBoardName ?? ''}';
+
+  /// 上次送成功的 [seasonSendSignature]。
+  String? seasonSent(ScoreSeason s) => _prefs.getString(_seasonSentKey(s.id));
+
+  Future<void> markSeasonSent(ScoreSeason s, String signature) => _prefs.setString(_seasonSentKey(s.id), signature);
+
+  static const _stallSentKey = 'stall_showcase_sent';
+
+  /// 要不要把攤位外觀送上去：這一季或上一季打過大胃王的人才送（只有可能當上冠軍的人需要）。
+  bool get stallShowcaseWanted =>
+      stallOpened && [season, lastSeason].any((s) => s != null && seasonBest(s) > 0);
+
+  /// 攤位現在的外觀（等級和三個位置的裝潢），和上次送成功的不一樣才要再送。
+  String get stallShowcaseSignature => [
+        stallLevel,
+        for (final slot in DecorSlot.values) decorOn(slot)?.name ?? '',
+      ].join('|');
+
+  /// 上次送成功的 [stallShowcaseSignature]。
+  String? get stallShowcaseSent => _prefs.getString(_stallSentKey);
+
+  Future<void> markStallShowcaseSent(String signature) => _prefs.setString(_stallSentKey, signature);
+
+  /// 玩家選了「不要再顯示這個人的名稱」的玩家 ID（只對自己有效）。
+  Set<String> get seasonHidden => {...?_prefs.getStringList(_seasonHiddenKey)};
+
+  Future<void> hideSeasonName(String uid) => _prefs.setStringList(_seasonHiddenKey, [...seasonHidden, uid]);
 
   /// 每一輪只呼叫一次，累積玩了幾輪。
   Future<void> recordEndlessRound() async {

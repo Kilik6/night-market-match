@@ -10,6 +10,7 @@ import '../services/economy.dart';
 import '../services/sound_service.dart';
 import '../widgets/play_ticket.dart';
 import 'daily_screen.dart';
+import '../game/season.dart';
 import '../game/wheel.dart';
 import '../widgets/stall_dialog.dart';
 import '../widgets/coin.dart';
@@ -31,15 +32,18 @@ import '../widgets/stall_party.dart';
 import '../theme.dart';
 import '../widgets/fish_stall_info.dart';
 import '../widgets/served_food.dart';
+import '../widgets/season_board_art.dart';
 import '../widgets/street_art.dart';
 import '../widgets/season_info.dart';
 import '../widgets/tutorial.dart';
+import '../services/season_board_service.dart';
+import 'season_board_screen.dart';
 import 'game_launcher.dart';
 import 'level_select_screen.dart' show openStallResult;
 import 'stall_screen.dart';
 
 /// 街上的一攤。
-enum StreetStall { mine, cards, fish, coins, balloons, rings, pinball }
+enum StreetStall { mine, cards, fish, champion, coins, balloons, rings, pinball }
 
 /// 夜市街：橫向的一條街，點攤位小人就走過去，下面跳出這攤的玩法。
 /// 記憶翻牌攤裡有夜市大胃王、每日挑戰、夜市走透透；我的攤位可以領收入、升級。
@@ -80,11 +84,12 @@ enum _Mood {
 
 class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMixin {
   /// 夜市街插畫（3:1），高度撐滿街景區，左右捲動。
-  static const _artAspect = 1728 / 576;
+  static const _artAspect = streetArtWidth / 576;
 
   /// 各攤在插畫上的中心 x（以圖寬 1728 計）。
-  /// 金幣攤是 tools/make_coin_stall.swift 放進插畫的，後面三間即將開張往右移了一格。
-  static const _stallCenters = [285.0, 505.0, 727.0, 948.0, 1169.0, 1391.0, 1611.0];
+  /// 金幣攤是 tools/make_coin_stall.swift 放進插畫的，後面三間即將開張往右移了一格；
+  /// 冠軍攤位（948）是 tools/make_champion_slot.swift 插進撈金魚攤旁邊的，金幣攤以右又往右移了一格。
+  static const _stallCenters = [285.0, 505.0, 727.0, 948.0, 1169.0, 1390.0, 1612.0, 1832.0];
   static const _stallHalfW = 100.0;
 
   /// 攤位（遮雨棚到櫃台）的上下緣、地面（小孩腳底）的 y，以圖高 576 計。
@@ -117,10 +122,10 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
   static const _mineStopRight = 365.0;
   static const _cardsStop = 455.0;
   static const _cardsStop2 = 560.0;
-  static const _balloonsStop = 1256.0;
-  static const _pinballStop = 1560.0;
+  static const _balloonsStop = 1477.0;
+  static const _pinballStop = 1781.0;
   static const _fishStop = 790.0;
-  static const _coinsStop = 1045.0;
+  static const _coinsStop = 1266.0;
 
   /// 站到攤位櫃台前面時腳踩的位置（以圖高 576 計）。
   static const _counterY = 418.0;
@@ -133,7 +138,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
   final _plans = <int, _Walker>{};
 
   /// 街的兩頭外面。
-  static const _streetEnds = (left: -70.0, right: 1798.0);
+  static const _streetEnds = (left: -70.0, right: streetArtWidth + 70);
 
   _Walker _planOf(StreetVisit v) => _plans[v.id] ??= () {
         _Stop end(bool left) => _Stop(left ? _streetEnds.left : _streetEnds.right);
@@ -207,7 +212,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
     final next = _launcher.store.stallOpened ? soon : const <StallCustomer>[];
     if (!_crowdReady) {
       _crowdReady = true;
-      _crowd.fill(1728, busy: busy, soon: next);
+      _crowd.fill(streetArtWidth, busy: busy, soon: next);
     } else if (!MediaQuery.of(context).disableAnimations) {
       _crowd.refill(_queueSec, busy: busy, away: away, soon: next);
     }
@@ -291,9 +296,47 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
 
   GameLauncher get _launcher => widget.launcher;
 
+  /// 上一季的冠軍（擺在撈金魚攤旁邊的冠軍攤位）；還沒讀到或沒有是 null，攤位掛「虛位以待」。
+  SeasonChampion? _champion;
+
+  /// 本季目前第一名：還沒有結束的賽季時（第一季期間），入口牌樓的布條先掛他。
+  SeasonChampion? _leader;
+
+  /// 冠軍攤位和牌樓布條擺的人：上季冠軍，沒有的話是本季目前第一名。
+  SeasonChampion? get _shownChampion => _champion ?? _leader;
+
+  /// 擺的是本季目前第一名（賽季還沒結束，隨時可能換人）。
+  bool get _leaderShown => _champion == null && _leader != null;
+
   @override
   void initState() {
     super.initState();
+    // 翻牌攤的賽季按鈕顯示名次：背景讀一次榜單（有快取）
+    final season = _launcher.store.season;
+    if (season != null && _launcher.seasonBoard.available) {
+      unawaited(syncSeasonScore(_launcher.store, _launcher.seasonBoard)
+          .then((_) => _launcher.seasonBoard.loadMe(season))
+          .then((_) {
+        if (mounted) setState(() {});
+      }));
+    }
+    // 冠軍攤位：上一季的第 1 名（有快取）；自己的攤位外觀有變也送上去
+    final last = _launcher.store.lastSeason;
+    if (_launcher.seasonBoard.available) {
+      unawaited(syncStallShowcase(_launcher.store, _launcher.seasonBoard));
+      if (last != null) {
+        _champion = _launcher.seasonBoard.cachedChampion(last);
+        unawaited(_launcher.seasonBoard.loadChampion(last).then((c) {
+          if (mounted && c != null) setState(() => _champion = c);
+        }));
+      } else if (season != null) {
+        // 還沒有上季冠軍：牌樓先掛本季目前第一名（一小時更新一次）
+        _leader = _launcher.seasonBoard.cachedChampion(season);
+        unawaited(_launcher.seasonBoard.loadChampion(season).then((c) {
+          if (mounted && c != null) setState(() => _leader = c);
+        }));
+      }
+    }
     final store = _launcher.store;
     if (!store.stallOpened && !store.streetIntroSeen) {
       // 第一次來、攤位還沒開張：鏡頭留在街口，主角從牌樓走進來
@@ -1591,6 +1634,8 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
         _open(_launcher.cardModes());
       case StreetStall.fish:
         _openGoldfish();
+      case StreetStall.champion:
+        break;
       case StreetStall.coins:
         if (widget.onTopUp != null) _topUp();
       case StreetStall.balloons:
@@ -1686,6 +1731,22 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
       return;
     }
     if (mounted) await _open(page());
+  }
+
+  /// 排行榜：有賽季開賽季排行榜（可以直接去玩大胃王），沒有就開 Game Center。
+  /// 開賽季排行榜；給 [season] 是看已經結束的那一季（入口牌樓的冠軍布條）。
+  Future<void> _openBoard({ScoreSeason? season}) async {
+    await openSeasonBoard(
+      context,
+      store: _launcher.store,
+      board: _launcher.seasonBoard,
+      leaderboards: _launcher.leaderboards,
+      season: season,
+      onPlay: () {
+        if (mounted) _openWithTicket(_launcher.endless);
+      },
+    );
+    if (mounted) setState(() {});
   }
 
   Future<void> _open(Widget page) async {
@@ -1871,6 +1932,10 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
         StreetStall.mine => _launcher.store.stallName ?? l10n.street03,
         StreetStall.cards => l10n.street04,
         StreetStall.fish => l10n.street05,
+        StreetStall.champion => switch (_shownChampion) {
+            final c? => c.shownName(_launcher.store.seasonHidden),
+            null => l10n.streetChampion,
+          },
         StreetStall.coins => l10n.street68,
         StreetStall.balloons => l10n.street06,
         StreetStall.rings => l10n.street07,
@@ -1881,6 +1946,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
         StreetStall.mine => l10n.street24,
         StreetStall.cards => l10n.street25,
         StreetStall.fish => l10n.street26,
+        StreetStall.champion => l10n.streetChampionShort,
         StreetStall.coins => l10n.street69,
         StreetStall.balloons => l10n.street27,
         StreetStall.rings => l10n.street28,
@@ -1891,6 +1957,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
         StreetStall.mine => const Color(0xFFE5473B),
         StreetStall.cards => StreetColors.red,
         StreetStall.fish => const Color(0xFF3F8FD6),
+        StreetStall.champion => const Color(0xFFE0A21C),
         StreetStall.coins => const Color(0xFFF2C230),
         StreetStall.balloons => const Color(0xFF8B6BD6),
         StreetStall.rings => StreetColors.green,
@@ -1933,12 +2000,12 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
                     ),
                   ),
                   // 排行榜在金幣左邊（跟首頁、我的攤位、撈金魚一樣）：iPhone 才有（Game Center），Android 還沒接所以不顯示
-                  if (_launcher.leaderboards.available)
+                  if (hasAnyBoard(store, _launcher.seasonBoard, _launcher.leaderboards))
                     IconButton(
                       key: const ValueKey('street_leaderboard'),
                       visualDensity: VisualDensity.compact,
                       tooltip: l10n.home18,
-                      onPressed: _launcher.leaderboards.showAll,
+                      onPressed: _openBoard,
                       icon: const Icon(Icons.leaderboard_rounded, color: StreetColors.gold),
                     ),
                   CoinBadge(coins: store.coins, onTopUp: widget.onTopUp == null ? null : _topUp),
@@ -2086,7 +2153,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        Positioned.fill(child: Image(image: streetArtImage(context, 1728 * k), fit: BoxFit.fill, excludeFromSemantics: true)),
+        Positioned.fill(child: Image(image: streetArtImage(context, streetArtWidth * k), fit: BoxFit.fill, excludeFromSemantics: true)),
         // 攤車升級後換成新的外觀（整塊蓋掉插畫上原本的攤位）
         if (look.streetArt != null)
           Positioned(
@@ -2138,6 +2205,8 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
         ),
         if (store.stallOpened) ..._decorLayers(k, look),
         ..._fishShutterLayers(k),
+        ..._championLayers(k),
+        ..._gateBannerLayers(k),
         // 我的攤位招牌：寫玩家取的名字（還沒開張時招牌寫「準備中」，不蓋上名字）；有換招牌就寫在換上的招牌上
         if (store.stallOpened && store.decorOn(DecorSlot.sign) == null)
           Positioned(
@@ -2257,13 +2326,16 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
   }
 
   /// 我的攤位的裝潢：燈串掛在棚子上、招牌蓋住原本的木牌、擺飾放在櫃台左前方。
-  List<Widget> _decorLayers(double k, StallLook look) {
+  /// 裝潢蓋在攤位上。冠軍攤位用同一組位置往右移 [dx]，裝潢照冠軍的 [decorOn]，key 前面加 [keyPrefix]。
+  List<Widget> _decorLayers(double k, StallLook look,
+      {double dx = 0, StallDecor? Function(DecorSlot)? decorOn, String? signName, String keyPrefix = 'street'}) {
     const lightsW = 206.0, signW = 118.0, ornamentH = 56.0;
-    final store = _launcher.store;
-    final lights = store.decorOn(DecorSlot.lights);
-    final sign = store.decorOn(DecorSlot.sign);
-    final ornament = store.decorOn(DecorSlot.ornament);
-    final at = look.decorSignOnStreet;
+    final on = decorOn ?? _launcher.store.decorOn;
+    final lights = on(DecorSlot.lights);
+    final sign = on(DecorSlot.sign);
+    final ornament = on(DecorSlot.ornament);
+    final at = look.decorSignOnStreet.translate(dx, 0);
+    final mine = keyPrefix == 'street';
     return [
       if (lights != null)
         Positioned(
@@ -2271,7 +2343,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
           top: look.lightsTopOnStreet * k,
           width: lightsW * k,
           child: IgnorePointer(
-            child: Image.asset(lights.image, key: const ValueKey('street_lights'), excludeFromSemantics: true),
+            child: Image.asset(lights.image, key: ValueKey('${keyPrefix}_lights'), excludeFromSemantics: true),
           ),
         ),
       if (sign != null)
@@ -2279,20 +2351,199 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
           left: (at.dx - signW / 2) * k,
           top: (at.dy - signW * 0.16) * k,
           child: IgnorePointer(
-            child: StallDecorSign(sign, name(StreetStall.mine),
-                key: const ValueKey('street_sign'), width: signW * k, textKey: const ValueKey('street_stall_sign')),
+            child: StallDecorSign(sign, signName ?? name(StreetStall.mine),
+                key: ValueKey('${keyPrefix}_sign'),
+                width: signW * k,
+                textKey: ValueKey(mine ? 'street_stall_sign' : '${keyPrefix}_sign_text')),
           ),
         ),
       if (ornament != null)
         Positioned(
-          left: 176 * k,
+          left: (176 + dx) * k,
           top: (408 - ornamentH) * k,
           width: 60 * k,
           height: ornamentH * k,
           child: IgnorePointer(
-            child: Image.asset(ornament.image, key: const ValueKey('street_ornament'), excludeFromSemantics: true),
+            child: Image.asset(ornament.image, key: ValueKey('${keyPrefix}_ornament'), excludeFromSemantics: true),
           ),
         ),
+    ];
+  }
+
+  /// 冠軍攤位跟我的攤位是同一款插畫（tools/make_champion_slot.swift 複製過去的），整組往右移這麼多；
+  /// 升級後的外觀圖比一格寬，超出這一格的部分（帶到牌樓、隔壁攤）裁掉。
+  static final _championShift = _stallCenters[StreetStall.champion.index] - _stallCenters[StreetStall.mine.index];
+
+  /// 插畫上一格攤位的半寬（攤位中心的間距是 221）。
+  static const _slotHalfW = 110.5;
+
+  /// 冠軍攤位（第一季期間擺本季目前第一名，金牌寫「1 月目前領先」）：照冠軍現在的等級換外觀、擺他的裝潢，招牌寫他的名字，頭上戴皇冠，櫃台前掛「1 月冠軍」金牌。
+  /// 還沒有冠軍（第一季還沒結束、讀不到）就是空的攤車，招牌寫「冠軍攤位」，金牌寫「虛位以待」。
+  List<Widget> _championLayers(double k) {
+    final champ = _shownChampion;
+    final dx = _championShift;
+    final cx = _stallCenters[StreetStall.champion.index];
+    final stall = champ?.stall;
+    final look = StallLook.of(stall?.level ?? 1);
+    final signRect = (look.signOnStreet ?? _signRect).translate(dx, 0);
+    final decorSign = stall?.sign;
+    final signTop = decorSign == null ? signRect.top : look.decorSignOnStreet.dy - 19;
+    final shownName = name(StreetStall.champion);
+    return [
+      if (look.streetArt != null)
+        Positioned(
+          left: (cx - _slotHalfW) * k,
+          top: _lookRect.top * k,
+          width: _slotHalfW * 2 * k,
+          height: _lookRect.height * k,
+          child: IgnorePointer(
+            child: ClipRect(
+              child: OverflowBox(
+                maxWidth: _lookRect.width * k,
+                alignment: Alignment((cx - _lookRect.center.dx - dx) / (_lookRect.width / 2 - _slotHalfW), 0),
+                child: Image.asset(look.streetArt!,
+                    key: ValueKey('street_champion_look_${look.name}'),
+                    width: _lookRect.width * k,
+                    height: _lookRect.height * k,
+                    fit: BoxFit.fill,
+                    excludeFromSemantics: true),
+              ),
+            ),
+          ),
+        ),
+      if (stall != null)
+        ..._decorLayers(k, look, dx: dx, decorOn: stall.decorOn, signName: shownName, keyPrefix: 'street_champion'),
+      if (decorSign == null)
+        Positioned(
+          left: signRect.left * k,
+          top: signRect.top * k,
+          width: signRect.width * k,
+          height: signRect.height * k,
+          child: IgnorePointer(child: StallSignText(shownName, textKey: const ValueKey('street_champion_sign_text'))),
+        ),
+      if (champ != null)
+        Positioned(
+          left: (cx - 16) * k,
+          top: (signTop - 27) * k,
+          width: 32 * k,
+          height: 26 * k,
+          child: IgnorePointer(
+            child: FittedBox(child: Text('👑', key: const ValueKey('street_champion_crown'), style: TextStyle(fontSize: 26 * k))),
+          ),
+        ),
+      // 櫃台前的金牌：冠軍是哪一季、還是虛位以待
+      Positioned(
+        left: (cx - 58) * k,
+        top: 352 * k,
+        width: 116 * k,
+        height: 24 * k,
+        child: IgnorePointer(
+          child: Container(
+            key: const ValueKey('street_champion_plate'),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                  begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE48A), Color(0xFFE0A21C)]),
+              borderRadius: BorderRadius.circular(6 * k),
+              border: Border.all(color: const Color(0xFF7A4A00), width: 1.4 * k),
+              boxShadow: [BoxShadow(color: const Color(0xAAFFC21A), blurRadius: 8 * k)],
+            ),
+            padding: EdgeInsets.symmetric(horizontal: 4 * k),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Image.asset(HomeArt.trophy, height: 18 * k, excludeFromSemantics: true),
+                SizedBox(width: 2 * k),
+                Text(
+                  champ == null
+                      ? l10n.streetChampionVacant
+                      : _leaderShown
+                          ? l10n.streetGateLeader(champ.season.month)
+                          : l10n.streetChampionPlate(champ.season.month),
+                  style: TextStyle(color: const Color(0xFF5A2D00), fontSize: 14 * k, fontWeight: FontWeight.w900),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    ];
+  }
+
+  /// 夜市入口牌樓（「夜市入口」招牌底下，跟招牌一樣寬）掛的布條範圍，以圖高 576 計。
+  static const _gateBannerRect = Rect.fromLTWH(62, 192, 96, 124);
+
+  /// 上一季有冠軍時，牌樓下掛紅布條寫冠軍名字和分數，底下小木牌「點布條看 12 月完整榜單」，
+  /// 點布條或木牌開那一季的排行榜。還沒有結束的賽季時改掛本季目前第一名（「1 月目前領先」），
+  /// 點了開本季排行榜。
+  List<Widget> _gateBannerLayers(double k) {
+    final champ = _shownChampion;
+    if (champ == null) return const [];
+    final live = _leaderShown;
+    final r = _gateBannerRect;
+    final month = champ.season.month;
+    void open() {
+      if (_opening || _intro || _eventRunning) return;
+      _openBoard(season: live ? null : champ.season);
+    }
+
+    return [
+      // 兩條吊繩
+      for (final x in [r.left + 16, r.right - 16])
+        Positioned(
+          left: (x - 0.8) * k,
+          top: (r.top - 10) * k,
+          width: 1.6 * k,
+          height: 12 * k,
+          child: const IgnorePointer(child: ColoredBox(color: Color(0xFF6A4214))),
+        ),
+      Positioned(
+        left: r.left * k,
+        top: r.top * k,
+        width: r.width * k,
+        height: r.height * k,
+        child: GestureDetector(
+          key: const ValueKey('street_gate_banner'),
+          behavior: HitTestBehavior.opaque,
+          onTap: open,
+          child: ChampionGateBanner(
+            k: k,
+            title: live ? l10n.streetGateLeader(month) : l10n.streetGateChampion(month),
+            name: champ.shownName(_launcher.store.seasonHidden),
+            score: l10n.streetGateScore(champ.entry.score),
+          ),
+        ),
+      ),
+      // 小木牌
+      Positioned(
+        left: (r.left - 2) * k,
+        top: (r.bottom + 6) * k,
+        width: 128 * k,
+        height: 20 * k,
+        child: GestureDetector(
+          key: const ValueKey('street_gate_board'),
+          behavior: HitTestBehavior.opaque,
+          onTap: open,
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                  begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Wood.light, Wood.edge]),
+              borderRadius: BorderRadius.circular(6 * k),
+              border: Border.all(color: Wood.outline, width: 1.3 * k),
+              boxShadow: [BoxShadow(color: const Color(0x66000000), blurRadius: 3 * k, offset: Offset(0, 1.5 * k))],
+            ),
+            padding: EdgeInsets.symmetric(horizontal: 5 * k),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text('👆 ${live ? l10n.streetGateBoardNow : l10n.streetGateBoard(month)}',
+                  style: TextStyle(
+                      color: const Color(0xFFFFF1D6),
+                      fontSize: 12 * k,
+                      fontWeight: FontWeight.w900,
+                      shadows: [Shadow(color: Wood.outline, offset: Offset(0, 1 * k))])),
+            ),
+          ),
+        ),
+      ),
     ];
   }
 
@@ -2671,7 +2922,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
           child: ClipPath(
             key: key,
             clipper: _PolygonClipper(_gatePillar, k),
-            child: Image(image: streetArtImage(context, 1728 * k), fit: BoxFit.fill, excludeFromSemantics: true),
+            child: Image(image: streetArtImage(context, streetArtWidth * k), fit: BoxFit.fill, excludeFromSemantics: true),
           ),
         ),
       );
@@ -3166,7 +3417,8 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
             GestureDetector(
               key: const ValueKey('street_season'),
               onTap: () async {
-                await showSeasonInfo(context, _launcher.store);
+                await showSeasonInfo(context, _launcher.store,
+                    onBoard: _launcher.seasonBoard.available ? _openBoard : null);
                 if (mounted) setState(() {});
               },
               child: Container(
@@ -3180,7 +3432,11 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text('🏆 ${l10n.seasonPill}',
+                    Text(
+                        '🏆 ${switch (_launcher.seasonBoard.cachedMe(_launcher.store.season!)) {
+                          final me? => l10n.seasonPillRank(me.rank),
+                          null => l10n.seasonPill,
+                        }}',
                         style: const TextStyle(color: Wood.outline, fontSize: 14, fontWeight: FontWeight.w900)),
                     const Icon(Icons.info_outline_rounded, color: Wood.outline, size: 14),
                   ],
@@ -3464,6 +3720,40 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
               onTap: _topUp,
             ),
           ],
+        ];
+      case StreetStall.champion:
+        final champ = _shownChampion;
+        final canBoard = store.season != null && _launcher.seasonBoard.available;
+        final board = _bigButton(
+          key: 'champion_board',
+          label: l10n.streetChampionBoard,
+          color: const Color(0xFFE0A21C),
+          edge: const Color(0xFF7A4A00),
+          onTap: _openBoard,
+        );
+        if (champ == null) return [fixedNote(l10n.streetChampionEmpty), if (canBoard) board];
+        return [
+          _Fill(Row(children: [
+            Expanded(
+              child: _InfoTile(
+                key: const ValueKey('street_info_champion'),
+                icon: '👑',
+                label: champ.season.title,
+                value: champ.shownName(store.seasonHidden),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _InfoTile(
+                key: const ValueKey('street_info_champion_score'),
+                icon: '🏆',
+                label: _leaderShown ? l10n.streetLeaderScore : l10n.streetChampionScore,
+                value: l10n.streetChampionScoreValue(champ.entry.score, champ.stall?.level ?? 1),
+              ),
+            ),
+          ])),
+          if (_leaderShown) fixedNote(l10n.streetLeaderNote),
+          if (canBoard) board else fixedNote(l10n.streetChampionNote),
         ];
       case StreetStall.balloons:
       case StreetStall.rings:

@@ -1191,7 +1191,7 @@ class _StreetStallPicture extends StatelessWidget {
 
   final ShopStall stall;
 
-  // 街景插畫 1728×576 裡各攤的範圍
+  // 街景插畫裡各攤的範圍（以圖高 576 計）
   static const _cropWidth = 210.0;
   static const _top = 95.0;
   static const _height = 305.0;
@@ -1217,9 +1217,9 @@ class _StreetStallPicture extends StatelessWidget {
             Positioned(
               left: -_left * k,
               top: -_top * k,
-              width: 1728 * k,
+              width: streetArtWidth * k,
               height: 576 * k,
-              child: Image(image: streetArtImage(context, 1728 * k), fit: BoxFit.fill, excludeFromSemantics: true),
+              child: Image(image: streetArtImage(context, streetArtWidth * k), fit: BoxFit.fill, excludeFromSemantics: true),
             ),
           ],
         ),

@@ -332,6 +332,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
               inactiveTrackColor: Wood.edge,
               onChanged: _setHaptics,
             ),
+            // 賽季排行榜上公開攤位名稱（關掉就顯示替代名稱）；改了下次送分數時一起更新
+            SwitchListTile(
+              key: const ValueKey('season_public_switch'),
+              secondary: const Icon(Icons.leaderboard_rounded, color: Wood.ink),
+              title: Text(l10n.settingsSeasonPublic, style: labelStyle),
+              subtitle: Text(l10n.settingsSeasonPublicSub, style: WoodText.body),
+              value: _store.seasonNamePublic,
+              activeThumbColor: Colors.white,
+              activeTrackColor: StreetColors.green,
+              inactiveThumbColor: Wood.plaque,
+              inactiveTrackColor: Wood.edge,
+              onChanged: (v) async {
+                await _store.setSeasonNamePublic(v);
+                if (mounted) setState(() {});
+              },
+            ),
           ]),
           if (widget.reminders != null) ...[
             section(l10n.settings13),
