@@ -3189,6 +3189,8 @@ void main() {
       await tester.pump(previewStartDelay);
       expect(hint, findsOneWidget);
       expect(find.text('記住所有卡牌！'), findsOneWidget);
+      expect(tester.getRect(hint).bottom, lessThanOrEqualTo(tester.getRect(find.byKey(const ValueKey('card_0'))).top),
+          reason: '提示條在牌桌上方，不擋牌');
       expect(find.byKey(const ValueKey('time')), findsOneWidget, reason: '時間列照常顯示');
       expect(tester.widget<ItemTile>(find.byKey(const ValueKey('peek'))).onTap, isNull, reason: '翻牌中不能偷看');
 
@@ -3240,17 +3242,14 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     });
 
-    testWidgets('大胃王：提示框在牌桌正中央、半透明，牌不會移位', (tester) async {
+    testWidgets('大胃王：提示條在牌桌上方，不蓋到牌，牌不會移位', (tester) async {
       await setUpStore(tester, const {});
       await tester.pumpWidget(MaterialApp(
         home: EndlessScreen(store: store, ads: ads, sounds: sounds, random: Random(1)),
       ));
       await tester.pump(const Duration(milliseconds: 400));
       final board = tester.getRect(find.byKey(const ValueKey('board')));
-      expect((tester.getRect(hint).center - board.center).distance, lessThan(2), reason: '提示框置中在牌桌上');
-      expect(tester.getRect(hint).width, lessThan(board.width), reason: '框比牌桌小');
-      final box = tester.widget<Container>(hint).decoration! as BoxDecoration;
-      expect(box.color!.a, lessThan(0.7), reason: '半透明，看得到底下的牌');
+      expect(tester.getRect(hint).bottom, lessThanOrEqualTo(board.top), reason: '提示條在牌桌上方，不擋牌');
       final before = {
         for (final i in tableOnScreen(tester).keys) i: tester.getRect(find.byKey(ValueKey('card_$i'))),
       };

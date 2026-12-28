@@ -8,8 +8,8 @@ const stallShopFood = 'chicken_cutlet';
 /// 雞排口味：開張送原味，其他花金幣上架；口味越多客人越多。
 /// [name] 會寫進存檔，上架後不要改；順序就是存檔轉換和畫面的順序。
 enum CutletFlavor {
-  original(Color(0xFF4A3524), Color(0xFFD9CBB4)),
-  saltPepper(Color(0xFFF7F3E8), Color(0xFF8D9AA6)),
+  original(Color(0xFFE8D9B8), Color(0xFFD9CBB4)),
+  saltPepper(Color(0xFF5A524A), Color(0xFF8D9AA6)),
   spicy(Color(0xFFD8321C), Color(0xFFD8321C)),
   plum(Color(0xFFA8326A), Color(0xFFA8326A)),
   cheese(Color(0xFFFFE04A), Color(0xFFF2B51C));
