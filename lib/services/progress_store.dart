@@ -465,7 +465,7 @@ class ProgressStore {
   }
 
   /// [s] 這一季下一個還沒達到的門檻，全部達到是 null。
-  SeasonTier? nextSeasonTier(ScoreSeason s) => SeasonTier.values.where((t) => t.score > seasonBest(s)).firstOrNull;
+  SeasonTier? nextSeasonTier(ScoreSeason s) => s.tiers.where((t) => t.score > seasonBest(s)).firstOrNull;
 
   /// 記本季最高分，新達到的門檻馬上發獎（先記成領過再發，不會重複發）。
   Future<void> _recordSeasonScore(int score) async {
@@ -474,7 +474,7 @@ class ProgressStore {
     if (score > seasonBest(s)) await _prefs.setInt(_seasonBestKey(s.id), score);
     final claimed = seasonClaimed(s);
     final reached = [
-      for (final t in SeasonTier.values)
+      for (final t in s.tiers)
         if (seasonBest(s) >= t.score && !claimed.contains(t)) t
     ];
     if (reached.isEmpty) return;
@@ -489,11 +489,11 @@ class ProgressStore {
           }
         case SeasonTier.decor:
           final owned = ownedDecor;
-          if (!owned.contains(s.decor)) {
-            await _prefs.setStringList(_stallDecorKey, [for (final d in owned) d.name, s.decor.name]);
+          if (s.decor case final decor? when !owned.contains(decor)) {
+            await _prefs.setStringList(_stallDecorKey, [for (final d in owned) d.name, decor.name]);
           }
         case SeasonTier.skin:
-          await _grantSkin(s.skinId);
+          if (s.skinId case final skinId?) await _grantSkin(skinId);
       }
       Economy.event('season_reward', {'season': s.id, 'tier': t.name, 'score': score});
     }

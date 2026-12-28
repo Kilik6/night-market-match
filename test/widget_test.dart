@@ -685,7 +685,7 @@ void main() {
       final poke = skinById('pokepoke');
       expect((poke.name, poke.price, poke.pattern), ('戳戳樂', 9000, CardPattern.poke));
       expect(skinById('eagle_eye').mark, '🦉');
-      expect(cardSkins.length, 25);
+      expect(cardSkins.length, 26);
     });
 
     test('新卡背：珍奶、煙火、鹹酥雞、霓虹招牌用金幣買；彈珠台、夾娃娃等攤位開張，花紋各不相同', () {

@@ -8,16 +8,22 @@ import 'stall_decor.dart';
 /// 分數規則跟大胃王最高分一樣（道具、喝酸梅湯都算），只是每月從 0 開始。
 /// 這個月的單局最高分到了門檻（[SeasonTier]）就馬上發獎。
 class ScoreSeason {
-  const ScoreSeason({required this.id, required this.decor, required this.skinId});
+  const ScoreSeason({required this.id, this.decor, this.skinId});
 
   /// 「2027-01」這種格式，也是存檔的 key，上架後不要改。
   final String id;
 
-  /// 本季限定燈串（10 萬分）。
-  final StallDecor decor;
+  /// 本季限定燈串（10 萬分）；暖身賽沒有，就沒有這個門檻。
+  final StallDecor? decor;
 
-  /// 本季限定卡背（20 萬分）。
-  final String skinId;
+  /// 本季限定卡背（20 萬分）；暖身賽沒有，就沒有這個門檻。
+  final String? skinId;
+
+  /// 這一季有哪些門檻（暖身賽只有遊戲券和道具）。
+  List<SeasonTier> get tiers => [
+        for (final t in SeasonTier.values)
+          if ((t != SeasonTier.decor || decor != null) && (t != SeasonTier.skin || skinId != null)) t
+      ];
 
   int get year => int.parse(id.substring(0, 4));
   int get month => int.parse(id.substring(5));
@@ -30,7 +36,10 @@ class ScoreSeason {
 
   /// 已經定好內容的賽季；沒有列在這裡的月份就沒有賽季（門檻、公告都不顯示）。
   static const _defaults = [
+    // 12 月暖身賽：只送遊戲券和道具，1 月整個月冠軍攤位擺這一季的第 1 名
+    ScoreSeason(id: '2026-12'),
     ScoreSeason(id: '2027-01', decor: StallDecor.lightsNewYear, skinId: 'season_2027_01'),
+    ScoreSeason(id: '2027-02', decor: StallDecor.lightsLanternFestival, skinId: 'season_2027_02'),
   ];
 
   /// 測試可以換掉。
@@ -87,7 +96,7 @@ enum SeasonTier {
   String reward(ScoreSeason season) => switch (this) {
         SeasonTier.tickets => l10n.seasonRewardTickets(ticketCount),
         SeasonTier.items => l10n.seasonRewardItems(itemCount),
-        SeasonTier.decor => l10n.seasonRewardDecor(season.decor.label),
+        SeasonTier.decor => l10n.seasonRewardDecor(season.decor?.label ?? ''),
         SeasonTier.skin => l10n.seasonRewardSkin,
       };
 }

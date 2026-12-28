@@ -150,10 +150,10 @@ void main() {
   });
 
   test('沒有賽季的月份不送；每日挑戰不算本季最高', () async {
-    final dec = await storeAt(DateTime.utc(2026, 12, 20));
+    final nov = await storeAt(DateTime.utc(2026, 11, 20));
     final board = FakeSeasonBoard();
-    await dec.recordEndlessScore(50000);
-    await syncSeasonScore(dec, board);
+    await nov.recordEndlessScore(50000);
+    await syncSeasonScore(nov, board);
     expect(board.sent, isEmpty);
 
     final jan = await storeAt(DateTime.utc(2027, 1, 15));

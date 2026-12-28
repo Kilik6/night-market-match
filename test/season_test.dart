@@ -22,19 +22,52 @@ void main() {
     expect(jan.endsAt, DateTime.utc(2027, 1, 31, 16), reason: '台灣 2/1 00:00 結束');
     expect(jan.title, '1 月新春賽季');
     expect(ScoreSeason.at(DateTime.utc(2027, 1, 15)), jan);
-    expect(ScoreSeason.at(DateTime.utc(2026, 12, 27)), isNull, reason: '第一季從 2027 年 1 月開始');
+    expect(ScoreSeason.at(DateTime.utc(2026, 12, 27))?.id, '2026-12', reason: '12 月是暖身賽');
+    expect(ScoreSeason.at(DateTime.utc(2026, 11, 27)), isNull, reason: '第一季從 2026 年 12 月暖身賽開始');
   });
 
-  test('1 月限定卡背、燈串不能用金幣買', () {
-    final jan = ScoreSeason.all.firstWhere((s) => s.id == '2027-01');
-    final skin = skinById(jan.skinId);
-    expect(skin.id, jan.skinId);
-    expect(skin.seasonOnly, isTrue);
-    expect(skin.buyable, isFalse);
-    expect(jan.decor.buyable, isFalse);
-    expect(jan.decor.slot, DecorSlot.lights);
-    expect(ScoreSeason.ofSkin(jan.skinId), jan);
-    expect(ScoreSeason.ofDecor(jan.decor), jan);
+  test('12 月暖身賽只有遊戲券和道具兩個門檻；1 月整個月冠軍攤位擺 12 月的第 1 名', () {
+    final dec = ScoreSeason.all.firstWhere((s) => s.id == '2026-12');
+    expect(dec.title, '12 月暖身賽季');
+    expect(dec.tiers, [SeasonTier.tickets, SeasonTier.items]);
+    expect(ScoreSeason.lastEnded(DateTime.utc(2026, 12, 29)), isNull);
+    expect(ScoreSeason.lastEnded(DateTime.utc(2027, 1, 15)), dec);
+    expect(ScoreSeason.lastEnded(DateTime.utc(2027, 2, 15))?.id, '2027-01');
+  });
+
+  for (final id in ['2027-01', '2027-02']) {
+    test('$id 限定卡背、燈串不能用金幣買', () {
+      final season = ScoreSeason.all.firstWhere((s) => s.id == id);
+      expect(season.tiers, SeasonTier.values);
+      final skin = skinById(season.skinId!);
+      expect(skin.id, season.skinId);
+      expect(skin.seasonOnly, isTrue);
+      expect(skin.buyable, isFalse);
+      expect(season.decor!.buyable, isFalse);
+      expect(season.decor!.slot, DecorSlot.lights);
+      expect(ScoreSeason.ofSkin(season.skinId!), season);
+      expect(ScoreSeason.ofDecor(season.decor!), season);
+    });
+  }
+
+  test('2 月是元宵賽季', () {
+    final feb = ScoreSeason.at(DateTime.utc(2027, 2, 10))!;
+    expect(feb.id, '2027-02');
+    expect(feb.title, '2 月元宵賽季');
+    expect(feb.decor, StallDecor.lightsLanternFestival);
+  });
+
+  test('暖身賽打到 25 萬分也只發遊戲券和道具，不會發燈串和卡背', () async {
+    final store = await storeAt(DateTime.utc(2026, 12, 29));
+    final dec = store.season!;
+    expect(dec.id, '2026-12');
+    final decorBefore = store.ownedDecor.toSet();
+    final skinsBefore = store.ownedSkins.toSet();
+    await store.recordEndlessScore(250000);
+    expect(store.seasonClaimed(dec), {SeasonTier.tickets, SeasonTier.items});
+    expect(store.nextSeasonTier(dec), isNull, reason: '暖身賽獎勵全部拿到');
+    expect(store.ownedDecor.toSet(), decorBefore);
+    expect(store.ownedSkins.toSet(), skinsBefore);
   });
 
   test('大胃王打到門檻馬上發獎，每個門檻只發一次；分數低的不會蓋掉本季最高', () async {
@@ -62,8 +95,8 @@ void main() {
       expect(store.itemCount(item), SeasonTier.itemCount);
     }
     expect(store.itemCount(ItemType.luckyCat), 0);
-    expect(store.ownedDecor, contains(jan.decor));
-    expect(store.ownedSkins, contains(jan.skinId));
+    expect(store.ownedDecor, contains(jan.decor!));
+    expect(store.ownedSkins, contains(jan.skinId!));
     expect(store.nextSeasonTier(jan), isNull);
     expect(store.boughtPlayTickets, SeasonTier.ticketCount, reason: '遊戲券只在 1 萬分那次發');
   });
@@ -79,7 +112,7 @@ void main() {
   });
 
   test('沒有賽季的月份：不記分、不發獎，也不跳開季公告', () async {
-    final store = await storeAt(DateTime.utc(2026, 12, 27));
+    final store = await storeAt(DateTime.utc(2026, 11, 27));
     expect(store.season, isNull);
     await store.recordEndlessScore(500000);
     expect(store.boughtPlayTickets, 0);

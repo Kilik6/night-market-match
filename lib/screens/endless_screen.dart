@@ -938,7 +938,7 @@ class EndlessScreenState extends State<EndlessScreen> with WidgetsBindingObserve
     return [
       if (rank != null)
         before != null && rank < before ? l10n.seasonResultRankUp(rank, before - rank) : l10n.seasonResultRank(rank),
-      for (final t in SeasonTier.values)
+      for (final t in season.tiers)
         if (_store.seasonClaimed(season).contains(t) && !_seasonAtStart.contains(t)) l10n.seasonGot(t.reward(season)),
       l10n.seasonResult(l10n.seasonBest(best),
           next == null ? l10n.seasonAllDone : l10n.seasonNext(next.score - best, next.reward(season))),
