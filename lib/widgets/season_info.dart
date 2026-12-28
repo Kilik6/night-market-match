@@ -11,7 +11,7 @@ import 'card_widget.dart';
 import 'coin.dart';
 import 'market_dialog.dart';
 
-/// 賽季說明：倒數、本季最高分、四個門檻（拿到的打勾）、離下一個還差多少。
+/// 賽季說明：倒數、本季最高分、本季的門檻（拿到的打勾）、離下一個還差多少。
 /// [intro] 是每季第一次開遊戲時的開季公告（標題換成「1 月新春賽季開始！」）。
 /// 有給 [onBoard] 時多一個「看排行榜」，按了關掉視窗再呼叫。
 Future<void> showSeasonInfo(BuildContext context, ProgressStore store, {bool intro = false, VoidCallback? onBoard}) {
@@ -77,7 +77,7 @@ Future<void> showSeasonInfo(BuildContext context, ProgressStore store, {bool int
   );
 }
 
-/// 四個門檻排成一條進度條：每一格是獎勵圖示，下面寫分數，拿到的打勾。
+/// 本季的門檻（一般四個，暖身賽兩個）排成一條進度條：每一格是獎勵圖示，下面寫分數，拿到的打勾。
 class SeasonProgress extends StatelessWidget {
   const SeasonProgress({super.key, required this.season, required this.store});
 
@@ -89,7 +89,7 @@ class SeasonProgress extends StatelessWidget {
 
   /// 門檻之間等距排，最高分換算成進度條長度（第一格前面也算一段）。
   double _fraction(int best) {
-    const tiers = SeasonTier.values;
+    final tiers = season.tiers;
     var prev = 0;
     for (var i = 0; i < tiers.length; i++) {
       final t = tiers[i].score;
@@ -105,16 +105,16 @@ class SeasonProgress extends StatelessWidget {
         // 燈串很扁，只截中間兩三顆燈籠放大
         SeasonTier.decor => SizedBox.square(
             dimension: node - 10,
-            child: Image.asset(season.decor.image, fit: BoxFit.cover, excludeFromSemantics: true),
+            child: Image.asset(season.decor!.image, fit: BoxFit.cover, excludeFromSemantics: true),
           ),
-        SeasonTier.skin => SizedBox(width: 21, height: 28, child: CardBack(skin: skinById(season.skinId), width: 21)),
+        SeasonTier.skin => SizedBox(width: 21, height: 28, child: CardBack(skin: skinById(season.skinId!), width: 21)),
       };
 
   @override
   Widget build(BuildContext context) {
     final best = store.seasonBest(season);
     final claimed = store.seasonClaimed(season);
-    const tiers = SeasonTier.values;
+    final tiers = season.tiers;
     return Center(
       child: SizedBox(
         width: width,

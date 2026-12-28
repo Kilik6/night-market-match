@@ -4059,7 +4059,9 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(
       id,
       {
+        'y2026m12': '暖身',
         'y2027m01': '新春',
+        'y2027m02': '元宵',
         'other': '大胃王',
       },
     );
@@ -4159,6 +4161,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get skinSeason202701Mark => '福';
+
+  @override
+  String get skinSeason202702 => '元宵花燈';
+
+  @override
+  String get skinSeason202702Mark => '圓';
+
+  @override
+  String get decorLightsLanternFestival => '元宵花燈';
 
   @override
   String seasonBoardRank(int rank, int total) {

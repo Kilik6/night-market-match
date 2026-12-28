@@ -33,7 +33,10 @@ enum StallDecor {
   gacha(DecorSlot.ornament, 6000, 'orn_gacha', 10),
 
   /// 2027 年 1 月賽季限定（大胃王本季 10 萬分），不能用金幣買。
-  lightsNewYear(DecorSlot.lights, 0, 'lights_newyear', 5);
+  lightsNewYear(DecorSlot.lights, 0, 'lights_newyear', 5),
+
+  /// 2027 年 2 月賽季限定（大胃王本季 10 萬分），不能用金幣買。
+  lightsLanternFestival(DecorSlot.lights, 0, 'lights_lantern_festival', 5);
 
   const StallDecor(this.slot, this.price, this._file, this.bonus);
 
@@ -63,6 +66,7 @@ enum StallDecor {
         StallDecor.luckyCat => l10n.stall56,
         StallDecor.gacha => l10n.stall57,
         StallDecor.lightsNewYear => l10n.decorLightsNewYear,
+        StallDecor.lightsLanternFestival => l10n.decorLightsLanternFestival,
       };
 }
 

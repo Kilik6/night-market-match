@@ -458,6 +458,20 @@ final cardSkins = <CardSkin>[
     perkPercent: 8,
     seasonOnly: true,
   ),
+  // 2027 年 2 月賽季限定（大胃王本季 20 萬分）
+  CardSkin(
+    id: 'season_2027_02',
+    name: l10n.skinSeason202702,
+    price: 0,
+    base: Color(0xFF3B2A7A),
+    edge: Color(0xFFFFB6D9),
+    mark: l10n.skinSeason202702Mark,
+    markColor: Color(0xFFFFE9A8),
+    pattern: CardPattern.sparkle,
+    perk: SkinPerk.endless,
+    perkPercent: 8,
+    seasonOnly: true,
+  ),
 ];
 
 CardSkin skinById(String id) => cardSkins.firstWhere((s) => s.id == id, orElse: () => cardSkins.first);

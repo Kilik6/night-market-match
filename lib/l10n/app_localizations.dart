@@ -6582,7 +6582,7 @@ abstract class AppLocalizations {
   /// 每一季的主題
   ///
   /// In zh, this message translates to:
-  /// **'{id, select, y2027m01{新春} other{大胃王}}'**
+  /// **'{id, select, y2026m12{暖身} y2027m01{新春} y2027m02{元宵} other{大胃王}}'**
   String seasonTheme(String id);
 
   /// 賽季獎勵：遊戲券
@@ -6716,6 +6716,24 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'福'**
   String get skinSeason202701Mark;
+
+  /// 2027 年 2 月賽季限定卡背
+  ///
+  /// In zh, this message translates to:
+  /// **'元宵花燈'**
+  String get skinSeason202702;
+
+  /// 元宵花燈卡背中間的字
+  ///
+  /// In zh, this message translates to:
+  /// **'圓'**
+  String get skinSeason202702Mark;
+
+  /// 2027 年 2 月賽季限定燈串
+  ///
+  /// In zh, this message translates to:
+  /// **'元宵花燈'**
+  String get decorLightsLanternFestival;
 
   /// 自己的名次
   ///
