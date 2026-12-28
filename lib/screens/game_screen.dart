@@ -720,9 +720,19 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
             children: [
               _buildSign(),
               const SizedBox(height: 12),
-              _buildHud(),
-              const SizedBox(height: 8),
-              _buildTimeBar(),
+              // 開局記牌時，倒數提示條蓋在時間和步數上，不擋到牌
+              Stack(
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [_buildHud(), const SizedBox(height: 8), _buildTimeBar()],
+                  ),
+                  if (_game.isPreviewing)
+                    Positioned.fill(
+                      child: IgnorePointer(child: PreviewHint(secondsLeft: _previewLeft, height: double.infinity)),
+                    ),
+                ],
+              ),
               const SizedBox(height: 12),
               Expanded(child: _buildBoard()),
               const SizedBox(height: 10),
@@ -960,13 +970,6 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                   width: 260,
                   bottom: (cardHeight + gap) * ((count - 1) ~/ columns + 1) - gap - cardCenter(_tutorialCard).dy + 4,
                   child: IgnorePointer(child: TutorialTip(text: l10n.tutorial04)),
-                ),
-              // 開局提示框：牌桌正中央倒數
-              if (_game.isPreviewing)
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: Center(child: PreviewHint(secondsLeft: _previewLeft)),
-                  ),
                 ),
               for (final burst in _bursts)
                 Positioned(

@@ -624,52 +624,62 @@ const mismatchHideDelay = Duration(milliseconds: 1500);
 /// 翻牌記憶時，等牌翻開（和進畫面的換頁動畫）跑完才開始倒數，讓玩家看滿秒數。
 const previewStartDelay = Duration(milliseconds: 800);
 
-/// 開局時蓋在牌桌正中央的提示框：「記住所有卡牌！」和倒數數字。
-/// 底下的牌是翻開的，所以框做得小而透明，盡量不擋到要記的牌。
+/// 開局記牌時的提示條：「記住所有卡牌！」和倒數數字橫排成一條。
+/// 蓋在牌桌上方的資訊列上（記牌時不扣時間，不用看），不擋到要記的牌，牌桌大小也不會變。
 class PreviewHint extends StatelessWidget {
-  const PreviewHint({super.key, required this.secondsLeft});
+  const PreviewHint({super.key, required this.secondsLeft, this.height = 60});
 
   final int secondsLeft;
+
+  /// 提示條的高度；給 [double.infinity] 就填滿要蓋住的那一塊。
+  final double height;
 
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.of(context).disableAnimations;
     return Container(
       key: const ValueKey('preview_hint'),
-      padding: const EdgeInsets.fromLTRB(18, 10, 18, 10),
+      height: height,
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: NightColors.paper.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: NightColors.glow.withValues(alpha: 0.7), width: 2),
-        boxShadow: [BoxShadow(color: NightColors.glow.withValues(alpha: 0.2), blurRadius: 18)],
+        color: NightColors.paper,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: NightColors.glow, width: 2),
+        boxShadow: [BoxShadow(color: NightColors.glow.withValues(alpha: 0.35), blurRadius: 16)],
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            l10n.widgets03,
-            style: TextStyle(color: NightColors.ink, fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 2),
-          ),
-          // 每換一個數字就重建，從大縮回正常大小
-          TweenAnimationBuilder<double>(
-            key: ValueKey(secondsLeft),
-            tween: Tween(begin: reduceMotion ? 1 : 1.6, end: 1),
-            duration: const Duration(milliseconds: 350),
-            curve: Curves.easeOutBack,
-            builder: (context, scale, child) => Transform.scale(scale: scale, child: child),
-            child: Text(
-              '$secondsLeft',
-              key: const ValueKey('preview_seconds'),
-              style: const TextStyle(
-                color: Color(0xFFC0392B),
-                fontSize: 40,
-                height: 1.1,
-                fontWeight: FontWeight.w900,
-                fontFeatures: [FontFeature.tabularFigures()],
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              l10n.widgets03,
+              style: TextStyle(color: NightColors.ink, fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 2),
+            ),
+            const SizedBox(width: 14),
+            // 每換一個數字就重建，從大縮回正常大小
+            TweenAnimationBuilder<double>(
+              key: ValueKey(secondsLeft),
+              tween: Tween(begin: reduceMotion ? 1 : 1.6, end: 1),
+              duration: const Duration(milliseconds: 350),
+              curve: Curves.easeOutBack,
+              builder: (context, scale, child) => Transform.scale(scale: scale, child: child),
+              child: Text(
+                '$secondsLeft',
+                key: const ValueKey('preview_seconds'),
+                style: const TextStyle(
+                  color: Color(0xFFC0392B),
+                  fontSize: 34,
+                  height: 1.1,
+                  fontWeight: FontWeight.w900,
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

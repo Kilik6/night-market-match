@@ -1086,11 +1086,28 @@ class EndlessScreenState extends State<EndlessScreen> with WidgetsBindingObserve
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _buildTopBar(),
-                  _buildScore(),
-                  const SizedBox(height: 4),
-                  Center(child: _buildComboChip()),
-                  const SizedBox(height: 10),
-                  _buildTableBar(),
+                  // 開局記牌時，倒數提示條蓋在分數和桌面列上，不擋到牌
+                  Stack(
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _buildScore(),
+                          const SizedBox(height: 4),
+                          Center(child: _buildComboChip()),
+                          const SizedBox(height: 10),
+                          _buildTableBar(),
+                        ],
+                      ),
+                      if (_game.isPreviewing && _previewHint)
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          child: IgnorePointer(child: PreviewHint(secondsLeft: _previewLeft)),
+                        ),
+                    ],
+                  ),
                   const SizedBox(height: 10),
                   Expanded(child: _buildBoard()),
                   const SizedBox(height: 8),
@@ -1464,13 +1481,6 @@ class EndlessScreenState extends State<EndlessScreen> with WidgetsBindingObserve
                     width: 260,
                     bottom: boardSize.height - cardCenter(_tutorialCard(columns)!).dy + 4,
                     child: IgnorePointer(child: TutorialTip(text: l10n.tutorial04)),
-                  ),
-                // 開局翻牌記憶的提示框：牌桌正中央倒數
-                if (_game.isPreviewing && _previewHint)
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: Center(child: PreviewHint(secondsLeft: _previewLeft)),
-                    ),
                   ),
                 for (final burst in _bursts)
                   Positioned(
