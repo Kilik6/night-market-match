@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../game/fish_shop.dart';
 import '../game/goldfish_game.dart';
 import '../game/items.dart';
 import '../l10n/l10n.dart';
@@ -18,6 +19,8 @@ import '../widgets/goldfish_art.dart';
 import '../widgets/night_scaffold.dart';
 import '../services/leaderboard_service.dart';
 import 'game_launcher.dart';
+import 'booth_round.dart' show BoothHelpButton, BoothHint, boothName, confirmLeaveBooth;
+import '../game/game_booth.dart';
 
 /// 撈金魚：按住水面放下紙網，拖著靠近金魚，放開撈起來。一局三支紙網、最多 60 秒。
 class GoldfishScreen extends StatefulWidget {
@@ -81,7 +84,10 @@ class GoldfishScreenState extends State<GoldfishScreen> with SingleTickerProvide
   /// 水盆的大小（像素），排版時更新。
   Size _pool = const Size(300, 400);
 
-  static const _barHeight = 96.0;
+  /// 底部：上面一排紙網、耐久條和碗，下面一排道具。
+  static const _barHeight = 164.0;
+  static const _barTop = 76.0;
+  static const _itemRow = 64.0;
   static const _rim = 9.0;
   static const _flySeconds = 0.65;
 
@@ -90,7 +96,11 @@ class GoldfishScreenState extends State<GoldfishScreen> with SingleTickerProvide
   GoldfishGame _newGame() => GoldfishGame(
       random: widget.launcher.random ?? Random(),
       height: _pool.height / _scale,
-      level: widget.launcher.store.fishStallLevel);
+      level: widget.launcher.store.fishStallLevel,
+      gear: widget.launcher.store.fishGear);
+
+  /// 裝備中的網框。
+  NetSkin get _skin => netSkinById(widget.launcher.store.equippedNetSkin);
 
   @override
   void initState() {
@@ -120,6 +130,7 @@ class GoldfishScreenState extends State<GoldfishScreen> with SingleTickerProvide
       _tore(before!);
       setState(() {});
     }
+    _checkPatched();
     final left = game.timeLeft.ceil();
     if (left != seconds) {
       setState(() {});
@@ -153,8 +164,15 @@ class GoldfishScreenState extends State<GoldfishScreen> with SingleTickerProvide
     return Point(p.dx / _scale, p.dy / _scale);
   }
 
+  /// 按標題旁的「?」打開的完整說明；按一下水面先關掉，不會下網。
+  bool _helpOpen = false;
+
   void _down(PointerDownEvent e) {
     if (_pointer != null || game.isEnded) return;
+    if (_helpOpen) {
+      setState(() => _helpOpen = false);
+      return;
+    }
     _pointer = e.pointer;
     final starting = !game.started;
     game.dip(_toPool(e.localPosition));
@@ -180,6 +198,7 @@ class GoldfishScreenState extends State<GoldfishScreen> with SingleTickerProvide
     if (n == null) return; // 在水裡就破了
     final paper = game.paper;
     final result = game.lift();
+    _checkPatched();
     final at = _poolPoint(n);
     _ripples.add((at: n, age: 0));
     if (result.tore) {
@@ -212,7 +231,7 @@ class GoldfishScreenState extends State<GoldfishScreen> with SingleTickerProvide
     if (item == null || store.fishItemCount(item) <= 0) return;
     unawaited(store.consumeFishItem(item));
     game.useItem(item);
-    _pop('${item.emoji} ${item == FishItem.spareNet ? l10n.fish28 : l10n.fish29}',
+    _pop('${item.emoji} ${item.usedText}',
         Offset(_pool.width / 2 + _rim, _pool.height * 0.3));
   }
 
@@ -231,7 +250,12 @@ class GoldfishScreenState extends State<GoldfishScreen> with SingleTickerProvide
     if (!earned) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(l10n.shop14), duration: const Duration(seconds: 2)));
+        // 浮在底部列上面，不擋住道具鈕
+        ..showSnackBar(SnackBar(
+            content: Text(l10n.shop14),
+            duration: const Duration(seconds: 2),
+            behavior: SnackBarBehavior.floating,
+            margin: const EdgeInsets.fromLTRB(16, 0, 16, _barHeight + 16)));
       return;
     }
     await store.addFishItem(item);
@@ -241,6 +265,16 @@ class GoldfishScreenState extends State<GoldfishScreen> with SingleTickerProvide
       _adItemUsed = true;
       _picked = item;
     });
+  }
+
+  int _patchedShown = 0;
+
+  /// 補網膠帶剛補好紙網：跳個提示。
+  void _checkPatched() {
+    if (game.patched == _patchedShown) return;
+    _patchedShown = game.patched;
+    _sounds.play(Sfx.flip);
+    _pop(l10n.fishItemPatchDone, Offset(_pool.width / 2 + _rim, _pool.height * 0.3));
   }
 
   Offset _poolPoint(Point<double> p) => Offset(p.x * _scale + _rim, p.y * _scale + _rim);
@@ -266,8 +300,16 @@ class GoldfishScreenState extends State<GoldfishScreen> with SingleTickerProvide
     _endTimer = Timer(const Duration(milliseconds: 1000), _settle);
   }
 
-  void _onBack() {
+  Future<void> _onBack() async {
     if (_closing) return;
+    // 玩到一半：先問一下，確認框開著時遊戲暫停
+    if (game.started && !game.isEnded) {
+      _ticker.muted = true;
+      final leave = await confirmLeaveBooth(context, scored: game.caught.isNotEmpty);
+      if (!mounted) return;
+      _ticker.muted = false;
+      if (!leave || _closing || game.isEnded) return;
+    }
     // 還沒撈到東西就直接離開；撈到了先結算，不會白撈
     if (game.caught.isEmpty) {
       _closing = true;
@@ -312,6 +354,8 @@ class GoldfishScreenState extends State<GoldfishScreen> with SingleTickerProvide
     final isBest = await store.recordFishRound(count, score: usedItem ? 0 : coins);
     // 先發金幣再跳結算，看廣告時 App 被關掉也不會白撈；看完廣告再補一份
     final bonus = coins > 0 ? await store.addCoins(coins, source: CoinSource.goldfish) : 0;
+    // 加成分成網框和卡背兩行
+    final netBonus = min(bonus, store.netSkinBonus(coins));
     final boards = widget.launcher.leaderboards;
     if (coins > 0 && !usedItem && boards.available) unawaited(boards.submit(Leaderboard.goldfish, coins));
     if (!mounted) return;
@@ -335,12 +379,18 @@ class GoldfishScreenState extends State<GoldfishScreen> with SingleTickerProvide
           ] else
             l10n.fish13,
           if (isBest && best > 0) l10n.fish14 else if (best > 0) l10n.fish15(best),
-          if (bonus > 0) l10n.skinBonusLine(bonus),
+          if (bonus - netBonus > 0) l10n.skinBonusLine(bonus - netBonus),
+          if (netBonus > 0) l10n.netSkinBonusLine(netBonus),
           // 撈金魚攤升級：說新出現哪些魚
           if (levelAfter > levelBefore)
             l10n.fishStallLevelUp(levelAfter,
                 [for (var lv = levelBefore + 1; lv <= levelAfter; lv++) ...FishStallLevels.newAt(lv)].map(fishName).join('、')),
           if (usedItem && boards.available) l10n.fish30,
+          // 撈金魚攤升到套圈圈的開幕等級
+          if (levelBefore < GameBooth.rings.level &&
+              levelAfter >= GameBooth.rings.level &&
+              store.boothOpeningPending(GameBooth.rings))
+            l10n.boothUnlockedNamed(boothName(GameBooth.rings)),
         ],
         adLabel: coins > 0 ? l10n.game32 : null,
         primaryLabel: coins > 0 ? l10n.fish16(coins + bonus) : l10n.fish17,
@@ -386,6 +436,7 @@ class GoldfishScreenState extends State<GoldfishScreen> with SingleTickerProvide
       _closing = false;
       _picked = null;
       _adItemUsed = false;
+      _patchedShown = 0;
     });
   }
 
@@ -429,10 +480,17 @@ class GoldfishScreenState extends State<GoldfishScreen> with SingleTickerProvide
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  l10n.street05,
-                  style: const TextStyle(
-                      color: NightColors.paper, fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: 2),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        l10n.street05,
+                        style: const TextStyle(
+                            color: NightColors.paper, fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: 2),
+                      ),
+                    ),
+                    if (!game.started) BoothHelpButton(onTap: () => setState(() => _helpOpen = true)),
+                  ],
                 ),
                 _stallLevel(),
               ],
@@ -555,6 +613,7 @@ class GoldfishScreenState extends State<GoldfishScreen> with SingleTickerProvide
                     time: () => _time,
                     lifted: () => _lifted,
                     ripples: () => _ripples,
+                    skin: _skin,
                     repaint: _frame,
                   ),
                 ),
@@ -562,8 +621,24 @@ class GoldfishScreenState extends State<GoldfishScreen> with SingleTickerProvide
             ),
           ),
         ),
-        if (!game.started) Positioned(left: 20, right: 20, top: max(8.0, poolHeight * 0.5 - 120), child: _hint()),
+        if (!game.started) ...[
+          if (_helpOpen)
+            Positioned(
+              left: 16,
+              right: 16,
+              top: poolHeight * 0.5 - 70,
+              child: BoothHint(lines: [l10n.fish01, l10n.fish02, l10n.fish03], footer: l10n.boothTapToStart),
+            )
+          else
+            Positioned(left: 20, right: 20, top: poolHeight * 0.5 - 30, child: Center(child: _hint())),
+        ],
         Positioned(left: 0, right: 0, bottom: 0, height: _barHeight - 8, child: IgnorePointer(child: _bottomBar())),
+        // 開局前底部那排是可以按的道具鈕；選上的說明浮在底部上面
+        if (!game.started) ...[
+          Positioned(left: 0, right: 0, bottom: 8, height: _itemRow, child: _itemBar()),
+          if (_picked != null)
+            Positioned(left: 16, right: 16, bottom: _barHeight - 2, child: IgnorePointer(child: Center(child: _itemInfo()))),
+        ],
         for (final p in _pops)
           Positioned(
             key: ValueKey('pop_${p.id}'),
@@ -596,96 +671,193 @@ class GoldfishScreenState extends State<GoldfishScreen> with SingleTickerProvide
     );
   }
 
-  /// 還沒開始時的操作說明；第一次放下紙網就收起來、開始倒數。
-  /// 卡片的底色和文字不擋點擊（按在上面一樣能放下紙網），只有道具按鈕能按。
-  Widget _hint() => Stack(
-        key: const ValueKey('fish_hint'),
-        children: [
-          Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: NightColors.paper.withValues(alpha: 0.94),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: NightColors.glow, width: 2.5),
-                ),
-              ),
-            ),
+  /// 撈金魚前幾局多顯示兩行操作提示，之後只剩一句。
+  static const tipRounds = 3;
+
+  /// 還沒開始時水盆中間的提示：一句「按住水面」輕輕閃，前幾局多兩行小字。不擋點擊。
+  Widget _hint() {
+    final tips = widget.launcher.store.fishRounds < tipRounds;
+    return IgnorePointer(
+      key: const ValueKey('fish_hint'),
+      child: AnimatedBuilder(
+        animation: _frame,
+        builder: (context, child) => Opacity(opacity: 0.8 + 0.2 * sin(_time * 3.2), child: child),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+          decoration: BoxDecoration(
+            color: const Color(0xFF1D4E80).withValues(alpha: 0.72),
+            borderRadius: BorderRadius.circular(22),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IgnorePointer(
-                  child: Column(
-                    children: [
-                      for (final (i, line) in [l10n.fish01, l10n.fish02, l10n.fish03].indexed)
-                        Padding(
-                          padding: EdgeInsets.only(top: i == 0 ? 0 : 6),
-                          child: Text(
-                            line,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                                color: i == 0 ? const Color(0xFFC0392B) : NightColors.ink,
-                                fontSize: i == 0 ? 18 : 15,
-                                fontWeight: i == 0 ? FontWeight.w900 : FontWeight.w700),
-                          ),
-                        ),
-                      const SizedBox(height: 10),
-                      Text(l10n.fish26,
-                          style: const TextStyle(color: NightColors.ink, fontSize: 12, fontWeight: FontWeight.w700)),
-                    ],
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('👆 ${l10n.fish01}',
+                  style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
+              if (tips)
+                for (final line in [l10n.fish02, l10n.fish03])
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(line,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Color(0xFFD6ECFA), fontSize: 13, fontWeight: FontWeight.w700)),
                   ),
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    for (final (i, item) in FishItem.values.indexed) ...[
-                      if (i > 0) const SizedBox(width: 8),
-                      Expanded(child: _itemChip(item)),
-                    ],
-                  ],
-                ),
-              ],
-            ),
+            ],
           ),
+        ),
+      ),
+    );
+  }
+
+  /// 底部的道具列：一排小圓鈕。開始下網後換成 [_activeItem]。
+  Widget _itemBar() => Row(
+        key: const ValueKey('fish_items'),
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          for (final (i, item) in FishItem.values.indexed) ...[
+            if (i > 0) const SizedBox(width: 6),
+            _itemChip(item),
+          ],
         ],
       );
 
-  /// 道具按鈕：有幾個、選上了沒有；沒有就顯示「看廣告領」（這局領過就變灰）。
+  /// 選上的道具：效果說明和不列入排行榜的提醒。
+  Widget _itemInfo() {
+    final picked = _picked!;
+    return Container(
+      key: const ValueKey('fish_item_info'),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: NightColors.paper.withValues(alpha: 0.95),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: NightColors.glow, width: 2),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('${picked.emoji} ${picked.label}：${picked.description}',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: NightColors.ink, fontSize: 13, fontWeight: FontWeight.w800)),
+          Text(l10n.fishItemNoBoard,
+              style: const TextStyle(color: Color(0xFF8A4F22), fontSize: 11, fontWeight: FontWeight.w700)),
+        ],
+      ),
+    );
+  }
+
+  /// 開始以後底部那排：只亮這局用的道具和它的狀態（魚飼料倒數、膠帶待命⋯⋯）。
+  Widget _activeItem() {
+    if (!game.started) return const SizedBox.shrink();
+    final item = game.item;
+    if (item == null) {
+      return Center(
+          child: Text(l10n.fishItemNone,
+              style: const TextStyle(color: NightColors.mist, fontSize: 13, fontWeight: FontWeight.w700)));
+    }
+    final String status = switch (item) {
+      FishItem.feed => game.feedLeft > 0 ? l10n.fishFeedLeft(game.feedLeft.ceil()) : l10n.fishFeedDone,
+      FishItem.patch => game.patchReady ? l10n.fishPatchReady : l10n.fishPatchUsed,
+      FishItem.spareNet => l10n.fish28,
+      FishItem.thickNet => l10n.fish29,
+      FishItem.luckyLamp => l10n.fishItemLuckyUsed,
+    };
+    final active = switch (item) {
+      FishItem.feed => game.feedLeft > 0,
+      FishItem.patch => game.patchReady,
+      _ => true,
+    };
+    return Row(
+      key: const ValueKey('fish_active_item'),
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Container(
+          width: 38,
+          height: 38,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: active ? NightColors.glow : const Color(0xFF6B5A7A),
+            border: Border.all(color: const Color(0xFFA2580A), width: 2),
+          ),
+          child: Text(item.emoji, style: const TextStyle(fontSize: 20)),
+        ),
+        const SizedBox(width: 10),
+        Text(status,
+            style: TextStyle(
+                color: active ? NightColors.glow : NightColors.mist, fontSize: 15, fontWeight: FontWeight.w900)),
+      ],
+    );
+  }
+
+  /// 道具圓鈕：下面是短名稱，右下角是數量；沒有就是 ▶（看廣告領一個，這局領過就變灰）；選上的亮金框。
   Widget _itemChip(FishItem item) {
     final count = widget.launcher.store.fishItemCount(item);
     final picked = _picked == item;
     final canAd = count == 0 && !_adItemUsed;
-    return Material(
-      color: picked ? NightColors.glow : const Color(0xFFF3E2C4),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: picked ? const Color(0xFFA2580A) : const Color(0xFFD9B98A), width: picked ? 2.5 : 1.5),
-      ),
-      child: InkWell(
-        key: ValueKey('fish_item_${item.name}'),
-        borderRadius: BorderRadius.circular(12),
-        onTap: count > 0 || canAd ? () => _tapItem(item) : null,
-        child: Opacity(
-          opacity: count > 0 || canAd ? 1 : 0.45,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-            child: Column(
-              children: [
-                Text('${item.emoji} ${item.label}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: NightColors.ink, fontSize: 14, fontWeight: FontWeight.w900)),
-                const SizedBox(height: 2),
-                Text(
-                  picked ? '✓ ×$count' : (count > 0 ? '×$count' : '▶ ${l10n.fish27}'),
-                  key: ValueKey('fish_item_${item.name}_count'),
-                  style: const TextStyle(color: Color(0xFF8A4F22), fontSize: 12, fontWeight: FontWeight.w800),
+    final enabled = count > 0 || canAd;
+    return GestureDetector(
+      key: ValueKey('fish_item_${item.name}'),
+      onTap: enabled ? () => _tapItem(item) : null,
+      behavior: HitTestBehavior.opaque,
+      child: Opacity(
+        opacity: enabled ? 1 : 0.45,
+        child: SizedBox(
+          width: 58,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 44,
+                height: 44,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned.fill(
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 150),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: picked ? NightColors.glow : const Color(0xFFF3E2C4),
+                          border: Border.all(
+                            color: picked ? const Color(0xFFA2580A) : const Color(0xFFD9B98A),
+                            width: picked ? 3 : 2,
+                          ),
+                          boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 4, offset: Offset(0, 2))],
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(item.emoji, style: const TextStyle(fontSize: 22)),
+                      ),
+                    ),
+                    Positioned(
+                      right: -4,
+                      bottom: -4,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                        decoration: BoxDecoration(
+                          color: count > 0 ? const Color(0xFF8A4F22) : const Color(0xFFC0392B),
+                          borderRadius: BorderRadius.circular(9),
+                          border: Border.all(color: Colors.white, width: 1.5),
+                        ),
+                        child: Text(
+                          count > 0 ? (picked ? '✓$count' : '×$count') : '▶',
+                          key: ValueKey('fish_item_${item.name}_count'),
+                          style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w900),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                item.shortLabel,
+                maxLines: 1,
+                style: TextStyle(
+                  color: picked ? NightColors.glow : NightColors.paper,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -730,61 +902,73 @@ class GoldfishScreenState extends State<GoldfishScreen> with SingleTickerProvide
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: NightColors.cardBorder, width: 2),
       ),
-      child: Row(
+      child: Column(
         children: [
-          Expanded(
-            child: AnimatedBuilder(
-              animation: _frame,
-              builder: (context, _) => Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      for (var i = 0; i < game.netTotal; i++)
-                        NetIcon(torn: i < used, paper: i == used ? game.paper : 1, size: 32),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Text(l10n.fish04,
-                          style: const TextStyle(color: NightColors.mist, fontSize: 13, fontWeight: FontWeight.w700)),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(5),
-                          child: LinearProgressIndicator(
-                            key: const ValueKey('fish_paper'),
-                            value: game.paper.clamp(0, 1),
-                            minHeight: 9,
-                            backgroundColor: NightColors.stall,
-                            color: game.paper > 0.6
-                                ? NightColors.jade
-                                : (game.paper > 0.3 ? NightColors.glow : NightColors.lantern),
-                          ),
+          SizedBox(
+            height: _barTop,
+            child: Row(
+              children: [
+                Expanded(
+                  child: AnimatedBuilder(
+                    animation: _frame,
+                    builder: (context, _) => Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            for (var i = 0; i < game.netTotal; i++)
+                              NetIcon(torn: i < used, paper: i == used ? game.paper : 1, size: 32, skin: _skin),
+                          ],
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Text(l10n.fish04,
+                                style: const TextStyle(
+                                    color: NightColors.mist, fontSize: 13, fontWeight: FontWeight.w700)),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(5),
+                                child: LinearProgressIndicator(
+                                  key: const ValueKey('fish_paper'),
+                                  value: game.paper.clamp(0, 1),
+                                  minHeight: 9,
+                                  backgroundColor: NightColors.stall,
+                                  color: game.paper > 0.6
+                                      ? NightColors.jade
+                                      : (game.paper > 0.3 ? NightColors.glow : NightColors.lantern),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(width: 16),
+                Text(
+                  '${_bowl.length}',
+                  key: const ValueKey('fish_count'),
+                  style: const TextStyle(color: NightColors.paper, fontSize: 24, fontWeight: FontWeight.w900),
+                ),
+                const SizedBox(width: 6),
+                // 每進一隻碗就彈一下
+                TweenAnimationBuilder<double>(
+                  key: ValueKey('bowl_${_bowl.length}'),
+                  tween: Tween(begin: _bowl.isEmpty ? 1 : 1.18, end: 1),
+                  duration: const Duration(milliseconds: 250),
+                  builder: (context, s, child) => Transform.scale(scale: s, child: child),
+                  child: CustomPaint(size: const Size(70, 70), painter: BowlPainter([..._bowl])),
+                ),
+              ],
             ),
           ),
-          const SizedBox(width: 16),
-          Text(
-            '${_bowl.length}',
-            key: const ValueKey('fish_count'),
-            style: const TextStyle(color: NightColors.paper, fontSize: 24, fontWeight: FontWeight.w900),
-          ),
-          const SizedBox(width: 6),
-          // 每進一隻碗就彈一下
-          TweenAnimationBuilder<double>(
-            key: ValueKey('bowl_${_bowl.length}'),
-            tween: Tween(begin: _bowl.isEmpty ? 1 : 1.18, end: 1),
-            duration: const Duration(milliseconds: 250),
-            builder: (context, s, child) => Transform.scale(scale: s, child: child),
-            child: CustomPaint(size: const Size(70, 70), painter: BowlPainter([..._bowl])),
+          SizedBox(
+            height: _itemRow,
+            child: AnimatedBuilder(animation: _frame, builder: (context, _) => _activeItem()),
           ),
         ],
       ),

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:in_app_purchase_storekit/in_app_purchase_storekit.dart';
 
+import 'game/game_booth.dart';
 import 'screens/home_screen.dart';
 import 'screens/splash_screen.dart';
 import 'services/ad_service.dart';
@@ -92,6 +93,9 @@ Future<void> main() async {
             Leaderboard.daily: store.dailyChallengeBest,
             Leaderboard.goldfish: store.fishBestScore,
             Leaderboard.stallIncome: store.stallIncomeTotal,
+            Leaderboard.balloons: store.boothRankedBest(GameBooth.balloons),
+            Leaderboard.rings: store.boothRankedBest(GameBooth.rings),
+            Leaderboard.pinball: store.boothRankedBest(GameBooth.pinball),
           },
         )
       : const NoLeaderboardService();

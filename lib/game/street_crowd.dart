@@ -3,7 +3,7 @@ import 'dart:math';
 import 'stall_customers.dart';
 
 /// 街上可以停下來看看的地方。
-enum StreetSpot { mineLeft, mineRight, cards, cardsRight, fish, coins, balloons, pinball }
+enum StreetSpot { mineLeft, mineRight, cards, cardsRight, fish, champion, coins, balloons, rings, pinball }
 
 /// 某個人逛一趟夜市街：從街頭或街尾走進來，停幾個地方，再走出去。
 class StreetVisit {

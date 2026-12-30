@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:night_market_match/game/fish_shop.dart';
 import 'package:night_market_match/game/goldfish_game.dart';
 import 'package:night_market_match/game/items.dart';
 
@@ -196,6 +197,96 @@ void main() {
     final plain = soak(GoldfishGame(random: Random(1)));
     final thick = soak(GoldfishGame(random: Random(1))..useItem(FishItem.thickNet));
     expect(thick, closeTo(plain * GoldfishGame.thickWear, 1e-9));
+  });
+
+  test('道具：補網膠帶在紙網第一次要破時補回一半，第二次就真的破了', () {
+    final g = GoldfishGame(random: Random(1))..useItem(FishItem.patch);
+    g.fish.clear();
+    g.dip(const Point(50, 50));
+    var tears = 0;
+    for (var i = 0; i < 400 && tears == 0; i++) {
+      if (g.tick(0.1)) {
+        tears++;
+      } else if (g.patched == 1) {
+        expect(g.netsLeft, GoldfishGame.netCount, reason: '補好了，沒有少一支');
+      }
+    }
+    expect(g.patched, 1);
+    expect(tears, 1);
+    expect(g.netsLeft, GoldfishGame.netCount - 1);
+  });
+
+  test('道具：魚飼料讓魚游過來、不怕紙網，時間到就恢復', () {
+    final g = GoldfishGame(random: Random(3), height: 180);
+    const at = Point(50.0, 90.0);
+    double spread() => g.fish.fold(0.0, (s, f) => s + f.at.distanceTo(at)) / g.fish.length;
+    final before = spread();
+    g
+      ..dip(at)
+      ..useItem(FishItem.feed);
+    expect(g.fish.every((f) => f.scared == 0), isTrue, reason: '剛才被水花嚇到的也不怕了');
+    // 紙網在水裡快速晃動也不會嚇跑
+    for (var i = 0; i < 180; i++) {
+      g.moveTo(Point(at.x + (i.isEven ? 3 : -3), at.y));
+      g.tick(1 / 60);
+    }
+    expect(g.fish.every((f) => f.scared == 0), isTrue);
+    expect(spread(), lessThan(before * 0.7), reason: '魚聚到飼料旁邊');
+    g.lift();
+    for (var i = 0; i < 6 * 60; i++) {
+      g.tick(1 / 60);
+    }
+    expect(g.feedLeft, 0);
+    g.dip(at);
+    expect(g.fish.where((f) => f.at.distanceTo(at) <= 15).every((f) => f.scared > 0 || f.kind == FishKind.turtle), isTrue,
+        reason: '飼料吃完又會被水花嚇到');
+  });
+
+  test('道具：招財燈讓稀有魚出現的機會加倍', () {
+    final plain = GoldfishGame(random: Random(1), level: 7);
+    final lamp = GoldfishGame(random: Random(1), level: 7)..useItem(FishItem.luckyLamp);
+    for (final k in [FishKind.gold, FishKind.turtle, FishKind.koi]) {
+      expect(lamp.rareChance(k), closeTo(plain.rareChance(k) * GoldfishGame.luckyRare, 1e-12));
+    }
+  });
+
+  test('裝備：大網框網子變大、防水紙耗損變少、輕巧網框嚇跑距離變短', () {
+    final plain = GoldfishGame(random: Random(1));
+    final geared = GoldfishGame(
+        random: Random(1), gear: {FishGear.bigFrame: 3, FishGear.waterproof: 2, FishGear.calmFrame: 3});
+    expect(plain.netR, GoldfishGame.netRadius);
+    expect(geared.netR, closeTo(GoldfishGame.netRadius * 1.24, 1e-9));
+    expect(geared.wear, closeTo(0.92, 1e-9));
+    geared.useItem(FishItem.thickNet);
+    expect(geared.wear, closeTo(0.92 * GoldfishGame.thickWear, 1e-9), reason: '跟厚紙網疊加');
+
+    // 離網子 24 的魚：沒裝備會被快速晃動嚇跑（嚇跑距離 26），輕巧網框 Lv.3（×0.82）不會
+    bool scaresAt24(Map<FishGear, int> gear) {
+      final g = GoldfishGame(random: Random(1), height: 180, gear: gear);
+      g.fish
+        ..clear()
+        ..add(Goldfish(99, FishKind.red, const Point(74, 90), 0, 0));
+      g.dip(const Point(50, 90));
+      g.fish.single.at = const Point(74, 90);
+      for (var i = 0; i < 10; i++) {
+        g.moveTo(Point(i.isEven ? 49 : 51, 90));
+        g.fish.single.at = const Point(74, 90);
+        g.tick(1 / 60);
+      }
+      return g.fish.single.scared > 0;
+    }
+
+    expect(scaresAt24(const {}), isTrue);
+    expect(scaresAt24(const {FishGear.calmFrame: 3}), isFalse);
+  });
+
+  test('裝備費用與效果說明', () {
+    expect(FishGear.calmFrame.costs, [2000, 4500, 8000]);
+    expect(FishGear.bigFrame.costs, [3000, 7000, 12000]);
+    expect(FishGear.waterproof.costs, [2500, 5000, 9000]);
+    expect([for (final s in netSkins) (s.id, s.price, s.perkPercent)],
+        [('classic', 0, 0), ('bamboo', 1500, 5), ('gold', 3000, 8), ('koi', 5000, 12)]);
+    expect(netSkinById('nope').id, defaultNetSkinId);
   });
 
   group('撈金魚攤等級與新魚', () {

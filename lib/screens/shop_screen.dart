@@ -2,6 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../game/balloon_shop.dart';
+import '../game/pinball_shop.dart';
+import '../game/ring_shop.dart';
+import '../game/fish_shop.dart';
 import '../game/game_booth.dart';
 import '../game/season.dart';
 import '../game/card_skins.dart';
@@ -15,8 +19,10 @@ import '../services/store_purchase_service.dart';
 import '../theme.dart';
 import '../game/stall_decor.dart';
 import '../game/stall_unlock.dart';
+import '../widgets/booth_art.dart';
 import '../widgets/card_widget.dart';
 import '../widgets/coin.dart';
+import '../widgets/goldfish_art.dart' show NetIcon;
 import '../widgets/home_buttons.dart';
 import '../widgets/lanterns.dart';
 import '../widgets/night_scaffold.dart';
@@ -106,8 +112,9 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
   late final TabController _tabs = TabController(
     length: switch (widget.stall) {
       ShopStall.cards => 3,
-      ShopStall.goldfish => 1,
+      ShopStall.goldfish => 3,
       ShopStall.decor => DecorSlot.values.length,
+      ShopStall.balloons || ShopStall.rings || ShopStall.pinball => 3,
       null => _hasTopUpTab ? 2 : 1,
     },
     vsync: this,
@@ -115,6 +122,7 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
       ShopStall.cards => widget.initialTab,
       ShopStall.goldfish => 0,
       ShopStall.decor => 0,
+      ShopStall.balloons || ShopStall.rings || ShopStall.pinball => 0,
       null => _hasTopUpTab ? widget.initialTab : ShopScreen.stallsTab,
     },
   );
@@ -135,6 +143,16 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
     // 撈金魚道具：撈金魚攤開幕前先不賣，免得買了用不到
     if (stall == ShopStall.goldfish && !_store.boothOpen(GameBooth.goldfish)) {
       return _toast(l10n.boothLocked(GameBooth.goldfish.level));
+    }
+    // 射氣球攤的東西：攤位開張前先不賣
+    if (stall == ShopStall.balloons && !_store.boothOpen(GameBooth.balloons)) {
+      return _toast(l10n.boothLocked(GameBooth.balloons.level));
+    }
+    if (stall == ShopStall.rings && !_store.boothOpen(GameBooth.rings)) {
+      return _toast(l10n.boothLocked(GameBooth.rings.level));
+    }
+    if (stall == ShopStall.pinball && !_store.boothOpen(GameBooth.pinball)) {
+      return _toast(l10n.boothLocked(GameBooth.pinball.level));
     }
     if (stall == ShopStall.decor) {
       // 攤位裝潢：要先開攤位、攤車升到解鎖等級
@@ -630,6 +648,9 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
               ShopStall.cards => l10n.street04,
               ShopStall.goldfish => l10n.shop55,
               ShopStall.decor => l10n.shopDecorStall,
+              ShopStall.balloons => l10n.shopBalloonStall,
+              ShopStall.rings => l10n.shopRingStall,
+              ShopStall.pinball => l10n.shopPinballStall,
               null => l10n.shop30,
             },
             style: WoodText.page),
@@ -639,10 +660,7 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
             child: Center(child: CoinBadge(key: const ValueKey('shop_coins'), coins: _store.coins)),
           ),
         ],
-        // 撈金魚攤只有一種東西，不用分頁
-        bottom: widget.stall == ShopStall.goldfish
-            ? null
-            : TabBar(
+        bottom: TabBar(
                 controller: _tabs,
                 labelColor: StreetColors.gold,
                 labelStyle: WoodText.tab,
@@ -664,6 +682,36 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
                     ),
                   ] else if (widget.stall == ShopStall.decor) ...[
                     for (final slot in DecorSlot.values) Tab(key: ValueKey('tab_decor_${slot.name}'), text: slot.label),
+                  ] else if (widget.stall == ShopStall.goldfish) ...[
+                    Tab(text: l10n.shop31),
+                    Tab(key: const ValueKey('tab_fish_gear'), text: l10n.shop32),
+                    Tab(
+                      key: const ValueKey('tab_net_skins'),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [Text(l10n.netSkinTab), const SizedBox(width: 4), _bonusTag(dot: false)],
+                      ),
+                    ),
+                  ] else if (widget.stall == ShopStall.rings || widget.stall == ShopStall.pinball) ...[
+                    Tab(text: l10n.shop31),
+                    Tab(key: ValueKey('tab_${widget.stall!.name}_gear'), text: l10n.shop32),
+                    Tab(
+                      key: ValueKey('tab_${widget.stall!.name}_skins'),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [Text(l10n.dartSkinTab), const SizedBox(width: 4), _bonusTag(dot: false)],
+                      ),
+                    ),
+                  ] else if (widget.stall == ShopStall.balloons) ...[
+                    Tab(text: l10n.shop31),
+                    Tab(text: l10n.shop32),
+                    Tab(
+                      key: const ValueKey('tab_dart_skins'),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [Text(l10n.dartSkinTab), const SizedBox(width: 4), _bonusTag(dot: false)],
+                      ),
+                    ),
                   ] else ...[
                     Tab(key: const ValueKey('tab_stalls'), text: l10n.shop53),
                     if (_hasTopUpTab) Tab(key: const ValueKey('tab_top_up'), text: _open ? l10n.shop34 : l10n.shop03),
@@ -683,15 +731,34 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
                   _itemsTab(),
                   _gearTab(),
                   _skinsTab(),
-                ] else if (widget.stall == ShopStall.goldfish)
-                  _fishItemsTab()
-                else if (widget.stall == ShopStall.decor) ...[
+                ] else if (widget.stall == ShopStall.goldfish) ...[
+                  _fishItemsTab(),
+                  _fishGearTab(),
+                  _netSkinsTab(),
+                ] else if (widget.stall == ShopStall.decor) ...[
                   for (final slot in DecorSlot.values) _decorTab(slot),
+                ] else if (widget.stall == ShopStall.balloons) ...[
+                  _balloonItemsTab(),
+                  _balloonGearTab(),
+                  _dartSkinsTab(),
+                ] else if (widget.stall == ShopStall.rings) ...[
+                  _ringItemsTab(),
+                  _ringGearTab(),
+                  _ringSkinsTab(),
+                ] else if (widget.stall == ShopStall.pinball) ...[
+                  _pinballItemsTab(),
+                  _pinballGearTab(),
+                  _marbleSkinsTab(),
                 ]
                 else ...[
                   _stallsTab(),
                   if (_hasTopUpTab)
-                    _open ? _topUpTab() : ListView(padding: const EdgeInsets.all(16), children: [_adCoinsCard()]),
+                    _open
+                        ? _topUpTab()
+                        : ListView(
+                            padding: const EdgeInsets.all(16),
+                            children: [_renameTicketRow(), const SizedBox(height: 12), _adCoinsCard()],
+                          ),
                 ],
               ]),
             )),
@@ -769,23 +836,39 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        // 順序跟夜市街一樣：自己的攤位（裝潢）、翻牌攤、撈金魚、射氣球、套圈圈、彈珠台
+        _stallCard(ShopStall.decor, l10n.shopDecorStall, _decorStallNote),
+        const SizedBox(height: 12),
         _stallCard(ShopStall.cards, l10n.street04, l10n.shop54),
         const SizedBox(height: 12),
         _stallCard(ShopStall.goldfish, l10n.shop55,
             _store.boothOpen(GameBooth.goldfish) ? l10n.shop56 : l10n.boothLocked(GameBooth.goldfish.level)),
         const SizedBox(height: 12),
-        _stallCard(ShopStall.decor, l10n.shopDecorStall, _decorStallNote),
+        _stallCard(ShopStall.balloons, l10n.shopBalloonStall,
+            _store.boothOpen(GameBooth.balloons) ? l10n.shopBalloonNote : l10n.boothLocked(GameBooth.balloons.level)),
         const SizedBox(height: 12),
-        _row(
-          icon: const TicketIcon(),
-          title: l10n.shop36(l10n.rename06, _store.renameTickets),
-          subtitle: _open ? l10n.rename09 : l10n.rename07,
-          action: _buyButton(const ValueKey('buy_rename_ticket'), renameTicketPriceLabel(widget.purchases),
-              _buying ? null : _buyRenameTicket),
-        ),
+        _stallCard(ShopStall.rings, l10n.shopRingStall,
+            _store.boothOpen(GameBooth.rings) ? l10n.shopRingNote : l10n.boothLocked(GameBooth.rings.level)),
+        const SizedBox(height: 12),
+        _stallCard(ShopStall.pinball, l10n.shopPinballStall,
+            _store.boothOpen(GameBooth.pinball) ? l10n.shopPinballNote : l10n.boothLocked(GameBooth.pinball.level)),
+        // 招牌重置券放在金幣攤；沒有金幣攤分頁的版本才放這裡
+        if (!_hasTopUpTab) ...[
+          const SizedBox(height: 12),
+          _renameTicketRow(),
+        ],
       ],
     );
   }
+
+  /// 招牌重置券（金幣攤第一個；從改店名「去商店買」會直接打開金幣攤）。
+  Widget _renameTicketRow() => _row(
+        icon: const TicketIcon(),
+        title: l10n.shop36(l10n.rename06, _store.renameTickets),
+        subtitle: _open ? l10n.rename09 : l10n.rename07,
+        action: _buyButton(const ValueKey('buy_rename_ticket'), renameTicketPriceLabel(widget.purchases),
+            _buying ? null : _buyRenameTicket),
+      );
 
   Widget _stallCard(ShopStall stall, String title, String subtitle) {
     return PressScale(
@@ -916,7 +999,7 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
     );
   }
 
-  /// 撈金魚攤：備用紙網、厚紙網。
+  /// 撈金魚攤：一次性道具。
   Widget _fishItemsTab() {
     return ListView.separated(
       padding: const EdgeInsets.all(16),
@@ -932,6 +1015,398 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
         );
       },
     );
+  }
+
+  Widget _fishGearTab() {
+    return ListView.separated(
+      padding: const EdgeInsets.all(16),
+      itemCount: FishGear.values.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 10),
+      itemBuilder: (context, i) {
+        final gear = FishGear.values[i];
+        final level = _store.fishGearLevel(gear);
+        final cost = _store.fishGearCost(gear);
+        final next = cost == null ? l10n.shop37 : l10n.shop38(gear.effect(level + 1));
+        return _row(
+          emoji: gear.emoji,
+          title: '${gear.label}  Lv.$level / ${gear.maxLevel}',
+          subtitle: level == 0 ? next : '${gear.effect(level)}\n$next',
+          action: cost == null
+              ? Text(l10n.shop39, style: WoodText.done)
+              : _buyButton(ValueKey('upgrade_fish_${gear.name}'), '🪙 $cost', () => _upgradeFishGear(gear)),
+        );
+      },
+    );
+  }
+
+  Widget _netSkinsTab() {
+    final owned = _store.ownedNetSkins;
+    final equipped = _store.equippedNetSkin;
+    return ListView.separated(
+      padding: const EdgeInsets.all(16),
+      itemCount: netSkins.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 10),
+      itemBuilder: (context, i) {
+        final skin = netSkins[i];
+        final Widget action;
+        if (skin.id == equipped) {
+          action = Text(l10n.shop40, key: ValueKey('net_skin_${skin.id}_used'), style: WoodText.done);
+        } else if (owned.contains(skin.id)) {
+          action = _buyButton(ValueKey('equip_net_${skin.id}'), l10n.shop41, () => _onNetSkin(skin));
+        } else {
+          action = _buyButton(ValueKey('buy_net_${skin.id}'), '🪙 ${skin.price}', () => _onNetSkin(skin));
+        }
+        return _row(
+          key: ValueKey('net_skin_${skin.id}'),
+          icon: NetIcon(torn: false, size: 34, skin: skin),
+          title: skin.name,
+          subtitle: skin.perkPercent > 0 ? '✨ ${l10n.netSkinPerk(skin.perkPercent)}' : l10n.netSkinNoPerk,
+          action: action,
+        );
+      },
+    );
+  }
+
+  Future<void> _upgradeFishGear(FishGear gear) async {
+    final cost = _store.fishGearCost(gear);
+    if (cost == null) return;
+    if (!await _store.upgradeFishGear(gear)) {
+      if (mounted) _notEnough(cost);
+      return;
+    }
+    widget.sounds.play(Sfx.coin);
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _onNetSkin(NetSkin skin) async {
+    if (_store.ownedNetSkins.contains(skin.id)) {
+      await _store.equipNetSkin(skin.id);
+      widget.sounds.play(Sfx.flip);
+    } else {
+      if (!await _store.buyNetSkin(skin)) {
+        if (mounted) _notEnough(skin.price);
+        return;
+      }
+      widget.sounds.play(Sfx.coin);
+    }
+    if (mounted) setState(() {});
+  }
+
+  Widget _balloonItemsTab() {
+    return ListView.separated(
+      padding: const EdgeInsets.all(16),
+      itemCount: BalloonItem.values.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 10),
+      itemBuilder: (context, i) {
+        final item = BalloonItem.values[i];
+        return _row(
+          emoji: item.emoji,
+          title: l10n.shop36(item.label, _store.balloonItemCount(item)),
+          subtitle: item.description,
+          action: _buyButton(ValueKey('buy_balloon_${item.name}'), '🪙 ${item.price}', () => _buyBalloonItem(item)),
+        );
+      },
+    );
+  }
+
+  Widget _balloonGearTab() {
+    return ListView.separated(
+      padding: const EdgeInsets.all(16),
+      itemCount: BalloonGear.values.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 10),
+      itemBuilder: (context, i) {
+        final gear = BalloonGear.values[i];
+        final level = _store.balloonGearLevel(gear);
+        final cost = _store.balloonGearCost(gear);
+        final next = cost == null ? l10n.shop37 : l10n.shop38(gear.effect(level + 1));
+        return _row(
+          emoji: gear.emoji,
+          title: '${gear.label}  Lv.$level / ${gear.maxLevel}',
+          subtitle: level == 0 ? next : '${gear.effect(level)}\n$next',
+          action: cost == null
+              ? Text(l10n.shop39, style: WoodText.done)
+              : _buyButton(ValueKey('upgrade_balloon_${gear.name}'), '🪙 $cost', () => _upgradeBalloonGear(gear)),
+        );
+      },
+    );
+  }
+
+  Widget _dartSkinsTab() {
+    final owned = _store.ownedDartSkins;
+    final equipped = _store.equippedDartSkin;
+    return ListView.separated(
+      padding: const EdgeInsets.all(16),
+      itemCount: dartSkins.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 10),
+      itemBuilder: (context, i) {
+        final skin = dartSkins[i];
+        final Widget action;
+        if (skin.id == equipped) {
+          action = Text(l10n.shop40, key: ValueKey('dart_skin_${skin.id}_used'), style: WoodText.done);
+        } else if (owned.contains(skin.id)) {
+          action = _buyButton(ValueKey('equip_dart_${skin.id}'), l10n.shop41, () => _onDartSkin(skin));
+        } else {
+          action = _buyButton(ValueKey('buy_dart_${skin.id}'), '🪙 ${skin.price}', () => _onDartSkin(skin));
+        }
+        return _row(
+          key: ValueKey('dart_skin_${skin.id}'),
+          icon: SizedBox(
+            width: 30,
+            height: 44,
+            child: CustomPaint(painter: DartIconPainter(skin: skin)),
+          ),
+          title: skin.name,
+          subtitle: skin.perkPercent > 0 ? '✨ ${l10n.dartSkinPerk(skin.perkPercent)}' : l10n.dartSkinNoPerk,
+          action: action,
+        );
+      },
+    );
+  }
+
+  // ---------- 套圈圈攤、彈珠台攤（跟射氣球攤一樣三個分頁） ----------
+
+  Widget _boothItemsTab<T>({
+    required List<T> items,
+    required String Function(T) key,
+    required String Function(T) emoji,
+    required String Function(T) label,
+    required String Function(T) description,
+    required int Function(T) price,
+    required int Function(T) count,
+    required Future<bool> Function(T) buy,
+  }) {
+    return ListView.separated(
+      padding: const EdgeInsets.all(16),
+      itemCount: items.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 10),
+      itemBuilder: (context, i) {
+        final item = items[i];
+        return _row(
+          emoji: emoji(item),
+          title: l10n.shop36(label(item), count(item)),
+          subtitle: description(item),
+          action: _buyButton(ValueKey(key(item)), '🪙 ${price(item)}', () async {
+            if (!await buy(item)) {
+              if (mounted) _notEnough(price(item));
+              return;
+            }
+            widget.sounds.play(Sfx.coin);
+            if (mounted) setState(() {});
+          }),
+        );
+      },
+    );
+  }
+
+  Widget _boothGearTab<T>({
+    required List<T> gears,
+    required String Function(T) key,
+    required String Function(T) emoji,
+    required String Function(T) label,
+    required int Function(T) maxLevel,
+    required String Function(T, int) effect,
+    required int Function(T) level,
+    required int? Function(T) cost,
+    required Future<bool> Function(T) upgrade,
+  }) {
+    return ListView.separated(
+      padding: const EdgeInsets.all(16),
+      itemCount: gears.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 10),
+      itemBuilder: (context, i) {
+        final gear = gears[i];
+        final lv = level(gear);
+        final c = cost(gear);
+        final next = c == null ? l10n.shop37 : l10n.shop38(effect(gear, lv + 1));
+        return _row(
+          emoji: emoji(gear),
+          title: '${label(gear)}  Lv.$lv / ${maxLevel(gear)}',
+          subtitle: lv == 0 ? next : '${effect(gear, lv)}\n$next',
+          action: c == null
+              ? Text(l10n.shop39, style: WoodText.done)
+              : _buyButton(ValueKey(key(gear)), '🪙 $c', () async {
+                  if (!await upgrade(gear)) {
+                    if (mounted) _notEnough(c);
+                    return;
+                  }
+                  widget.sounds.play(Sfx.coin);
+                  if (mounted) setState(() {});
+                }),
+        );
+      },
+    );
+  }
+
+  /// 造型分頁：[prefix] 是按鈕 key 的開頭（例如 ring → buy_ring_gold、equip_ring_classic、ring_skin_gold_used）。
+  Widget _boothSkinsTab<T>({
+    required String prefix,
+    required List<T> skins,
+    required String Function(T) id,
+    required String Function(T) name,
+    required int Function(T) price,
+    required int Function(T) perk,
+    required String Function(int) perkText,
+    required Widget Function(T) icon,
+    required Set<String> Function() owned,
+    required String Function() equipped,
+    required Future<bool> Function(T) buy,
+    required Future<void> Function(String) equip,
+  }) {
+    return ListView.separated(
+      padding: const EdgeInsets.all(16),
+      itemCount: skins.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 10),
+      itemBuilder: (context, i) {
+        final skin = skins[i];
+        final skinId = id(skin);
+        Future<void> onTap() async {
+          if (owned().contains(skinId)) {
+            await equip(skinId);
+            widget.sounds.play(Sfx.flip);
+          } else {
+            if (!await buy(skin)) {
+              if (mounted) _notEnough(price(skin));
+              return;
+            }
+            widget.sounds.play(Sfx.coin);
+          }
+          if (mounted) setState(() {});
+        }
+
+        final Widget action;
+        if (skinId == equipped()) {
+          action = Text(l10n.shop40, key: ValueKey('${prefix}_skin_${skinId}_used'), style: WoodText.done);
+        } else if (owned().contains(skinId)) {
+          action = _buyButton(ValueKey('equip_${prefix}_$skinId'), l10n.shop41, onTap);
+        } else {
+          action = _buyButton(ValueKey('buy_${prefix}_$skinId'), '🪙 ${price(skin)}', onTap);
+        }
+        return _row(
+          key: ValueKey('${prefix}_skin_$skinId'),
+          icon: SizedBox(width: 44, height: 44, child: Center(child: icon(skin))),
+          title: name(skin),
+          subtitle: perk(skin) > 0 ? '✨ ${perkText(perk(skin))}' : l10n.dartSkinNoPerk,
+          action: action,
+        );
+      },
+    );
+  }
+
+  Widget _ringItemsTab() => _boothItemsTab<RingItem>(
+        items: RingItem.values,
+        key: (it) => 'buy_ring_${it.name}',
+        emoji: (it) => it.emoji,
+        label: (it) => it.label,
+        description: (it) => it.description,
+        price: (it) => it.price,
+        count: _store.ringItemCount,
+        buy: _store.buyRingItem,
+      );
+
+  Widget _ringGearTab() => _boothGearTab<RingGear>(
+        gears: RingGear.values,
+        key: (g) => 'upgrade_ring_${g.name}',
+        emoji: (g) => g.emoji,
+        label: (g) => g.label,
+        maxLevel: (g) => g.maxLevel,
+        effect: (g, lv) => g.effect(lv),
+        level: _store.ringGearLevel,
+        cost: _store.ringGearCost,
+        upgrade: _store.upgradeRingGear,
+      );
+
+  Widget _ringSkinsTab() => _boothSkinsTab<RingSkin>(
+        prefix: 'ring',
+        skins: ringSkins,
+        id: (s) => s.id,
+        name: (s) => s.name,
+        price: (s) => s.price,
+        perk: (s) => s.perkPercent,
+        perkText: l10n.ringSkinPerk,
+        // 圈圈疊兩個，看得出這款的配色
+        icon: (s) => Stack(
+          alignment: Alignment.center,
+          children: [
+            Transform.translate(offset: const Offset(-5, -4), child: RingIcon(color: s.colorOf(1), size: 34)),
+            Transform.translate(offset: const Offset(5, 4), child: RingIcon(color: s.colorOf(0), size: 34)),
+          ],
+        ),
+        owned: () => _store.ownedRingSkins,
+        equipped: () => _store.equippedRingSkin,
+        buy: _store.buyRingSkin,
+        equip: _store.equipRingSkin,
+      );
+
+  Widget _pinballItemsTab() => _boothItemsTab<PinballItem>(
+        items: PinballItem.values,
+        key: (it) => 'buy_pinball_${it.name}',
+        emoji: (it) => it.emoji,
+        label: (it) => it.label,
+        description: (it) => it.description,
+        price: (it) => it.price,
+        count: _store.pinballItemCount,
+        buy: _store.buyPinballItem,
+      );
+
+  Widget _pinballGearTab() => _boothGearTab<PinballGear>(
+        gears: PinballGear.values,
+        key: (g) => 'upgrade_pinball_${g.name}',
+        emoji: (g) => g.emoji,
+        label: (g) => g.label,
+        maxLevel: (g) => g.maxLevel,
+        effect: (g, lv) => g.effect(lv),
+        level: _store.pinballGearLevel,
+        cost: _store.pinballGearCost,
+        upgrade: _store.upgradePinballGear,
+      );
+
+  Widget _marbleSkinsTab() => _boothSkinsTab<MarbleSkin>(
+        prefix: 'marble',
+        skins: marbleSkins,
+        id: (s) => s.id,
+        name: (s) => s.name,
+        price: (s) => s.price,
+        perk: (s) => s.perkPercent,
+        perkText: l10n.marbleSkinPerk,
+        icon: (s) => MarbleSticker(size: 48, skin: s),
+        owned: () => _store.ownedMarbleSkins,
+        equipped: () => _store.equippedMarbleSkin,
+        buy: _store.buyMarbleSkin,
+        equip: _store.equipMarbleSkin,
+      );
+
+  Future<void> _buyBalloonItem(BalloonItem item) async {
+    if (!await _store.buyBalloonItem(item)) {
+      if (mounted) _notEnough(item.price);
+      return;
+    }
+    widget.sounds.play(Sfx.coin);
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _upgradeBalloonGear(BalloonGear gear) async {
+    final cost = _store.balloonGearCost(gear);
+    if (cost == null) return;
+    if (!await _store.upgradeBalloonGear(gear)) {
+      if (mounted) _notEnough(cost);
+      return;
+    }
+    widget.sounds.play(Sfx.coin);
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _onDartSkin(DartSkin skin) async {
+    if (_store.ownedDartSkins.contains(skin.id)) {
+      await _store.equipDartSkin(skin.id);
+      widget.sounds.play(Sfx.flip);
+    } else {
+      if (!await _store.buyDartSkin(skin)) {
+        if (mounted) _notEnough(skin.price);
+        return;
+      }
+      widget.sounds.play(Sfx.coin);
+    }
+    if (mounted) setState(() {});
   }
 
   Widget _itemsTab() {
@@ -1111,6 +1586,9 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        // 招牌重置券固定排在金幣攤第一個
+        _renameTicketRow(),
+        const SizedBox(height: 12),
         if (!_store.starterPackBought) ...[
           _starterPackCard(),
           const SizedBox(height: 12),
@@ -1167,7 +1645,7 @@ class _ShopScreenState extends State<ShopScreen> with SingleTickerProviderStateM
 }
 
 /// 商店裡的各攤（記憶翻牌攤、撈金魚攤）。
-enum ShopStall { cards, goldfish, decor }
+enum ShopStall { cards, goldfish, decor, balloons, rings, pinball }
 
 /// 攤位裝潢那一格的圖：自己攤車現在的樣子，大小和 [_StreetStallPicture] 一樣。
 class _DecorStallPicture extends StatelessWidget {
@@ -1185,45 +1663,29 @@ class _DecorStallPicture extends StatelessWidget {
       );
 }
 
-/// 夜市街插畫裡的那一攤（從整張街景裁出來）。
+/// 夜市街上的那一攤（攤位圖，透明背景）：跟攤位裝潢一樣墊夜色、整攤放進去。
 class _StreetStallPicture extends StatelessWidget {
   const _StreetStallPicture(this.stall);
 
   final ShopStall stall;
 
-  // 街景插畫裡各攤的範圍（以圖高 576 計）
-  static const _cropWidth = 210.0;
-  static const _top = 95.0;
-  static const _height = 305.0;
   static const _width = 96.0;
+  static const _height = 305 * 96 / 210;
 
-  double get _left => switch (stall) {
-        ShopStall.cards => 400,
-        ShopStall.goldfish => 622,
-        ShopStall.decor => 0, // 用 [_DecorStallPicture]
+  String get _art => switch (stall) {
+        ShopStall.cards => 'assets/street/booth_cards.png',
+        ShopStall.goldfish => 'assets/street/booth_goldfish.png',
+        ShopStall.decor || ShopStall.balloons => 'assets/street/booth_balloons.png', // 攤位裝潢用 [_DecorStallPicture]
+        ShopStall.rings => 'assets/street/booth_rings.png',
+        ShopStall.pinball => 'assets/street/booth_pinball.png',
       };
 
   @override
-  Widget build(BuildContext context) {
-    const k = _width / _cropWidth;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
-      child: SizedBox(
+  Widget build(BuildContext context) => Container(
         width: _width,
-        height: _height * k,
-        child: Stack(
-          clipBehavior: Clip.hardEdge,
-          children: [
-            Positioned(
-              left: -_left * k,
-              top: -_top * k,
-              width: streetArtWidth * k,
-              height: 576 * k,
-              child: Image(image: streetArtImage(context, streetArtWidth * k), fit: BoxFit.fill, excludeFromSemantics: true),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+        height: _height,
+        decoration: BoxDecoration(color: StreetColors.night, borderRadius: BorderRadius.circular(12)),
+        padding: const EdgeInsets.all(4),
+        child: Image.asset(_art, fit: BoxFit.contain, excludeFromSemantics: true),
+      );
 }

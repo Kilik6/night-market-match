@@ -14,9 +14,20 @@ import 'package:night_market_match/game/card_skins.dart';
 import 'package:night_market_match/game/daily_challenge.dart';
 import 'package:night_market_match/game/endless_game.dart';
 import 'package:night_market_match/game/gear_advice.dart';
+import 'package:night_market_match/game/fish_shop.dart';
 import 'package:night_market_match/game/goldfish_game.dart';
 import 'package:night_market_match/screens/card_modes_screen.dart';
 import 'package:night_market_match/screens/goldfish_screen.dart';
+import 'package:night_market_match/game/balloon_game.dart';
+import 'package:night_market_match/game/balloon_shop.dart';
+import 'package:night_market_match/game/game_booth.dart';
+import 'package:night_market_match/game/pinball_game.dart';
+import 'package:night_market_match/game/pinball_shop.dart';
+import 'package:night_market_match/game/ring_shop.dart';
+import 'package:night_market_match/game/ring_toss_game.dart';
+import 'package:night_market_match/screens/balloon_screen.dart';
+import 'package:night_market_match/screens/pinball_screen.dart';
+import 'package:night_market_match/screens/ring_toss_screen.dart';
 import 'package:night_market_match/game/items.dart';
 import 'package:night_market_match/game/stall.dart';
 import 'package:night_market_match/game/stall_customers.dart';
@@ -294,6 +305,13 @@ class FakeReviewService implements ReviewService {
 
 /// 已經裝了很久、玩過很多局的玩家（評分提示的條件都符合）。
 /// 撈金魚攤已經開幕：走透透過了 4 攤，開幕動畫看過、第一次免費也用掉了。
+/// 射氣球、套圈圈、彈珠台開幕動畫都看過了（存檔的攤位等級、撈金魚等級夠高時，進夜市街才不會先播開幕）。
+const boothsOpened = <String, Object>{
+  'booth_opened_balloons': true,
+  'booth_opened_rings': true,
+  'booth_opened_pinball': true,
+};
+
 const fishOpen = <String, Object>{
   'stars_0': 1,
   'stars_1': 1,
@@ -3352,6 +3370,11 @@ void main() {
   });
 
   group('儲值', () {
+    // 金幣攤第一個是招牌重置券，金幣包在下面，要先往下捲
+    Future<void> scrollToPacks(WidgetTester tester) => tester.scrollUntilVisible(
+        find.byKey(const ValueKey('pack_coins_90')), 200,
+        scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).last);
+
     Future<void> pumpShop(WidgetTester tester,
         {Map<String, Object> saved = const {},
         PurchaseService? purchases,
@@ -3441,6 +3464,8 @@ void main() {
           reason: '金幣數字在膠囊裡');
       await tapAndSettle(tester, find.byKey(const ValueKey('top_up')));
       expect(find.text('夜市商店'), findsOneWidget);
+      expect(find.byKey(const ValueKey('buy_rename_ticket')), findsOneWidget, reason: '招牌重置券排第一個');
+      await scrollToPacks(tester);
       expect(find.text('永久移除廣告'), findsOneWidget);
       expect(find.text('一把零錢'), findsOneWidget);
       final firstPack = find.ancestor(of: find.text('一把零錢'), matching: find.byType(Row)).last;
@@ -3450,6 +3475,7 @@ void main() {
 
     testWidgets('買金幣：加進存檔並提示獲得多少', (tester) async {
       await pumpShop(tester, saved: const {'coins': 50});
+      await scrollToPacks(tester);
       await tester.tap(find.byKey(const ValueKey('pack_coins_90')));
       await tester.pump();
       expect(store.coins, 50 + 3100);
@@ -3910,6 +3936,38 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('商店的撈金魚攤：升級裝備、買網框（買了直接裝上、可以換回），網框加成疊在卡背加成上', (tester) async {
+      await pumpShop(tester,
+          tab: ShopScreen.stallsTab, saved: {...fishOpen, 'coins': 2000 + 1500, 'starter_offer_shown': true});
+      final cardPerk = store.skinBonusPercent(CoinSource.goldfish);
+      await tapAndSettle(tester, find.byKey(const ValueKey('shop_goldfish_stall')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('tab_fish_gear')));
+      expect(find.text('輕巧網框  Lv.0 / 3'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('upgrade_fish_calmFrame')));
+      await tester.pump();
+      expect(store.fishGearLevel(FishGear.calmFrame), 1);
+      expect(store.fishGear[FishGear.calmFrame], 1);
+      expect(find.text('輕巧網框  Lv.1 / 3'), findsOneWidget);
+      expect(store.coins, 1500);
+
+      await tapAndSettle(tester, find.byKey(const ValueKey('tab_net_skins')));
+      expect(find.byKey(const ValueKey('net_skin_classic_used')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('buy_net_bamboo')));
+      await tester.pump();
+      expect(store.coins, 0);
+      expect(store.equippedNetSkin, 'bamboo', reason: '買了直接裝上');
+      expect(store.skinBonusPercent(CoinSource.goldfish), cardPerk + 5);
+      expect(store.netSkinBonus(100), 5);
+      expect(find.byKey(const ValueKey('net_skin_bamboo_used')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('buy_net_gold')));
+      await tester.pump();
+      expect(store.ownedNetSkins, isNot(contains('gold')), reason: '金幣不夠');
+      await tester.tap(find.byKey(const ValueKey('equip_net_classic')));
+      await tester.pump();
+      expect(store.equippedNetSkin, 'classic');
+      expect(store.skinBonusPercent(CoinSource.goldfish), cardPerk);
+    });
+
     testWidgets('撈金魚攤開幕前：商店的撈金魚道具先鎖著', (tester) async {
       await pumpShop(tester, tab: ShopScreen.stallsTab, saved: {'coins': 500, 'starter_offer_shown': true});
       expect(find.text('🔒 走透透過第 4 攤開放'), findsOneWidget);
@@ -3926,7 +3984,7 @@ void main() {
       });
       await tapAndSettle(tester, find.byKey(const ValueKey('shop_goldfish_stall')));
       expect(find.text('撈金魚攤'), findsOneWidget);
-      expect(find.byType(Tab), findsNothing, reason: '只有一種東西不用分頁');
+      expect(find.byType(Tab), findsNWidgets(3), reason: '道具、裝備、網框三個分頁');
       await tester.tap(find.byKey(const ValueKey('buy_fish_spareNet')));
       await tester.pump();
       expect(store.fishItemCount(FishItem.spareNet), 1);
@@ -3941,6 +3999,127 @@ void main() {
       await settle(tester);
       expect(find.text('撈金魚攤'), findsNothing);
       expect(find.text('一把零錢'), findsOneWidget);
+    });
+
+    testWidgets('夜市攤位的順序跟夜市街一樣：攤位裝潢、翻牌攤、撈金魚、射氣球', (tester) async {
+      await pumpShop(tester, tab: ShopScreen.stallsTab, saved: {...boothsOpened});
+      final list = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).last;
+      final tops = <double>[];
+      for (final stall in ['decor', 'cards', 'goldfish', 'balloons']) {
+        final card = find.byKey(ValueKey('shop_${stall}_stall'));
+        await tester.scrollUntilVisible(card, 100, scrollable: list);
+        tops.add(tester.getTopLeft(card).dy + tester.state<ScrollableState>(list).position.pixels);
+      }
+      expect(tops, orderedEquals([...tops]..sort()));
+      expect(find.byKey(const ValueKey('buy_rename_ticket')), findsNothing, reason: '招牌重置券在金幣攤');
+    });
+
+    testWidgets('射氣球攤開張前：商店的射氣球攤先鎖著', (tester) async {
+      await pumpShop(tester, tab: ShopScreen.stallsTab, saved: {'coins': 500, 'starter_offer_shown': true});
+      final card = find.byKey(const ValueKey('shop_balloons_stall'));
+      await tester.scrollUntilVisible(card, 200,
+          scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).last);
+      await tapAndSettle(tester, card);
+      expect(find.text('射氣球攤'), findsOneWidget, reason: '沒有打開射氣球攤，還在攤位列表');
+      expect(find.byKey(const ValueKey('tab_dart_skins')), findsNothing);
+    });
+
+    testWidgets('射氣球攤商店：買道具、升級裝備、買飛鏢造型直接裝上，加成只算射氣球的金幣', (tester) async {
+      await pumpShop(tester, stall: ShopStall.balloons, saved: {'coins': 9000, 'starter_offer_shown': true});
+      expect(find.text('射氣球攤'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('buy_balloon_extraDarts')));
+      await tester.pump();
+      expect(store.balloonItemCount(BalloonItem.extraDarts), 1);
+      expect(find.text('加購飛鏢（持有 1）'), findsOneWidget);
+      expect(store.coins, 9000 - BalloonItem.extraDarts.price);
+
+      await tapAndSettle(tester, find.text('裝備'));
+      await tester.tap(find.byKey(const ValueKey('upgrade_balloon_dartBag')));
+      await tester.pump();
+      expect(store.balloonGearLevel(BalloonGear.dartBag), 1);
+      expect(find.text('鏢袋  Lv.1 / 3'), findsOneWidget);
+
+      await tapAndSettle(tester, find.byKey(const ValueKey('tab_dart_skins')));
+      expect(find.byKey(const ValueKey('dart_skin_classic_used')), findsOneWidget);
+      expect(store.skinBonusPercent(CoinSource.balloons), 0);
+      await tester.tap(find.byKey(const ValueKey('buy_dart_bamboo')));
+      await tester.pump();
+      expect(store.ownedDartSkins, contains('bamboo'));
+      expect(store.equippedDartSkin, 'bamboo', reason: '買了直接裝上');
+      expect(store.skinBonusPercent(CoinSource.balloons), 5);
+      expect(store.skinBonusPercent(CoinSource.rings), store.skinCollectionPercent, reason: '飛鏢造型只加射氣球');
+      expect(find.byKey(const ValueKey('dart_skin_bamboo_used')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('equip_dart_classic')));
+      await tester.pump();
+      expect(store.equippedDartSkin, 'classic');
+      expect(store.skinBonusPercent(CoinSource.balloons), 0);
+      // 買不起
+      final before = store.coins;
+      await tester.tap(find.byKey(const ValueKey('buy_dart_flame')));
+      await tester.pump();
+      expect(store.ownedDartSkins, isNot(contains('flame')));
+      expect(store.coins, before);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('套圈圈攤商店：買道具、升級裝備、買圈圈造型直接裝上，加成只算套圈圈的金幣', (tester) async {
+      await pumpShop(tester, stall: ShopStall.rings, saved: {'coins': 9000, 'starter_offer_shown': true});
+      expect(find.text('套圈圈攤'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('buy_ring_extraRings')));
+      await tester.pump();
+      expect(store.ringItemCount(RingItem.extraRings), 1);
+      expect(find.text('加購圈圈（持有 1）'), findsOneWidget);
+      expect(store.coins, 9000 - RingItem.extraRings.price);
+
+      await tapAndSettle(tester, find.byKey(const ValueKey('tab_rings_gear')));
+      await tester.tap(find.byKey(const ValueKey('upgrade_ring_ringBag')));
+      await tester.pump();
+      expect(store.ringGearLevel(RingGear.ringBag), 1);
+      expect(find.text('圈圈袋  Lv.1 / 2'), findsOneWidget);
+
+      await tapAndSettle(tester, find.byKey(const ValueKey('tab_rings_skins')));
+      expect(find.byKey(const ValueKey('ring_skin_classic_used')), findsOneWidget);
+      expect(store.skinBonusPercent(CoinSource.rings), 0);
+      await tester.tap(find.byKey(const ValueKey('buy_ring_bamboo')));
+      await tester.pump();
+      expect(store.equippedRingSkin, 'bamboo', reason: '買了直接裝上');
+      expect(store.skinBonusPercent(CoinSource.rings), 5);
+      expect(store.skinBonusPercent(CoinSource.balloons), 0, reason: '圈圈造型只加套圈圈');
+      await tester.tap(find.byKey(const ValueKey('equip_ring_classic')));
+      await tester.pump();
+      expect(store.equippedRingSkin, 'classic');
+      // 買不起
+      final before = store.coins;
+      await tester.tap(find.byKey(const ValueKey('buy_ring_neon')));
+      await tester.pump();
+      expect(store.ownedRingSkins, isNot(contains('neon')));
+      expect(store.coins, before);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('彈珠台攤商店：買道具、升級裝備、買彈珠造型，加成跟卡背疊加', (tester) async {
+      await pumpShop(tester, stall: ShopStall.pinball, saved: {'coins': 9000, 'starter_offer_shown': true});
+      expect(find.text('彈珠台攤'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('buy_pinball_bigPockets')));
+      await tester.pump();
+      expect(store.pinballItemCount(PinballItem.bigPockets), 1);
+      expect(store.coins, 9000 - PinballItem.bigPockets.price);
+
+      await tapAndSettle(tester, find.byKey(const ValueKey('tab_pinball_gear')));
+      await tester.tap(find.byKey(const ValueKey('upgrade_pinball_magnetPockets')));
+      await tester.pump();
+      expect(store.pinballGearLevel(PinballGear.magnetPockets), 1);
+      expect(find.text('磁鐵洞口  Lv.1 / 3'), findsOneWidget);
+
+      await tapAndSettle(tester, find.byKey(const ValueKey('tab_pinball_skins')));
+      final base = store.skinBonusPercent(CoinSource.pinball);
+      await tester.tap(find.byKey(const ValueKey('buy_marble_gold')));
+      await tester.pump();
+      expect(store.equippedMarbleSkin, 'gold');
+      expect(store.skinBonusPercent(CoinSource.pinball), base + 8, reason: '卡背加成再加彈珠造型');
+      expect(store.marbleSkinBonus(100), 8);
+      expect(find.byKey(const ValueKey('marble_skin_gold_used')), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('卡背分頁的價格用黃色金幣圖示，不是 🪙 表情符號', (tester) async {
@@ -5073,9 +5252,16 @@ void main() {
     testWidgets('沒開放內購的版本（Android）：招牌重置券用 10000 金幣買；重設進度不會清掉券', (tester) async {
       await setUpStore(tester, {'stall_name': '阿嬤的雞排', 'coins': 10500});
       await tester.pumpWidget(MaterialApp(
-        home: ShopScreen(store: store, sounds: sounds, purchases: const ClosedPurchaseService(), ads: ads),
+        home: ShopScreen(
+            store: store,
+            sounds: sounds,
+            purchases: const ClosedPurchaseService(),
+            ads: ads,
+            initialTab: ShopScreen.stallsTab),
       ));
       await settle(tester);
+      expect(find.byKey(const ValueKey('buy_rename_ticket')), findsNothing, reason: '券在金幣攤，不在夜市攤位');
+      await tapAndSettle(tester, find.byKey(const ValueKey('tab_top_up')));
       expect(findCoinText('🪙 10000'), findsOneWidget);
       expect(find.textContaining('NT\$'), findsNothing);
       await tapAndSettle(tester, find.byKey(const ValueKey('buy_rename_ticket')));
@@ -5384,6 +5570,8 @@ void main() {
       expect(find.byKey(const ValueKey('start_fish')), findsOneWidget);
 
       await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_pinball')));
+      expect(find.textContaining('彈珠台準備中！你的攤位升到 Lv3 就開幕'), findsOneWidget);
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_soonB')));
       expect(find.textContaining('這攤還沒開張'), findsOneWidget);
       expect(find.byKey(const ValueKey('street_right')), findsNothing, reason: '走到街尾沒有右箭頭');
 
@@ -5632,6 +5820,26 @@ void main() {
     }
 
     String dateKey(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+    final flagTops = <int, double>{};
+    for (final level in [10, 13, 30]) {
+      testWidgets('多層樓外觀：擂台小旗子跟著屋頂往上（Lv.$level）', (tester) async {
+        await pumpHome(tester, saved: {
+          ...boothsOpened,
+          'stall_last': DateTime.now().toIso8601String(),
+          'stall_menu': ['chicken_cutlet'],
+          'stall_stock': 0,
+          'stall_level': level,
+        });
+        await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+        await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_mine')));
+        flagTops[level] = tester.getTopLeft(find.byKey(const ValueKey('street_rival_on'))).dy;
+        if (level == 13) expect(flagTops[13], flagTops[10], reason: '老字號店舖的屋頂比旗子低，不用移');
+        if (level == 30) expect(flagTops[30], lessThan(flagTops[10]! - 30), reason: '雞排總部的旗子跟著屋頂往上');
+        await tapAndSettle(tester, find.byKey(const ValueKey('open_stall')));
+        expect(tester.takeException(), isNull);
+      });
+    }
 
     testWidgets('隔壁攤擂台：攤位頁有本週擂台卡片，夜市街攤位旁插小旗子', (tester) async {
       await pumpHome(tester, saved: {
@@ -6294,18 +6502,31 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    test('攤位外觀：Lv.4、Lv.7、Lv.10 各換一次', () {
+    test('攤位外觀：Lv.4、7、10，之後每三級和 Lv.30 各換一次', () {
       expect([
         for (var lv = 1; lv <= StallStats.maxLevel; lv++) StallLook.of(lv)
       ], [
         StallLook.cart, StallLook.cart, StallLook.cart, //
         StallLook.bigCart, StallLook.bigCart, StallLook.bigCart, //
-        StallLook.shop, StallLook.shop, StallLook.shop, StallLook.famous,
+        StallLook.shop, StallLook.shop, StallLook.shop, //
+        StallLook.famous, StallLook.famous, StallLook.famous, //
+        StallLook.oldShop, StallLook.oldShop, StallLook.oldShop, //
+        StallLook.goldTower, StallLook.goldTower, StallLook.goldTower, //
+        StallLook.brickHouse, StallLook.brickHouse, StallLook.brickHouse, //
+        StallLook.baroque, StallLook.baroque, StallLook.baroque, //
+        StallLook.neon, StallLook.neon, StallLook.neon, //
+        StallLook.pagoda, StallLook.pagoda, StallLook.headquarters,
       ]);
+      for (final look in StallLook.values.skip(1)) {
+        expect(look.label, isNotEmpty);
+        expect(look.signOnArt, isNotNull);
+        expect(look.streetRect.bottom, closeTo(960 / 4096 * 1728, 0.01), reason: '${look.name}：街上的圖底部都切齊地面');
+      }
+      expect(StallLook.headquarters.label, '雞排總部');
     });
 
     testWidgets('我的攤位：升到 Lv.4 換成大攤車，招牌寫攤位名稱，回夜市街也換了', (tester) async {
-      await pumpHome(tester, saved: {
+      await pumpHome(tester, saved: {...boothsOpened, 
         'coins': 5000,
         'stall_last': DateTime.now().toIso8601String(),
         'stall_menu': ['chicken_cutlet'],
@@ -6482,7 +6703,7 @@ void main() {
     });
 
     testWidgets('新玩家分階段解鎖：攤車 Lv.4 突發事件、Lv.7 裝潢、Lv.10 擂台；變身後跳提示、手指帶去分頁', (tester) async {
-      await pumpHome(tester, saved: {
+      await pumpHome(tester, saved: {...boothsOpened, 
         'stall_unlock_checked': true,
         'stall_order_next': '',
         'coins': 100000,
@@ -6546,7 +6767,7 @@ void main() {
     });
 
     testWidgets('裝潢加人氣上限：買過才看得到加多少；湊兩件發現隱藏搭配、三件湊齊；人氣第一次破 100% 慶祝', (tester) async {
-      await pumpHome(tester, saved: {
+      await pumpHome(tester, saved: {...boothsOpened, 
         'stall_order_next': '',
         'coins': 10000,
         'stall_last': DateTime.now().toIso8601String(),
@@ -6634,6 +6855,39 @@ void main() {
       return '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
     }
 
+    testWidgets('夜市街：撈金魚攤、射氣球攤、金幣攤標題旁的商店按鈕直接打開這攤的商店；沒道具可賣的攤位沒有', (tester) async {
+      // 走透透過了 6 攤：撈金魚、射氣球都開幕了
+      await pumpHome(tester,
+          saved: {...boothsOpened, ...fishOpen, 'stars_4': 1, 'stars_5': 1, 'stall_last': twoHoursAgo()});
+      expect(store.boothOpen(GameBooth.balloons), isTrue);
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_fish')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_shop_fish')));
+      expect(find.byType(ShopScreen), findsOneWidget);
+      expect(find.byKey(const ValueKey('buy_fish_feed')), findsOneWidget, reason: '撈金魚攤的道具');
+      await tester.pageBack();
+      await settle(tester);
+      expect(find.byType(ShopScreen), findsNothing);
+
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_balloons')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_shop_balloons')));
+      expect(find.byKey(const ValueKey('buy_balloon_scope')), findsOneWidget, reason: '射氣球攤的道具');
+      await tester.pageBack();
+      await settle(tester);
+      // 金幣攤：打開商店的金幣攤分頁
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_coins')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_shop_coins')));
+      expect(find.byType(ShopScreen), findsOneWidget);
+      expect(tester.widget<TabBar>(find.byType(TabBar)).controller!.index, ShopScreen.topUpTab);
+      await tester.pageBack();
+      await settle(tester);
+
+      for (final none in ['rings', 'pinball', 'cards', 'mine']) {
+        await tapAndSettle(tester, find.byKey(ValueKey('street_dot_$none')));
+        expect(find.byKey(ValueKey('street_shop_$none')), findsNothing, reason: '$none 沒有攤位商店按鈕');
+      }
+    });
+
     testWidgets('遊戲券：有送的直接用；用完跳出視窗，可以取消、看廣告換、花金幣買', (tester) async {
       await pumpHome(tester, saved: {...fishOpen, 'coins': 60, 'daily_ad_ticket_free': '${todayKey()}|2'});
       await tapAndSettle(tester, find.byKey(const ValueKey('play')));
@@ -6648,6 +6902,7 @@ void main() {
       expect(store.playTickets, 0);
       tester.state<GoldfishScreenState>(find.byType(GoldfishScreen)).game.started = true; // 玩過了，離開不退券
       await tapAndSettle(tester, find.byKey(const ValueKey('back')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('confirm_leave')));
       await settle(tester);
 
       // 沒有券：跳出視窗，取消就不進去
@@ -6665,6 +6920,7 @@ void main() {
       expect(store.playTickets, 0, reason: '換到的那張用掉了');
       tester.state<GoldfishScreenState>(find.byType(GoldfishScreen)).game.started = true; // 玩過了，離開不退券
       await tapAndSettle(tester, find.byKey(const ValueKey('back')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('confirm_leave')));
       await settle(tester);
 
       // 花 50 金幣買一張
@@ -6674,6 +6930,7 @@ void main() {
       expect(store.coins, 10);
       tester.state<GoldfishScreenState>(find.byType(GoldfishScreen)).game.started = true; // 玩過了，離開不退券
       await tapAndSettle(tester, find.byKey(const ValueKey('back')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('confirm_leave')));
       await settle(tester);
 
       // 金幣不夠：買的按鈕不能按，只能看廣告
@@ -6715,6 +6972,9 @@ void main() {
 
       // 撈到東西後按返回：先結算
       await tester.tap(find.byKey(const ValueKey('back')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const ValueKey('booth_leave_dialog')), findsOneWidget, reason: '玩到一半先問');
+      await tester.tap(find.byKey(const ValueKey('confirm_leave')));
       for (var i = 0; i < 16; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
@@ -6741,11 +7001,63 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('撈金魚：標題右邊的？打開完整說明，按水面先關掉說明、不會下網', (tester) async {
+      await openFish(tester, {'coins': 100});
+      expect(find.byKey(const ValueKey('booth_hint')), findsNothing);
+      final title = tester.getRect(find.text('撈金魚').first);
+      final help = tester.getRect(find.byKey(const ValueKey('booth_help')));
+      expect(help.left, greaterThan(title.right - 1), reason: '？在標題右邊');
+
+      await tester.tap(find.byKey(const ValueKey('booth_help')));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('booth_hint')), findsOneWidget);
+      expect(find.text('紙泡久了會破，動太快魚會嚇跑'), findsOneWidget);
+      expect(find.byKey(const ValueKey('fish_hint')), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('fish_pool')));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('booth_hint')), findsNothing);
+      expect(find.byKey(const ValueKey('fish_hint')), findsOneWidget, reason: '還沒開始');
+      expect(find.byKey(const ValueKey('booth_help')), findsOneWidget);
+
+      await scoop(tester);
+      expect(find.byKey(const ValueKey('booth_help')), findsNothing, reason: '開始後收起來');
+    });
+
+    testWidgets('撈金魚玩到一半按返回：先問要不要回夜市街，按繼續玩不結算、時間停住', (tester) async {
+      await openFish(tester, {'coins': 100});
+      await scoop(tester);
+      final game = tester.state<GoldfishScreenState>(find.byType(GoldfishScreen)).game;
+      await tester.tap(find.byKey(const ValueKey('back')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('確定要返回夜市街嗎？'), findsOneWidget);
+      expect(find.text('這局會直接結算，剩下的就不能玩了。'), findsOneWidget);
+      final left = game.timeLeft;
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(game.timeLeft, left, reason: '確認框開著時暫停');
+
+      await tester.tap(find.byKey(const ValueKey('booth_leave_cancel')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const ValueKey('booth_leave_dialog')), findsNothing);
+      expect(game.isEnded, isFalse, reason: '繼續玩');
+      expect(find.byType(GoldfishScreen), findsOneWidget);
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(game.timeLeft, lessThan(left), reason: '繼續計時');
+    });
+
     testWidgets('撈金魚排行榜：結算送出這局得分（不含廣告加倍），右上角按鈕打開撈金魚排行榜', (tester) async {
       final board = FakeLeaderboardService();
       await openFish(tester, {'coins': 100}, leaderboards: board);
       await scoop(tester);
       await tester.tap(find.byKey(const ValueKey('back')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const ValueKey('booth_leave_dialog')), findsOneWidget, reason: '玩到一半先問');
+      await tester.tap(find.byKey(const ValueKey('confirm_leave')));
       for (var i = 0; i < 16; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
@@ -6767,7 +7079,7 @@ void main() {
       expect(find.text('×2'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('fish_item_spareNet')));
       await tester.pump();
-      expect(find.text('✓ ×2'), findsOneWidget, reason: '選上了');
+      expect(find.text('✓2'), findsOneWidget, reason: '選上了');
       expect(store.fishItemCount(FishItem.spareNet), 2, reason: '還沒開始不扣');
 
       await scoop(tester);
@@ -6780,6 +7092,9 @@ void main() {
       expect(store.dailyProgress('item'), 1, reason: '算進每日任務的使用道具');
 
       await tester.tap(find.byKey(const ValueKey('back')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const ValueKey('booth_leave_dialog')), findsOneWidget, reason: '玩到一半先問');
+      await tester.tap(find.byKey(const ValueKey('confirm_leave')));
       for (var i = 0; i < 16; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
@@ -6797,7 +7112,7 @@ void main() {
 
     testWidgets('撈金魚道具：沒有就看廣告領一個並選上（一局一次）；厚紙網比較耐用', (tester) async {
       await openFish(tester, {'coins': 100});
-      expect(find.text('▶ 看廣告領'), findsNWidgets(2));
+      expect(find.text('▶'), findsNWidgets(FishItem.values.length), reason: '沒有的道具都可以看廣告領');
       ads.rewardSucceeds = false;
       await tester.tap(find.byKey(const ValueKey('fish_item_thickNet')));
       await settle(tester);
@@ -6807,7 +7122,7 @@ void main() {
       await settle(tester);
       expect(ads.rewardedShown, 2);
       expect(store.fishItemCount(FishItem.thickNet), 1);
-      expect(find.text('✓ ×1'), findsOneWidget);
+      expect(find.text('✓1'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('fish_item_spareNet')));
       await settle(tester);
       expect(ads.rewardedShown, 2, reason: '一局只能看一次廣告領道具');
@@ -6855,7 +7170,7 @@ void main() {
     });
 
     testWidgets('攤車升級但外觀沒變就不慶祝；減少動態效果時直接換外觀', (tester) async {
-      await pumpHome(tester, saved: {
+      await pumpHome(tester, saved: {...boothsOpened, 
         'coins': 9000,
         'stall_last': DateTime.now().toIso8601String(),
         'stall_menu': ['chicken_cutlet'],
@@ -6922,7 +7237,7 @@ void main() {
       await tapOpenStall(tester);
       expect(find.byType(StallScreen), findsOneWidget);
       await tapAndSettle(tester, find.byKey(const ValueKey('top_up')));
-      expect(find.text('一把零錢'), findsOneWidget, reason: '直接到儲值分頁');
+      expect(find.byKey(const ValueKey('buy_rename_ticket')), findsOneWidget, reason: '直接到儲值分頁');
       await store.addCoins(100); // 在商店買了金幣
       await tester.pageBack();
       await settle(tester);
@@ -7241,7 +7556,7 @@ void main() {
 
     testWidgets('夜市街撈金魚看板：標題旁邊顯示攤位等級，點了有說明，開幕前不顯示', (tester) async {
       // 玩過撈金魚的老玩家（直接算開幕），累計撈到 85 隻是 Lv.3
-      await pumpHome(tester, saved: {'fish_rounds': 3, 'fish_caught_red': 60, 'fish_caught_calico': 25});
+      await pumpHome(tester, saved: {...boothsOpened, 'fish_rounds': 3, 'fish_caught_red': 60, 'fish_caught_calico': 25});
       await tapAndSettle(tester, find.byKey(const ValueKey('play')));
       await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_fish')));
       expect(tester.widget<Text>(find.descendant(of: find.byKey(const ValueKey('street_fish_level')), matching: find.byType(Text))).data,
@@ -7262,6 +7577,474 @@ void main() {
       await tapAndSettle(tester, find.byKey(const ValueKey('street_dot_cards')));
       expect(find.byKey(const ValueKey('street_fish_level')), findsNothing, reason: '別的攤位沒有');
     });
+
+    // ── 射氣球、套圈圈、彈珠台 ──────────────────────────────
+
+    /// 三攤都開幕了（開幕動畫看過、免費玩用掉）。
+    const allBooths = <String, Object>{
+      ...fishOpen,
+      'stars_4': 1,
+      'stars_5': 1,
+      'fish_caught_red': 80,
+      'stall_level': 3,
+      ...boothsOpened,
+      'booth_free_balloons': true,
+      'booth_free_rings': true,
+      'booth_free_pinball': true,
+    };
+
+    Future<void> walkTo(WidgetTester tester, String stall) async {
+      await tester.tap(find.byKey(ValueKey('street_dot_$stall')));
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    Future<void> openBoothGame(WidgetTester tester, String stall,
+        {Map<String, Object> saved = const {}, LeaderboardService leaderboards = const NoLeaderboardService()}) async {
+      await pumpHome(tester, saved: {...allBooths, 'stall_last': twoHoursAgo(), ...saved}, leaderboards: leaderboards);
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      await walkTo(tester, stall);
+      await tapAndSettle(tester, find.byKey(ValueKey('start_$stall')));
+    }
+
+    Future<void> untilResult(WidgetTester tester) async {
+      for (var i = 0; i < 60 && find.byType(ResultDialog).evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.byType(ResultDialog), findsOneWidget);
+    }
+
+    testWidgets('套圈圈：開局前選加購圈圈，丟出第一個就用掉，這局多 3 個圈圈', (tester) async {
+      await openBoothGame(tester, 'rings', saved: {'ring_item_extraRings': 1, 'booth_rounds_rings': 1});
+      final st = tester.state<RingTossScreenState>(find.byType(RingTossScreen));
+      expect(find.text('▶ 看廣告領'), findsOneWidget, reason: '沒有大圈圈：看廣告領');
+      await tester.tap(find.byKey(const ValueKey('ring_item_extraRings')));
+      await tester.pump();
+      expect(find.text('✓ ×1'), findsOneWidget);
+      await tester.fling(find.byKey(const ValueKey('ring_field')), const Offset(0, -300), 1800);
+      await tester.pump();
+      expect(st.game.totalRings, RingTossGame.ringsPerRound + RingItem.extraCount);
+      expect(st.game.ringsLeft, RingTossGame.ringsPerRound + RingItem.extraCount - 1);
+      expect(store.ringItemCount(RingItem.extraRings), 0);
+      expect(find.byKey(const ValueKey('ring_item_extraRings')), findsNothing, reason: '開始後換成用了什麼');
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('彈珠台：彈珠袋多一顆；選加購彈珠，射出第一顆就用掉', (tester) async {
+      await openBoothGame(tester, 'pinball',
+          saved: {'pinball_item_extraBalls': 1, 'pinball_gear_ballBag': 1, 'booth_rounds_pinball': 1});
+      final st = tester.state<PinballScreenState>(find.byType(PinballScreen));
+      expect(st.game.ballsLeft, PinballGame.ballsPerRound + 1, reason: '彈珠袋 Lv.1');
+      await tester.tap(find.byKey(const ValueKey('pinball_item_extraBalls')));
+      await tester.pump();
+      final board = find.byKey(const ValueKey('pinball_board'));
+      await tester.drag(board, const Offset(0, 4));
+      await tester.pump();
+      expect(store.pinballItemCount(PinballItem.extraBalls), 1, reason: '拉太小沒發射，道具還在');
+      await tester.drag(board, const Offset(0, 160));
+      await tester.pump();
+      expect(st.game.rolling, isTrue);
+      expect(st.game.ballsLeft, PinballGame.ballsPerRound + 1 + PinballItem.extraCount - 1);
+      expect(store.pinballItemCount(PinballItem.extraBalls), 0);
+      for (var i = 0; i < 160 && st.game.rolling; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('夜市街：套圈圈、彈珠台開幕後，標題旁的商店按鈕打開這攤的商店', (tester) async {
+      await pumpHome(tester, saved: {...allBooths, 'stall_last': twoHoursAgo()});
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      for (final (stall, buy) in [('rings', 'buy_ring_bigRing'), ('pinball', 'buy_pinball_extraBalls')]) {
+        await walkTo(tester, stall);
+        await tapAndSettle(tester, find.byKey(ValueKey('street_shop_$stall')));
+        expect(find.byKey(ValueKey(buy)), findsOneWidget, reason: '$stall 攤的道具');
+        await tester.pageBack();
+        await settle(tester);
+      }
+    });
+
+    for (final withItem in [false, true]) {
+      testWidgets('套圈圈排行榜：${withItem ? '用了道具的局不送' : '沒用道具的局送出這局金幣'}，頂部按鈕打開套圈圈排行榜',
+          (tester) async {
+        final board = FakeLeaderboardService();
+        await openBoothGame(tester, 'rings',
+            saved: {'booth_rounds_rings': 1, if (withItem) 'ring_item_bigRing': 1}, leaderboards: board);
+        final st = tester.state<RingTossScreenState>(find.byType(RingTossScreen));
+        await tapAndSettle(tester, find.byKey(const ValueKey('booth_leaderboard')));
+        expect(board.shown, [Leaderboard.rings]);
+        if (withItem) {
+          await tester.tap(find.byKey(const ValueKey('ring_item_bigRing')));
+          await tester.pump();
+          await tester.fling(find.byKey(const ValueKey('ring_field')), const Offset(0, -300), 1800);
+          await tester.pump();
+        }
+        // 剩下的圈圈都丟中獎品
+        while (st.game.ringsLeft > 0) {
+          final t = st.game.targets.firstWhere((t) => !t.won && !st.game.flying.any((f) => f.to == t.at));
+          st.game.tossTo(t.at);
+          for (var i = 0; i < 16; i++) {
+            await tester.pump(const Duration(milliseconds: 50));
+          }
+        }
+        await untilResult(tester);
+        final coins = st.game.coins;
+        expect(coins, greaterThan(0));
+        expect(store.boothBest(GameBooth.rings), coins);
+        if (withItem) {
+          expect(board.submitted, isEmpty);
+          expect(store.boothRankedBest(GameBooth.rings), 0, reason: '用了道具不算排行榜紀錄');
+        } else {
+          expect(board.submitted, [(Leaderboard.rings, coins)]);
+          expect(store.boothRankedBest(GameBooth.rings), coins);
+        }
+      });
+    }
+
+    testWidgets('排行榜列表：三個遊戲攤開幕後顯示自己的最佳，點了打開那個排行榜', (tester) async {
+      final board = FakeLeaderboardService();
+      await pumpHome(tester,
+          saved: {...allBooths, 'stall_last': twoHoursAgo(), 'booth_ranked_best_pinball': 88}, leaderboards: board);
+      await tapAndSettle(tester, find.byKey(const ValueKey('achievements')));
+      final row = find.byKey(const ValueKey('board_pinball'));
+      await tester.scrollUntilVisible(row, 200,
+          scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).last);
+      expect(findCoinText('我的最佳：88'), findsOneWidget);
+      await tapAndSettle(tester, row);
+      expect(board.shown, [Leaderboard.pinball]);
+    });
+
+    testWidgets('三攤還沒開幕：鐵門掛各自的開幕進度，點了說差什麼，按鈕帶去做', (tester) async {
+      await pumpHome(tester, saved: {...fishOpen, 'stall_last': twoHoursAgo()});
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      expect(find.text('走透透 4/6'), findsWidgets);
+      expect(find.text('撈金魚 Lv1/3'), findsWidgets);
+      expect(find.text('攤位 Lv1/3'), findsWidgets);
+      expect(find.byKey(const ValueKey('street_balloons_open')), findsNothing);
+
+      await walkTo(tester, 'rings');
+      expect(find.text('套圈圈攤準備中！撈金魚攤升到 Lv3 就開幕（現在 Lv1）'), findsOneWidget);
+      expect(find.byKey(const ValueKey('start_rings')), findsNothing);
+      await tapAndSettle(tester, find.byKey(const ValueKey('booth_go_fishStall')));
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.byKey(const ValueKey('street_panel_fish')), findsOneWidget, reason: '帶去撈金魚攤');
+
+      await walkTo(tester, 'pinball');
+      expect(find.text('彈珠台準備中！你的攤位升到 Lv3 就開幕（現在 Lv1）'), findsOneWidget);
+      await tapAndSettle(tester, find.byKey(const ValueKey('booth_go_myStall')));
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.byKey(const ValueKey('street_panel_mine')), findsOneWidget, reason: '帶去我的攤位');
+
+      await walkTo(tester, 'balloons');
+      await tapAndSettle(tester, find.byKey(const ValueKey('booth_go_tour')));
+      expect(find.byType(LevelSelectScreen), findsOneWidget);
+      expect(find.text('🎈 解鎖射氣球'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('三攤同時達成：回夜市街一攤一攤播開幕，等等再玩的攤位寫免費玩一次', (tester) async {
+      await pumpHome(tester, saved: {
+        ...fishOpen,
+        'stars_4': 1,
+        'stars_5': 1,
+        'fish_caught_red': 80,
+        'stall_level': 3,
+        'stall_last': twoHoursAgo(),
+      });
+      final tickets = store.playTickets;
+      await tapAndSettle(tester, find.byKey(const ValueKey('play')));
+      for (final title in ['射氣球攤開幕了！', '套圈圈攤開幕了！', '彈珠台開幕了！']) {
+        for (var i = 0; i < 80 && find.text(title).evaluate().isEmpty; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        expect(find.text(title), findsOneWidget);
+        await tapAndSettle(tester, find.byKey(const ValueKey('booth_later')));
+      }
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.byKey(const ValueKey('booth_later')), findsNothing, reason: '每攤只播一次');
+      for (final b in ['balloons', 'rings', 'pinball']) {
+        expect(find.byKey(ValueKey('street_${b}_open')), findsOneWidget, reason: b);
+        expect(find.byKey(ValueKey('street_${b}_closed')), findsNothing, reason: b);
+      }
+      await walkTo(tester, 'rings');
+      expect(find.text('🎁 免費玩一次'), findsOneWidget);
+      await tapAndSettle(tester, find.byKey(const ValueKey('start_rings')));
+      expect(find.byType(RingTossScreen), findsOneWidget);
+      expect(store.playTickets, tickets, reason: '第一次免費');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('射氣球：點氣球射飛鏢，射破拿金幣；返回先結算，看廣告兩倍、記個人紀錄', (tester) async {
+      await openBoothGame(tester, 'balloons', saved: {'coins': 100});
+      expect(find.byType(BalloonScreen), findsOneWidget);
+      expect(find.byKey(const ValueKey('booth_hint')), findsOneWidget);
+      final state = tester.state<BalloonScreenState>(find.byType(BalloonScreen));
+      final target = state.game.balloons.firstWhere((b) => b.row == 0)..kind = BalloonKind.red;
+      final wall = tester.getRect(find.byKey(const ValueKey('balloon_wall')));
+      // 牆在畫面上的位置：四周留 10 給木框、下面留 66 給道具，牆和道具一起置中
+      final k = min((wall.width - 20) / BalloonGame.width, (wall.height - 20 - 66) / BalloonGame.height);
+      final origin = wall.topLeft +
+          Offset((wall.width - BalloonGame.width * k) / 2, (wall.height - BalloonGame.height * k - 66) / 2);
+      // 第一下只關掉說明：不射飛鏢、不開始計時
+      await tester.tapAt(origin + const Offset(5, 5));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('booth_hint')), findsNothing);
+      expect(state.game.started, isFalse);
+      expect(state.game.dartsLeft, BalloonGame.dartsPerRound);
+      final c = state.game.centerOf(target);
+      await tester.tapAt(origin + Offset(c.x * k, c.y * k));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(state.game.hits, 1);
+      expect(state.game.coins, 3);
+      expect(find.byKey(const ValueKey('booth_hint')), findsNothing);
+      expect(store.coins, 100, reason: '結算才給');
+
+      await tester.tap(find.byKey(const ValueKey('back')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const ValueKey('booth_leave_dialog')), findsOneWidget, reason: '玩到一半先問');
+      await tester.tap(find.byKey(const ValueKey('confirm_leave')));
+      await untilResult(tester);
+      await tester.tap(find.text('看廣告，金幣 ×2'));
+      await settle(tester);
+      await settle(tester);
+      expect(store.coins, 106);
+      expect(store.boothBest(GameBooth.balloons), 3);
+      expect(store.boothRounds(GameBooth.balloons), 1);
+      expect(find.byType(BalloonScreen), findsOneWidget, reason: '接著再射一局');
+      expect(tester.state<BalloonScreenState>(find.byType(BalloonScreen)).game.started, isFalse);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('射氣球道具與裝備：鏢袋多飛鏢、輕量飛鏢飛比較快；開局前選道具，第一支飛鏢用掉；沒有的看廣告領一次', (tester) async {
+      await openBoothGame(tester, 'balloons', saved: {
+        'balloon_item_scope': 1,
+        'balloon_gear_dartBag': 2,
+        'balloon_gear_lightDart': 1,
+        'dart_skin': 'flame',
+        'dart_skins_owned': ['flame'],
+      });
+      final state = tester.state<BalloonScreenState>(find.byType(BalloonScreen));
+      expect(state.game.dartsLeft, BalloonGame.dartsPerRound + 2);
+      expect(state.game.flightScale, closeTo(0.85, 1e-9));
+      expect(find.text('▶ 看廣告領'), findsOneWidget, reason: '加購飛鏢沒有，可以看廣告領');
+      expect(find.text('×1'), findsOneWidget);
+
+      // 選準星；看廣告領加購飛鏢（失敗不給，成功給一個並選上）
+      await tester.tap(find.byKey(const ValueKey('balloon_item_scope')));
+      await tester.pump();
+      ads.rewardSucceeds = false;
+      await tester.tap(find.byKey(const ValueKey('balloon_item_extraDarts')));
+      await settle(tester);
+      expect(store.balloonItemCount(BalloonItem.extraDarts), 0);
+      ads.rewardSucceeds = true;
+      await tester.tap(find.byKey(const ValueKey('balloon_item_extraDarts')));
+      await settle(tester);
+      expect(store.balloonItemCount(BalloonItem.extraDarts), 1);
+      expect(find.text('✓ ×1'), findsNWidgets(2));
+      // 取消再選回來不會再看廣告
+      await tester.tap(find.byKey(const ValueKey('balloon_item_extraDarts')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('balloon_item_extraDarts')));
+      await tester.pump();
+      expect(ads.rewardedShown, 2);
+      expect(state.game.started, isFalse, reason: '點道具不會開始');
+
+      // 關掉說明、射第一支：道具用掉
+      final wall = tester.getRect(find.byKey(const ValueKey('balloon_wall')));
+      await tester.tapAt(wall.center);
+      await tester.pump();
+      await tester.tapAt(wall.topCenter + const Offset(0, 60));
+      await tester.pump();
+      expect(state.game.started, isTrue);
+      expect(state.game.dartsLeft, BalloonGame.dartsPerRound + 2 + BalloonItem.extraDartsCount - 1);
+      expect(state.game.scopeOn, isTrue);
+      expect(store.balloonItemCount(BalloonItem.extraDarts), 0);
+      expect(store.balloonItemCount(BalloonItem.scope), 0);
+      expect(find.byKey(const ValueKey('balloon_item_scope')), findsNothing, reason: '開始後道具按鈕收起來');
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('射氣球：飛鏢造型的加成在結算多給金幣', (tester) async {
+      await openBoothGame(tester, 'balloons', saved: {
+        'coins': 0,
+        'dart_skin': 'flame',
+        'dart_skins_owned': ['flame'],
+      });
+      final state = tester.state<BalloonScreenState>(find.byType(BalloonScreen));
+      state.game
+        ..coins = 50
+        ..hits = 5
+        ..started = true;
+      await tester.tap(find.byKey(const ValueKey('back')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const ValueKey('booth_leave_dialog')), findsOneWidget, reason: '玩到一半先問');
+      await tester.tap(find.byKey(const ValueKey('confirm_leave')));
+      await untilResult(tester);
+      expect(findCoinText('🎯 飛鏢加成 +🪙 6'), findsOneWidget);
+      expect(store.coins, 56);
+    });
+
+    testWidgets('套圈圈：往右上斜滑，圈圈往右邊飛', (tester) async {
+      await openBoothGame(tester, 'rings', saved: {'booth_rounds_rings': 1});
+      final st = tester.state<RingTossScreenState>(find.byType(RingTossScreen));
+      await tester.fling(find.byKey(const ValueKey('ring_field')), const Offset(200, -300), 1800);
+      await tester.pump();
+      expect(st.game.flying, isNotEmpty);
+      expect(st.game.flying.last.to.x, greaterThan(RingTossGame.width / 2 + 10), reason: '斜著丟要偏右');
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await tester.fling(find.byKey(const ValueKey('ring_field')), const Offset(-200, -300), 1800);
+      await tester.pump();
+      expect(st.game.flying.last.to.x, lessThan(RingTossGame.width / 2 - 10), reason: '往左上斜要偏左');
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    });
+
+    testWidgets('套圈圈：往上滑丟圈圈，套中拿金幣；五個丟完結算', (tester) async {
+      await openBoothGame(tester, 'rings', saved: {'coins': 0});
+      final state = tester.state<RingTossScreenState>(find.byType(RingTossScreen));
+      await tester.fling(find.byKey(const ValueKey('ring_field')), const Offset(0, -300), 1800);
+      await tester.pump();
+      expect(state.game.ringsLeft, RingTossGame.ringsPerRound - 1, reason: '滑一下丟出一個');
+      expect(state.game.flying, hasLength(1));
+      // 太慢不算
+      await tester.drag(find.byKey(const ValueKey('ring_field')), const Offset(0, -20));
+      await tester.pump();
+      expect(state.game.ringsLeft, RingTossGame.ringsPerRound - 1);
+      // 每一格畫面最多算 0.05 秒（切到背景回來不會一次跳很久），圈圈飛 0.7 秒要 14 格以上
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      // 剩下四個直接丟在獎品上
+      final targets = state.game.targets.where((t) => !t.won && t.prize == RingPrize.near).take(4).toList();
+      var expected = state.game.coins;
+      for (final t in targets) {
+        state.game.tossTo(t.at);
+        expected += t.prize.coins;
+        for (var i = 0; i < 20; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      }
+      expect(state.game.coins, expected);
+      await untilResult(tester);
+      await tapAndSettle(tester, find.byKey(const ValueKey('dialog_close')));
+      await settle(tester);
+      expect(find.byType(RingTossScreen), findsNothing);
+      expect(store.coins, expected);
+      expect(store.boothBest(GameBooth.rings), expected);
+      expect(find.byKey(const ValueKey('street_info_best_rings')), findsWidgets);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('彈珠台：往下拉放開發射，彈珠落定得分；十顆打完結算', (tester) async {
+      await openBoothGame(tester, 'pinball', saved: {'coins': 0});
+      final state = tester.state<PinballScreenState>(find.byType(PinballScreen));
+      final board = find.byKey(const ValueKey('pinball_board'));
+      // 拉一點點就放開：不發射
+      await tester.drag(board, const Offset(0, 4));
+      await tester.pump();
+      expect(state.game.rolling, isFalse);
+      await tester.drag(board, const Offset(0, 160));
+      await tester.pump();
+      expect(state.game.rolling, isTrue, reason: '彈珠射出去了');
+      expect(state.game.ballsLeft, PinballGame.ballsPerRound - 1);
+      for (var i = 0; i < 160 && state.game.rolling; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(state.game.rolling, isFalse, reason: '落定了');
+      expect(state.game.results, hasLength(1));
+      // 剩下的直接打完
+      state.game.ballsLeft = 0;
+      state.game.finish();
+      await untilResult(tester);
+      final score = state.game.score;
+      await tapAndSettle(tester, find.byKey(const ValueKey('dialog_close')));
+      await settle(tester);
+      expect(store.coins, score);
+      expect(store.boothRounds(GameBooth.pinball), 1);
+      expect(tester.takeException(), isNull);
+    });
+
+    for (final stall in ['balloons', 'rings', 'pinball']) {
+      testWidgets('$stall：第一局開局是完整說明卡', (tester) async {
+        await openBoothGame(tester, stall);
+        expect(find.byKey(const ValueKey('booth_hint')), findsOneWidget, reason: '第一局完整說明');
+        expect(find.byKey(const ValueKey('booth_hint_short')), findsNothing);
+      });
+
+      testWidgets('$stall：玩過一局以後開局只剩一行，❓ 可以再看完整說明', (tester) async {
+        await openBoothGame(tester, stall, saved: {'booth_rounds_$stall': 1});
+        expect(find.byKey(const ValueKey('booth_hint')), findsNothing, reason: '玩過一局只剩一行');
+        expect(find.byKey(const ValueKey('booth_hint_short')), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('booth_help')));
+        await tester.pump();
+        expect(find.byKey(const ValueKey('booth_hint')), findsOneWidget, reason: '❓ 再看完整說明');
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    for (final (stall, type) in [('balloons', BalloonScreen), ('rings', RingTossScreen), ('pinball', PinballScreen)]) {
+      testWidgets('$stall：還沒開始就離開退遊戲券', (tester) async {
+        await openBoothGame(tester, stall);
+        final tickets = store.playTickets;
+        expect(find.byType(type), findsOneWidget);
+        await tapAndSettle(tester, find.byKey(const ValueKey('back')));
+        await settle(tester);
+        expect(find.byType(type), findsNothing);
+        expect(store.playTickets, tickets + 1, reason: '退回遊戲券');
+      });
+
+      testWidgets('$stall：玩到一半按返回先問，還沒拿到金幣就離開不退遊戲券', (tester) async {
+        await openBoothGame(tester, stall, saved: {'booth_rounds_$stall': 1});
+        final tickets = store.playTickets;
+        final screen = tester.state(find.byType(type));
+        final game = switch (screen) {
+          BalloonScreenState s => s.game,
+          RingTossScreenState s => s.game,
+          PinballScreenState s => s.game,
+          _ => throw StateError('?'),
+        };
+        // 直接讓這局開始（沒拿到金幣）
+        if (game is RingTossGame) game.tossTo(const Point(0, 0));
+        if (game is PinballGame) game.launch(0.5);
+        if (game is BalloonGame) game.started = true;
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.tap(find.byKey(const ValueKey('back')));
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(find.text('確定要返回夜市街嗎？'), findsOneWidget);
+        expect(find.text('這局還沒拿到金幣，遊戲券不會退回。'), findsOneWidget);
+        await tapAndSettle(tester, find.byKey(const ValueKey('confirm_leave')));
+        await settle(tester);
+        expect(find.byType(type), findsNothing, reason: '回夜市街');
+        expect(store.playTickets, tickets, reason: '已經開始玩，不退券');
+      });
+
+      testWidgets('$stall：小螢幕不破版', (tester) async {
+        tester.view.physicalSize = const Size(320 * 3, 568 * 3);
+        tester.view.devicePixelRatio = 3;
+        addTearDown(tester.view.reset);
+        await openBoothGame(tester, stall);
+        expect(find.byType(type), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
 
     testWidgets('撈金魚攤開幕前：鐵門拉著、掛走透透進度，點了說還差幾攤，可以直接去走透透', (tester) async {
       await pumpHome(tester, saved: {'stars_0': 1, 'stars_1': 1, 'stall_last': twoHoursAgo()});
@@ -7315,6 +8098,7 @@ void main() {
       expect(store.playTickets, tickets, reason: '第一次免費，不用遊戲券');
       tester.state<GoldfishScreenState>(find.byType(GoldfishScreen)).game.started = true; // 玩過了，離開不退券
       await tapAndSettle(tester, find.byKey(const ValueKey('back')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('confirm_leave')));
       await settle(tester);
       if (find.byKey(const ValueKey('dialog_leave')).evaluate().isNotEmpty) {
         await tapAndSettle(tester, find.byKey(const ValueKey('dialog_leave')));
@@ -7402,7 +8186,7 @@ void main() {
       await tapAndSettle(tester, find.byKey(const ValueKey('street_stall_coins')));
       expect(find.byType(ShopScreen), findsOneWidget);
       expect(find.text('金幣攤'), findsWidgets);
-      expect(find.text('一把零錢'), findsOneWidget, reason: '直接在金幣攤分頁');
+      expect(find.byKey(const ValueKey('buy_rename_ticket')), findsOneWidget, reason: '直接在金幣攤分頁');
       await tester.pageBack();
       await settle(tester);
 
@@ -8211,6 +8995,10 @@ void main() {
       expect(tester.takeException(), isNull);
       await tapAndSettle(tester, find.byKey(const ValueKey('champion_board')));
       expect(find.byKey(const ValueKey('season_board_header')), findsOneWidget, reason: '面板按鈕開本季排行榜');
+      Navigator.of(tester.element(find.byKey(const ValueKey('season_board_header')))).pop();
+      await settle(tester);
+      await tapAndSettle(tester, find.byKey(const ValueKey('street_stall_champion')));
+      expect(find.byKey(const ValueKey('season_board_header')), findsOneWidget, reason: '點冠軍攤位本身也開排行榜');
       Navigator.of(tester.element(find.byKey(const ValueKey('season_board_header')))).pop();
       await settle(tester);
 

@@ -174,12 +174,13 @@ class _LevelSelectScreenState extends State<LevelSelectScreen> {
                                 ],
                               ),
                             ),
-                          // 過了這攤撈金魚攤就開幕
-                          if (i == GameBooth.goldfish.level - 1 && !store.boothOpen(GameBooth.goldfish))
+                          // 過了這攤撈金魚攤（第 4 攤）、射氣球攤（第 6 攤）就開幕
+                          for (final booth in [GameBooth.goldfish, GameBooth.balloons])
+                            if (i == booth.level - 1 && !store.boothOpen(booth))
                             Padding(
                               padding: const EdgeInsets.only(top: 4),
                               child: Text(
-                                l10n.boothLevelTag,
+                                booth == GameBooth.goldfish ? l10n.boothLevelTag : l10n.boothLevelTagBalloons,
                                 key: ValueKey('level_booth_$i'),
                                 style: const TextStyle(
                                     color: StreetColors.gold, fontSize: 13, fontWeight: FontWeight.w900),

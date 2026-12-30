@@ -14,7 +14,10 @@ import 'card_modes_screen.dart';
 import 'endless_screen.dart';
 import 'game_screen.dart';
 import '../widgets/game_widgets.dart' show previewMemorizeSeconds;
+import 'balloon_screen.dart';
 import 'goldfish_screen.dart';
+import 'pinball_screen.dart';
+import 'ring_toss_screen.dart';
 import 'level_select_screen.dart';
 
 /// 開各種遊戲畫面要用的服務，首頁和夜市街共用。
@@ -73,6 +76,12 @@ class GameLauncher {
   Widget cardModes() => CardModesScreen(launcher: this);
 
   Widget goldfish() => GoldfishScreen(launcher: this);
+
+  Widget balloons() => BalloonScreen(launcher: this);
+
+  Widget rings() => RingTossScreen(launcher: this);
+
+  Widget pinball() => PinballScreen(launcher: this);
 
   /// 夜市走透透：先到選擇夜市的列表，選好一攤才開始。
   Widget levelSelect() => LevelSelectScreen(store: store, sounds: sounds, gameBuilder: game);
