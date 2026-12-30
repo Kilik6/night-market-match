@@ -35,7 +35,16 @@ enum FishItem {
   spareNet('🥅', 150),
 
   /// 這一局紙網比較耐用（耗損 × [GoldfishGame.thickWear]）。
-  thickNet('🛡️', 120);
+  thickNet('🛡️', 120),
+
+  /// 魚飼料：撒在第一次放下紙網的地方，[GoldfishGame.feedSeconds] 秒內魚會游過來、不怕紙網。
+  feed('🍙', 120),
+
+  /// 補網膠帶：這一局紙網第一次要破時補回 [GoldfishGame.patchPaper]。
+  patch('🩹', 150),
+
+  /// 招財燈：這一局稀有魚出現的機會 × [GoldfishGame.luckyRare]。
+  luckyLamp('🏮', 200);
 
   const FishItem(this.emoji, this.price);
 
@@ -44,10 +53,34 @@ enum FishItem {
   String get label => switch (this) {
         FishItem.spareNet => l10n.item26,
         FishItem.thickNet => l10n.item28,
+        FishItem.feed => l10n.fishItemFeed,
+        FishItem.patch => l10n.fishItemPatch,
+        FishItem.luckyLamp => l10n.fishItemLucky,
       };
   String get description => switch (this) {
         FishItem.spareNet => l10n.item27,
         FishItem.thickNet => l10n.item29,
+        FishItem.feed => l10n.fishItemFeedDesc,
+        FishItem.patch => l10n.fishItemPatchDesc,
+        FishItem.luckyLamp => l10n.fishItemLuckyDesc,
+      };
+
+  /// 開局道具鈕下面的短名稱。
+  String get shortLabel => switch (this) {
+        FishItem.spareNet => l10n.fishItemShortSpare,
+        FishItem.thickNet => l10n.item28,
+        FishItem.feed => l10n.fishItemFeed,
+        FishItem.patch => l10n.fishItemPatch,
+        FishItem.luckyLamp => l10n.fishItemLucky,
+      };
+
+  /// 開局用掉時跳出來的字。
+  String get usedText => switch (this) {
+        FishItem.spareNet => l10n.fish28,
+        FishItem.thickNet => l10n.fish29,
+        FishItem.feed => l10n.fishItemFeedUsed,
+        FishItem.patch => l10n.fishItemPatchUsed,
+        FishItem.luckyLamp => l10n.fishItemLuckyUsed,
       };
 }
 

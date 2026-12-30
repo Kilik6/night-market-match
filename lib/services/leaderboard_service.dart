@@ -3,8 +3,9 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:games_services/games_services.dart' as gs;
 
-/// 排行榜：夜市大胃王的最高分、每日挑戰的分數、撈金魚單局最高得分、攤位累計收入。
-enum Leaderboard { endless, daily, goldfish, stallIncome }
+/// 排行榜：夜市大胃王的最高分、每日挑戰的分數、撈金魚單局最高得分、攤位累計收入，
+/// 以及射氣球、套圈圈、彈珠台的單局最高金幣。
+enum Leaderboard { endless, daily, goldfish, stallIncome, balloons, rings, pinball }
 
 /// 畫面只依賴這個介面。iPhone 用 Game Center（[GameCenterLeaderboardService]），
 /// Android 等 Play 遊戲服務設定好再接。
@@ -47,6 +48,10 @@ const gameCenterLeaderboardIds = {
   Leaderboard.goldfish: 'nightmarket.goldfish_best',
   // 收入王：送的是累計總收入，只增不減，用一般「最高分」排行榜即可
   Leaderboard.stallIncome: 'nightmarket.stall_income',
+  // 三個遊戲攤：單局最高金幣（沒用道具的局才送）
+  Leaderboard.balloons: 'nightmarket.balloons_best',
+  Leaderboard.rings: 'nightmarket.rings_best',
+  Leaderboard.pinball: 'nightmarket.pinball_best',
 };
 
 /// 和 Game Center 溝通的部分，測試時可以換掉。

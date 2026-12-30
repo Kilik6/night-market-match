@@ -153,6 +153,17 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
         l10n.rank04,
         _store.boothOpen(GameBooth.goldfish) ? best(_store.fishBestScore) : l10n.boothLocked(GameBooth.goldfish.level)
       ),
+      for (final (booth, board, emoji, name) in [
+        (GameBooth.balloons, Leaderboard.balloons, '🎈', l10n.rankBalloons),
+        (GameBooth.rings, Leaderboard.rings, '⭕', l10n.rankRings),
+        (GameBooth.pinball, Leaderboard.pinball, '🔮', l10n.rankPinball),
+      ])
+        (
+          board,
+          emoji,
+          name,
+          _store.boothOpen(booth) ? best(_store.boothRankedBest(booth)) : l10n.boothLocked(booth.level)
+        ),
       (
         Leaderboard.stallIncome,
         '🏮',

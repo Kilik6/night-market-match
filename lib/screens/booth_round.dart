@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 
 import '../game/game_booth.dart';
 import '../l10n/l10n.dart';
 import '../services/economy.dart';
+import '../services/leaderboard_service.dart';
+import '../services/progress_store.dart';
 import '../services/sound_service.dart';
 import '../theme.dart';
 import '../widgets/coin.dart';
@@ -32,17 +35,79 @@ CoinSource boothCoinSource(GameBooth booth) => switch (booth) {
       GameBooth.pinball => CoinSource.pinball,
     };
 
+/// 木頭風格用的顏色。
+abstract final class BoothWood {
+  static const light = Color(0xFFA0652E);
+  static const dark = Color(0xFF74441F);
+  static const edge = Color(0xFF3E2410);
+  static const recess = Color(0xFF4A2A14);
+  static const cream = Color(0xFFF6E7C8);
+  static const goldTop = Color(0xFFFFD45A);
+  static const goldBottom = Color(0xFFE9A21C);
+
+  static BoxDecoration plank({double radius = 12}) => BoxDecoration(
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [light, dark]),
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: edge, width: 2.5),
+        boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 6, offset: Offset(0, 3))],
+      );
+}
+
 /// 上面那一列：返回、攤位名稱（底下一行小字）、這局拿到的金幣。
+/// [wood] 是木頭招牌風格：返回和名稱做成一塊木牌，金幣是金色圓框。
+/// 遊戲名稱右邊的「?」：再看一次完整說明。
+class BoothHelpButton extends StatelessWidget {
+  const BoothHelpButton({super.key, required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        key: const ValueKey('booth_help'),
+        onTap: onTap,
+        child: Container(
+          margin: const EdgeInsets.only(left: 8),
+          width: 34,
+          height: 34,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: BoothWood.cream,
+            border: Border.all(color: BoothWood.dark, width: 2.5),
+          ),
+          child: const Text('?',
+              style: TextStyle(color: Color(0xFF8A4F22), fontSize: 20, fontWeight: FontWeight.w900, height: 1.1)),
+        ),
+      );
+}
+
 class BoothTopBar extends StatelessWidget {
-  const BoothTopBar({super.key, required this.title, required this.coins, required this.onBack, this.subtitle});
+  const BoothTopBar(
+      {super.key,
+      required this.title,
+      required this.coins,
+      required this.onBack,
+      this.subtitle,
+      this.onHelp,
+      this.onBoard});
 
   final String title;
+
+  /// 名稱旁的「❓」：再看一次完整說明（null 就不顯示）。
+  final VoidCallback? onHelp;
+
+  /// 金幣旁的排行榜按鈕（null 就不顯示，例如沒有 Game Center 時）。
+  final VoidCallback? onBoard;
+
+  Widget _help() => BoothHelpButton(onTap: onHelp!);
   final String? subtitle;
   final int coins;
   final VoidCallback onBack;
 
   @override
-  Widget build(BuildContext context) => Row(
+  Widget build(BuildContext context) => _plain();
+
+  Widget _plain() => Row(
         children: [
           IconButton(
             key: const ValueKey('back'),
@@ -55,15 +120,31 @@ class BoothTopBar extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title,
-                    style: const TextStyle(
-                        color: NightColors.paper, fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: 2)),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(title,
+                          style: const TextStyle(
+                              color: NightColors.paper, fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: 2)),
+                    ),
+                    // 跟木頭招牌一樣，❓ 緊貼在名稱右邊
+                    if (onHelp != null) _help(),
+                  ],
+                ),
                 if (subtitle != null)
                   Text(subtitle!,
                       style: const TextStyle(color: NightColors.glow, fontSize: 12, fontWeight: FontWeight.w800)),
               ],
             ),
           ),
+          if (onBoard != null)
+            IconButton(
+              key: const ValueKey('booth_leaderboard'),
+              tooltip: l10n.endless65,
+              onPressed: onBoard,
+              color: NightColors.glow,
+              icon: const Icon(Icons.leaderboard_rounded),
+            ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
             decoration: BoxDecoration(
@@ -78,6 +159,130 @@ class BoothTopBar extends StatelessWidget {
             ),
           ),
         ],
+      );
+}
+
+/// 遊戲攤開局前的道具按鈕（射氣球、套圈圈、彈珠台共用）：有幾個、選上了沒有；
+/// 沒有就顯示「看廣告領」，這局領過就變灰。按鈕的 key 是 [id]，數量那段文字是 `${id}_count`。
+class BoothItemChip extends StatelessWidget {
+  const BoothItemChip({
+    super.key,
+    required this.id,
+    required this.emoji,
+    required this.label,
+    required this.count,
+    required this.picked,
+    required this.canAd,
+    required this.onTap,
+  });
+
+  final String id;
+  final String emoji;
+  final String label;
+  final int count;
+  final bool picked;
+  final bool canAd;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = count > 0 || canAd;
+    return Material(
+      color: picked ? NightColors.glow : BoothWood.cream,
+      elevation: 3,
+      shadowColor: Colors.black54,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+        side: BorderSide(color: picked ? const Color(0xFFA2580A) : BoothWood.dark, width: picked ? 3 : 2.5),
+      ),
+      child: InkWell(
+        key: ValueKey(id),
+        borderRadius: BorderRadius.circular(22),
+        onTap: enabled ? onTap : null,
+        child: Opacity(
+          opacity: enabled ? 1 : 0.45,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: Text('$emoji $label',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: NightColors.ink, fontSize: 14, fontWeight: FontWeight.w900)),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  picked ? '✓ ×$count' : (count > 0 ? '×$count' : '▶ ${l10n.fish27}'),
+                  key: ValueKey('${id}_count'),
+                  style: const TextStyle(color: Color(0xFF8A4F22), fontSize: 12, fontWeight: FontWeight.w800),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 開始以後道具列換成這局用了什麼（小標籤，不能點）。
+class BoothUsedItems extends StatelessWidget {
+  const BoothUsedItems(this.texts, {super.key});
+
+  final List<String> texts;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (final t in texts)
+              // 跟射氣球開始後的道具標籤一樣：咖啡色小框白字
+              Container(
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(color: const Color(0xFF8A4F22), borderRadius: BorderRadius.circular(10)),
+                child: Text(t, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800)),
+              ),
+          ],
+        ),
+      );
+}
+
+/// 遊戲攤對應的 Game Center 排行榜（撈金魚有自己的結算，不走這裡）。
+Leaderboard? boothLeaderboard(GameBooth booth) => switch (booth) {
+      GameBooth.balloons => Leaderboard.balloons,
+      GameBooth.rings => Leaderboard.rings,
+      GameBooth.pinball => Leaderboard.pinball,
+      _ => null,
+    };
+
+/// 第一局完整說明卡，之後只剩一行（頂部的 ❓ 可以再看完整的）。
+bool boothFullHint(ProgressStore store, GameBooth booth) => store.boothRounds(booth) < 1;
+
+/// 玩過以後開局只剩這一行：半透明小框浮在場地中間，不擋點擊。
+class BoothHintPill extends StatelessWidget {
+  const BoothHintPill(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+        child: Center(
+          child: Container(
+            key: const ValueKey('booth_hint_short'),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+            decoration: BoxDecoration(
+              color: const Color(0xFF2A1A14).withValues(alpha: 0.72),
+              borderRadius: BorderRadius.circular(22),
+            ),
+            child: Text('👆 $text',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900)),
+          ),
+        ),
       );
 }
 
@@ -184,14 +389,46 @@ List<Widget> boothPopLayers(List<BoothPop> pops, void Function(BoothPop) onDone)
 
 /// 下面那一列：左邊 [left]（剩幾支飛鏢、幾個圈圈…），右邊大字 [value]。
 class BoothBottomBar extends StatelessWidget {
-  const BoothBottomBar({super.key, required this.left, required this.label, required this.value});
+  const BoothBottomBar({super.key, required this.left, required this.label, required this.value, this.wood = false});
 
   final Widget left;
   final String label;
   final String value;
 
+  /// 木板風格：外面一圈木板，裡面一條深色凹槽放東西。
+  final bool wood;
+
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => wood ? _wood() : _plain();
+
+  Widget _wood() => Container(
+        height: 74,
+        padding: const EdgeInsets.all(6),
+        decoration: BoothWood.plank(radius: 14),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(10, 2, 14, 2),
+          decoration: BoxDecoration(
+            color: BoothWood.recess,
+            borderRadius: BorderRadius.circular(9),
+            border: Border.all(color: BoothWood.edge, width: 2),
+          ),
+          child: Row(
+            children: [
+              Expanded(child: left),
+              const SizedBox(width: 12),
+              Text(label, style: const TextStyle(color: BoothWood.cream, fontSize: 15, fontWeight: FontWeight.w800)),
+              const SizedBox(width: 6),
+              Text(
+                value,
+                key: const ValueKey('booth_value'),
+                style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w900),
+              ),
+            ],
+          ),
+        ),
+      );
+
+  Widget _plain() => Container(
         height: 64,
         padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
         decoration: BoxDecoration(
@@ -245,14 +482,21 @@ Future<bool> settleBoothRound(
   required String againPlain,
   required List<Widget> decor,
   String? unlockLine,
+  bool ranked = true,
 }) async {
   final store = launcher.store;
   final best = store.boothBest(booth);
   Economy.levelEnd(booth.name, success: true, score: coins);
-  final isBest = await store.recordBoothRound(booth, coins);
+  final isBest = await store.recordBoothRound(booth, coins, ranked: ranked);
+  // 排行榜：只送沒用道具的局（跟撈金魚一樣），不含看廣告加倍
+  final board = boothLeaderboard(booth);
+  if (coins > 0 && ranked && board != null && launcher.leaderboards.available) {
+    unawaited(launcher.leaderboards.submit(board, coins));
+  }
   // 先發金幣再跳結算，看廣告時 App 被關掉也不會白玩；看完廣告再補一份
   final source = boothCoinSource(booth);
   final bonus = coins > 0 ? await store.addCoins(coins, source: source) : 0;
+  final marbleBonus = booth == GameBooth.pinball ? min(bonus, store.marbleSkinBonus(coins)) : 0;
   if (!context.mounted) return false;
   launcher.sounds.play(coins > 0 ? Sfx.win : Sfx.lose);
   final choice = await showDialog<ResultChoice>(
@@ -265,7 +509,17 @@ Future<bool> settleBoothRound(
       lines: [
         ...lines,
         if (isBest && best > 0) l10n.fish14 else if (best > 0) l10n.boothBestLine(best),
-        if (bonus > 0) booth == GameBooth.balloons ? l10n.dartSkinBonusLine(bonus) : l10n.skinBonusLine(bonus),
+        ...switch (booth) {
+          _ when bonus <= 0 => const <String>[],
+          GameBooth.balloons => [l10n.dartSkinBonusLine(bonus)],
+          GameBooth.rings => [l10n.ringSkinBonusLine(bonus)],
+          // 彈珠台：卡背和彈珠造型的加成分開寫
+          GameBooth.pinball => [
+              if (bonus - marbleBonus > 0) l10n.skinBonusLine(bonus - marbleBonus),
+              if (marbleBonus > 0) l10n.marbleSkinBonusLine(marbleBonus),
+            ],
+          _ => [l10n.skinBonusLine(bonus)],
+        },
         if (unlockLine != null) unlockLine,
       ],
       adLabel: coins > 0 ? l10n.game32 : null,

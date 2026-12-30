@@ -10,6 +10,7 @@ import '../game/game_booth.dart';
 import '../l10n/l10n.dart';
 import '../services/economy.dart';
 import '../services/haptics.dart';
+import '../services/leaderboard_service.dart';
 import '../services/sound_service.dart';
 import '../theme.dart';
 import '../widgets/booth_art.dart';
@@ -46,6 +47,9 @@ class BalloonScreenState extends State<BalloonScreen> with SingleTickerProviderS
   int _popId = 0;
   bool _closing = false;
 
+  /// 牆下面留給道具那一排的高度（含和木框的間隔）。
+  static const _itemsGap = 66.0;
+
   /// 牆在畫面上的位置和比例（排版時更新）。
   Offset _origin = Offset.zero;
   double _scale = 3;
@@ -66,6 +70,9 @@ class BalloonScreenState extends State<BalloonScreen> with SingleTickerProviderS
 
   /// 這局看過廣告領道具了（一局一次）。
   bool _adItemUsed = false;
+
+  /// 這局開始時用掉的道具（顯示在牆下面）。
+  final List<BalloonItem> _used = [];
 
   DartSkin get _skin => dartSkinById(widget.launcher.store.equippedDartSkin);
 
@@ -99,42 +106,14 @@ class BalloonScreenState extends State<BalloonScreen> with SingleTickerProviderS
   /// 道具按鈕：有幾個、選上了沒有；沒有就顯示「看廣告領」（這局領過就變灰）。
   Widget _itemChip(BalloonItem item) {
     final count = widget.launcher.store.balloonItemCount(item);
-    final picked = _picked.contains(item);
-    final canAd = count == 0 && !_adItemUsed;
-    return Material(
-      color: picked ? NightColors.glow : const Color(0xFFF3E2C4),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: picked ? const Color(0xFFA2580A) : const Color(0xFFD9B98A), width: picked ? 2.5 : 1.5),
-      ),
-      child: InkWell(
-        key: ValueKey('balloon_item_${item.name}'),
-        borderRadius: BorderRadius.circular(12),
-        onTap: count > 0 || canAd ? () => _tapItem(item) : null,
-        child: Opacity(
-          opacity: count > 0 || canAd ? 1 : 0.45,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Flexible(
-                  child: Text('${item.emoji} ${item.label}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: NightColors.ink, fontSize: 14, fontWeight: FontWeight.w900)),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  picked ? '✓ ×$count' : (count > 0 ? '×$count' : '▶ ${l10n.fish27}'),
-                  key: ValueKey('balloon_item_${item.name}_count'),
-                  style: const TextStyle(color: Color(0xFF8A4F22), fontSize: 12, fontWeight: FontWeight.w800),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+    return BoothItemChip(
+      id: 'balloon_item_${item.name}',
+      emoji: item.emoji,
+      label: item.label,
+      count: count,
+      picked: _picked.contains(item),
+      canAd: count == 0 && !_adItemUsed,
+      onTap: () => _tapItem(item),
     );
   }
 
@@ -146,6 +125,9 @@ class BalloonScreenState extends State<BalloonScreen> with SingleTickerProviderS
         if (store.balloonItemCount(it) > 0) it
     ];
     _picked.clear();
+    _used
+      ..clear()
+      ..addAll(use);
     if (use.isEmpty) return;
     for (final it in use) {
       unawaited(store.consumeBalloonItem(it));
@@ -206,7 +188,8 @@ class BalloonScreenState extends State<BalloonScreen> with SingleTickerProviderS
   Offset _toScreen(Point<double> p) => _origin + Offset(p.x * _scale, p.y * _scale);
 
   /// 開局前的說明卡還開著：第一下點擊只關掉說明，不射飛鏢、不開始計時。
-  bool _hintOpen = true;
+  /// 只有第一局自動打開，之後只剩一行提示（頂部 ❓ 可以再打開）。
+  late bool _hintOpen = boothFullHint(widget.launcher.store, GameBooth.balloons);
 
   void _tap(TapDownDetails d) {
     if (_closing || game.isEnded) return;
@@ -309,6 +292,7 @@ class BalloonScreenState extends State<BalloonScreen> with SingleTickerProviderS
       context,
       widget.launcher,
       booth: GameBooth.balloons,
+      ranked: _used.isEmpty,
       coins: game.coins,
       title: hits > 0 ? l10n.balloonDone : l10n.balloonNone,
       lines: [if (hits > 0) l10n.balloonSummary(hits, game.coins) else l10n.balloonNoneTip],
@@ -323,8 +307,9 @@ class BalloonScreenState extends State<BalloonScreen> with SingleTickerProviderS
     if (!again || !mounted) return;
     setState(() {
       game = _newGame();
-      _hintOpen = true;
+      _hintOpen = boothFullHint(widget.launcher.store, GameBooth.balloons);
       _picked.clear();
+      _used.clear();
       _adItemUsed = false;
       _speedShown = 1;
       _bursts.clear();
@@ -346,13 +331,21 @@ class BalloonScreenState extends State<BalloonScreen> with SingleTickerProviderS
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                BoothTopBar(title: l10n.street06, coins: game.coins, onBack: _onBack),
-                const SizedBox(height: 6),
-                _timeBar(),
+                BoothTopBar(
+                    title: l10n.street06,
+                    coins: game.coins,
+                    onBack: _onBack,
+                    onBoard: widget.launcher.leaderboards.available
+                        ? () => widget.launcher.leaderboards.show(Leaderboard.balloons)
+                        : null,
+                    onHelp: game.started ? null : () => setState(() => _hintOpen = true)),
                 const SizedBox(height: 10),
+                _timeBar(),
+                const SizedBox(height: 12),
                 Expanded(child: LayoutBuilder(builder: (context, c) => _playArea(c.biggest))),
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
                 BoothBottomBar(
+                  wood: true,
                   label: l10n.balloonDarts,
                   value: '${game.dartsLeft}',
                   left: AnimatedBuilder(
@@ -363,7 +356,7 @@ class BalloonScreenState extends State<BalloonScreen> with SingleTickerProviderS
                         for (var i = 0; i < max(BalloonGame.dartsPerRound + game.bonusDarts, game.dartsLeft); i++)
                           Opacity(
                             opacity: i < game.dartsLeft ? 1 : 0.22,
-                            child: CustomPaint(size: const Size(12, 40), painter: DartIconPainter(skin: _skin)),
+                            child: CustomPaint(size: const Size(15, 50), painter: DartIconPainter(skin: _skin)),
                           ),
                       ],
                     ),
@@ -380,38 +373,81 @@ class BalloonScreenState extends State<BalloonScreen> with SingleTickerProviderS
     final hurry = game.started && left <= 10;
     return Row(
       children: [
-        Icon(Icons.timer_rounded, size: 20, color: hurry ? NightColors.lantern : NightColors.mist),
-        const SizedBox(width: 6),
+        const Text('⏱️', style: TextStyle(fontSize: 22)),
+        const SizedBox(width: 8),
         Expanded(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(6),
+          child: Container(
+            height: 18,
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              color: const Color(0xFF3A2416),
+              borderRadius: BorderRadius.circular(9),
+              border: Border.all(color: BoothWood.dark, width: 2),
+            ),
             child: AnimatedBuilder(
               animation: _frame,
-              builder: (context, _) => LinearProgressIndicator(
-                value: game.timeLeft / BalloonGame.roundSeconds,
-                minHeight: 10,
-                backgroundColor: NightColors.stall,
-                color: hurry ? NightColors.lantern : NightColors.glow,
+              builder: (context, _) => Align(
+                alignment: Alignment.centerLeft,
+                child: FractionallySizedBox(
+                  widthFactor: (game.timeLeft / BalloonGame.roundSeconds).clamp(0.0, 1.0),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(6),
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: hurry
+                            ? const [Color(0xFFFF8A7A), Color(0xFFD9382B)]
+                            : const [Color(0xFFFFD27A), Color(0xFFF28C28)],
+                      ),
+                    ),
+                    child: const SizedBox.expand(),
+                  ),
+                ),
               ),
             ),
           ),
         ),
         SizedBox(
-          width: 34,
+          width: 40,
           child: Text('${left.ceil()}',
               key: const ValueKey('balloon_time'),
               textAlign: TextAlign.end,
               style: TextStyle(
-                  color: hurry ? NightColors.lantern : NightColors.paper, fontSize: 17, fontWeight: FontWeight.w800)),
+                  color: hurry ? NightColors.lantern : NightColors.paper, fontSize: 20, fontWeight: FontWeight.w900)),
         ),
       ],
     );
   }
 
+  /// 開局前的道具按鈕（加購飛鏢、準星），一排兩個。
+  Widget _itemRow() => Row(
+        children: [
+          for (final (i, item) in BalloonItem.values.indexed) ...[
+            if (i > 0) const SizedBox(width: 10),
+            Expanded(child: _itemChip(item)),
+          ],
+        ],
+      );
+
+  /// 開始以後：這局用了哪些道具；沒用就空著。
+  Widget _usedItemsRow() => Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          for (final item in _used)
+            _status(
+                item == BalloonItem.extraDarts
+                    ? l10n.balloonItemDartsUsed(BalloonItem.extraDartsCount)
+                    : l10n.balloonItemScopeUsed,
+                const Color(0xFF8A4F22)),
+        ],
+      );
+
   Widget _playArea(Size area) {
-    _scale = min(area.width / BalloonGame.width, area.height / BalloonGame.height);
+    // 四周留給木框；牆下面留一排給道具，牆和道具一起置中
+    _scale = min((area.width - 20) / BalloonGame.width, (area.height - 20 - _itemsGap) / BalloonGame.height);
     final board = Size(BalloonGame.width * _scale, BalloonGame.height * _scale);
-    _origin = Offset((area.width - board.width) / 2, (area.height - board.height) / 2);
+    _origin = Offset((area.width - board.width) / 2, (area.height - board.height - _itemsGap) / 2);
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -433,21 +469,14 @@ class BalloonScreenState extends State<BalloonScreen> with SingleTickerProviderS
             ),
           ),
         ),
-        // 開局前：道具（有就選、沒有看廣告領）。放在牆上面的空位，才不會被說明卡蓋住；小螢幕沒空位就放牆最下面
-        if (!game.started)
-          Positioned(
-            left: _origin.dx + 8,
-            width: board.width - 16,
-            top: _origin.dy >= 48 ? _origin.dy - 46 : _origin.dy + board.height - 44,
-            child: Row(
-              children: [
-                for (final (i, item) in BalloonItem.values.indexed) ...[
-                  if (i > 0) const SizedBox(width: 8),
-                  Expanded(child: _itemChip(item)),
-                ],
-              ],
-            ),
-          ),
+        // 道具在牆和飛鏢中間：開局前可以選，開始後顯示這局用了什麼
+        Positioned(
+          left: 4,
+          right: 4,
+          top: _origin.dy + board.height + 18,
+          height: 44,
+          child: game.started ? IgnorePointer(child: _usedItemsRow()) : _itemRow(),
+        ),
         // 冰凍、×2、磁鐵的狀態（牆最下面）
         Positioned(
           left: _origin.dx,
@@ -468,6 +497,9 @@ class BalloonScreenState extends State<BalloonScreen> with SingleTickerProviderS
             ),
           ),
         ),
+        if (!game.started && !_hintOpen)
+          Positioned(
+              left: 20, right: 20, top: _origin.dy + board.height * 0.44, child: BoothHintPill(l10n.balloon01)),
         if (!game.started && _hintOpen)
           Positioned(
             left: 12,
@@ -564,16 +596,47 @@ class _BalloonWallPainter extends CustomPainter {
     Offset at(Point<double> p) => o + Offset(p.x * k, p.y * k);
     final wall = o & Size(BalloonGame.width * k, BalloonGame.height * k);
 
-    // 木框和洞洞板
-    final frame = RRect.fromRectAndRadius(wall.inflate(6), const Radius.circular(14));
-    canvas.drawRRect(frame.shift(const Offset(0, 5)), Paint()..color = const Color(0x80000000));
-    canvas.drawRRect(frame, Paint()..color = const Color(0xFF7A4A24));
+    // 粗木框（有木紋）和洞洞板
+    final frameRect = wall.inflate(10);
+    final frame = RRect.fromRectAndRadius(frameRect, const Radius.circular(10));
+    canvas.drawRRect(frame.shift(const Offset(0, 6)), Paint()..color = const Color(0x80000000));
     canvas.drawRRect(
-        frame.deflate(2),
+        frame,
+        Paint()
+          ..shader = const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFA86C34), Color(0xFF7A4A24), Color(0xFF8E5A2C)],
+          ).createShader(frameRect));
+    canvas.save();
+    canvas.clipRRect(frame);
+    final grain = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2
+      ..color = const Color(0x334A2A12);
+    for (var i = 0; i < 6; i++) {
+      final dy = frameRect.top + 2 + i * 1.6;
+      canvas.drawLine(Offset(frameRect.left, dy), Offset(frameRect.right, dy + 1), grain);
+      final by = frameRect.bottom - 2 - i * 1.6;
+      canvas.drawLine(Offset(frameRect.left, by), Offset(frameRect.right, by - 1), grain);
+      final lx = frameRect.left + 2 + i * 1.6;
+      canvas.drawLine(Offset(lx, frameRect.top), Offset(lx + 1, frameRect.bottom), grain);
+      final rx = frameRect.right - 2 - i * 1.6;
+      canvas.drawLine(Offset(rx, frameRect.top), Offset(rx - 1, frameRect.bottom), grain);
+    }
+    canvas.restore();
+    canvas.drawRRect(
+        frame.deflate(1.5),
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 2
-          ..color = const Color(0xFF4A2A12));
+          ..strokeWidth = 3
+          ..color = const Color(0xFF3E2410));
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(wall.inflate(1.5), const Radius.circular(6)),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3
+          ..color = const Color(0xFF3E2410));
     canvas.save();
     canvas.clipRRect(RRect.fromRectAndRadius(wall, const Radius.circular(9)));
     canvas.drawRect(
@@ -590,14 +653,23 @@ class _BalloonWallPainter extends CustomPainter {
         canvas.drawCircle(at(Point(x, y)), 0.55 * k, hole);
       }
     }
-    // 每一排的繩子
-    final rope = Paint()
-      ..color = const Color(0xFF8C5A2B)
-      ..strokeWidth = max(1.5, 0.5 * k);
+    // 每一排下面一條木頭層板
     for (var r = 0; r < BalloonGame.rows; r++) {
       final y = BalloonGame.rowY(r) + BalloonGame.radius + 4;
-      canvas.drawLine(at(Point(0, y)), at(Point(BalloonGame.width, y)), rope);
+      final top = at(Point(0, y - 0.6));
+      final shelf = Rect.fromLTWH(wall.left, top.dy, wall.width, max(5.0, 2.4 * k));
+      canvas.drawRect(shelf.shift(Offset(0, shelf.height * 0.6)), Paint()..color = const Color(0x33000000));
+      canvas.drawRect(
+          shelf,
+          Paint()
+            ..shader = const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFFB07A44), Color(0xFF7A4A24)],
+            ).createShader(shelf));
+      canvas.drawLine(shelf.topLeft, shelf.topRight, Paint()..color = const Color(0x66FFE0B0)..strokeWidth = 1);
     }
+    _bunting(canvas, wall, k);
     // 射空插在牆上的飛鏢
     for (final s in stuck()) {
       final fade = (1 - (s.age - 1.0).clamp(0.0, 0.6) / 0.6);
@@ -682,6 +754,40 @@ class _BalloonWallPainter extends CustomPainter {
       final from = at(BalloonGame.launch);
       final to = at(d.to);
       paintDart(canvas, Offset.lerp(from, to, t)!, k * (4.2 - 1.6 * t), skin: skin);
+    }
+  }
+
+  /// 牆上面兩角掛一串三角彩旗。
+  void _bunting(Canvas canvas, Rect wall, double k) {
+    const colors = [Color(0xFF3F8FD6), Color(0xFFF2C230), Color(0xFFE5473B), Color(0xFF3FAE5A), Color(0xFFB04FD6)];
+    final line = Paint()
+      ..color = const Color(0xFF6B4423)
+      ..strokeWidth = 1.2
+      ..style = PaintingStyle.stroke;
+    final flagW = 4.2 * k, flagH = 5.0 * k;
+    for (final left in [true, false]) {
+      final start = left ? wall.topLeft + Offset(0, 1.5 * k) : wall.topRight + Offset(0, 1.5 * k);
+      final dir = left ? 1.0 : -1.0;
+      const n = 5;
+      // 繩子往中間垂下一點
+      Offset p(double t) => start + Offset(dir * t * flagW * n, sin(t * pi) * 2.2 * k);
+      final path = Path()..moveTo(start.dx, start.dy);
+      for (var i = 1; i <= 20; i++) {
+        final q = p(i / 20);
+        path.lineTo(q.dx, q.dy);
+      }
+      canvas.drawPath(path, line);
+      for (var i = 0; i < n; i++) {
+        final a = p(i / n), b = p((i + 1) / n);
+        final mid = Offset.lerp(a, b, 0.5)! + Offset(0, flagH);
+        canvas.drawPath(
+            Path()
+              ..moveTo(a.dx, a.dy)
+              ..lineTo(b.dx, b.dy)
+              ..lineTo(mid.dx, mid.dy)
+              ..close(),
+            Paint()..color = colors[(left ? i : n - 1 - i) % colors.length]);
+      }
     }
   }
 

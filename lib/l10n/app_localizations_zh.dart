@@ -2731,7 +2731,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get shop55 => '撈金魚攤';
 
   @override
-  String get shop56 => '備用紙網・厚紙網';
+  String get shop56 => '魚飼料・補網膠帶・大網框・網框造型';
 
   @override
   String rank01(int done, int total) {
@@ -2746,6 +2746,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get rank04 => '撈金魚最高分';
+
+  @override
+  String get rankBalloons => '射氣球最高分';
+
+  @override
+  String get rankRings => '套圈圈最高分';
+
+  @override
+  String get rankPinball => '彈珠台最高分';
 
   @override
   String get rank05 => '攤位收入王';
@@ -4614,6 +4623,138 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get ringItemExtra => '加購圈圈';
+
+  @override
+  String ringItemExtraDesc(int count) {
+    return '這局多 $count 個圈圈';
+  }
+
+  @override
+  String get ringItemBig => '大圈圈';
+
+  @override
+  String get ringItemBigDesc => '這局圈圈變大，比較容易套中';
+
+  @override
+  String ringItemExtraUsed(int count) {
+    return '⭕ 多 $count 個圈圈！';
+  }
+
+  @override
+  String get ringItemBigUsed => '🛟 大圈圈上場！';
+
+  @override
+  String get ringGearSteady => '穩手護腕';
+
+  @override
+  String ringGearSteadyEffect(int percent) {
+    return '丟出去的亂偏少 $percent%';
+  }
+
+  @override
+  String get ringGearBag => '圈圈袋';
+
+  @override
+  String ringGearBagEffect(int count) {
+    return '每局多 $count 個圈圈';
+  }
+
+  @override
+  String get ringSkinClassic => '彩色圈圈';
+
+  @override
+  String get ringSkinBamboo => '竹編圈圈';
+
+  @override
+  String get ringSkinGold => '金圈圈';
+
+  @override
+  String get ringSkinNeon => '霓虹圈圈';
+
+  @override
+  String ringSkinPerk(int percent) {
+    return '套圈圈金幣 +$percent%';
+  }
+
+  @override
+  String ringSkinBonusLine(int coins) {
+    return '⭕ 圈圈加成 +🪙 $coins';
+  }
+
+  @override
+  String get shopRingStall => '套圈圈攤';
+
+  @override
+  String get shopRingNote => '加購圈圈・大圈圈・圈圈袋・圈圈造型';
+
+  @override
+  String get pinItemExtra => '加購彈珠';
+
+  @override
+  String pinItemExtraDesc(int count) {
+    return '這局多 $count 顆彈珠';
+  }
+
+  @override
+  String get pinItemBig => '大洞口';
+
+  @override
+  String get pinItemBigDesc => '這局台面上的洞變大，比較容易進';
+
+  @override
+  String pinItemExtraUsed(int count) {
+    return '🔮 多 $count 顆彈珠！';
+  }
+
+  @override
+  String get pinItemBigUsed => '🕳️ 洞口變大了！';
+
+  @override
+  String get pinGearMagnet => '磁鐵洞口';
+
+  @override
+  String pinGearMagnetEffect(int percent) {
+    return '台面上的洞大 $percent%';
+  }
+
+  @override
+  String get pinGearBag => '彈珠袋';
+
+  @override
+  String pinGearBagEffect(int count) {
+    return '每局多 $count 顆彈珠';
+  }
+
+  @override
+  String get marbleSkinGlass => '玻璃彈珠';
+
+  @override
+  String get marbleSkinSwirl => '彩紋彈珠';
+
+  @override
+  String get marbleSkinGold => '金彈珠';
+
+  @override
+  String get marbleSkinRainbow => '彩虹彈珠';
+
+  @override
+  String marbleSkinPerk(int percent) {
+    return '彈珠台金幣 +$percent%';
+  }
+
+  @override
+  String marbleSkinBonusLine(int coins) {
+    return '🔮 彈珠加成 +🪙 $coins';
+  }
+
+  @override
+  String get shopPinballStall => '彈珠台攤';
+
+  @override
+  String get shopPinballNote => '加購彈珠・大洞口・彈珠袋・彈珠造型';
+
+  @override
   String get shopBalloonStall => '射氣球攤';
 
   @override
@@ -4785,8 +4926,179 @@ class AppLocalizationsZh extends AppLocalizations {
   String get streetLineBalloons2 => '金色氣球在那邊！';
 
   @override
+  String get streetLineBalloons3 => '連射三顆！';
+
+  @override
+  String get streetLineBalloons4 => '炸彈氣球別碰！';
+
+  @override
+  String get streetLineBalloons5 => '冰凍氣球好好用';
+
+  @override
+  String get streetLinePinball3 => '30 分洞進了！';
+
+  @override
+  String get streetLinePinball4 => '拉滿就往左邊跑';
+
+  @override
+  String get streetLinePinball5 => '9 分格拜託拜託…';
+
+  @override
+  String get streetLineRings1 => '套中了！';
+
+  @override
+  String get streetLineRings2 => '熊熊娃娃我要！';
+
+  @override
+  String get streetLineRings3 => '再往左一點…';
+
+  @override
+  String get streetLineRings4 => '最後一圈了！';
+
+  @override
+  String get streetLineRings5 => '彈珠汽水套到了！';
+
+  @override
+  String get streetLineChampion1 => '這就是冠軍的攤位！';
+
+  @override
+  String get streetLineChampion2 => '下一季換我上去！';
+
+  @override
+  String get streetLineChampion3 => '冠軍的雞排一定特別好吃';
+
+  @override
+  String get streetLineChampion4 => '好想跟冠軍合照～';
+
+  @override
+  String get streetLineChampion5 => '冠軍也是從小攤開始的吧';
+
+  @override
+  String get streetLineChampionNone1 => '冠軍攤位還空著耶';
+
+  @override
+  String get streetLineChampionNone2 => '虛位以待…誰會是冠軍？';
+
+  @override
+  String get streetLineChampionNone3 => '這季我要拚第一！';
+
+  @override
+  String get streetLineChampionNone4 => '大胃王排行榜衝起來！';
+
+  @override
+  String get streetLineChampionNone5 => '冠軍會擺什麼攤呢？';
+
+  @override
   String get streetLinePinball1 => '進洞了！';
 
   @override
   String get streetLinePinball2 => '再一顆就好…';
+
+  @override
+  String get fishItemFeed => '魚飼料';
+
+  @override
+  String get fishItemFeedDesc => '撒在第一次下網的地方，魚會游過來 6 秒，也不怕紙網';
+
+  @override
+  String get fishItemFeedUsed => '撒飼料囉！魚游過來了';
+
+  @override
+  String get fishItemPatch => '補網膠帶';
+
+  @override
+  String get fishItemPatchDesc => '這一局紙網第一次要破時，自動補回一半';
+
+  @override
+  String get fishItemPatchUsed => '貼好膠帶，紙網破一次也不怕';
+
+  @override
+  String get fishItemPatchDone => '🩹 膠帶補好了！';
+
+  @override
+  String get fishItemNoBoard => '用了道具，這局不列入排行榜';
+
+  @override
+  String get fishItemNone => '這局沒用道具';
+
+  @override
+  String fishFeedLeft(int seconds) {
+    return '魚飼料還剩 $seconds 秒';
+  }
+
+  @override
+  String get fishFeedDone => '魚飼料吃完了';
+
+  @override
+  String get fishPatchReady => '補網膠帶待命中';
+
+  @override
+  String get fishPatchUsed => '膠帶補過了';
+
+  @override
+  String get fishItemShortSpare => '備用網';
+
+  @override
+  String get streetShop => '商店';
+
+  @override
+  String get fishItemLucky => '招財燈';
+
+  @override
+  String get fishItemLuckyDesc => '這一局稀有魚出現的機會加倍';
+
+  @override
+  String get fishItemLuckyUsed => '招財燈亮了！稀有魚變多';
+
+  @override
+  String get fishGearCalm => '輕巧網框';
+
+  @override
+  String fishGearCalmEffect(int percent) {
+    return '嚇到魚的範圍小 $percent%';
+  }
+
+  @override
+  String get fishGearBig => '大網框';
+
+  @override
+  String fishGearBigEffect(int percent) {
+    return '紙網大 $percent%';
+  }
+
+  @override
+  String get fishGearWaterproof => '防水紙';
+
+  @override
+  String fishGearWaterproofEffect(int percent) {
+    return '紙網耗損少 $percent%';
+  }
+
+  @override
+  String get netSkinClassic => '經典藍框';
+
+  @override
+  String get netSkinBamboo => '竹編網框';
+
+  @override
+  String get netSkinGold => '金框';
+
+  @override
+  String get netSkinKoi => '錦鯉框';
+
+  @override
+  String netSkinPerk(int percent) {
+    return '撈金魚金幣 +$percent%';
+  }
+
+  @override
+  String get netSkinNoPerk => '基本款，沒有加成';
+
+  @override
+  String get netSkinTab => '網框';
+
+  @override
+  String netSkinBonusLine(int coins) {
+    return '🥅 網框加成 +🪙 $coins';
+  }
 }

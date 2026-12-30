@@ -3,6 +3,8 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:night_market_match/game/balloon_game.dart';
 import 'package:night_market_match/game/pinball_game.dart';
+import 'package:night_market_match/game/pinball_shop.dart';
+import 'package:night_market_match/game/ring_shop.dart';
 import 'package:night_market_match/game/ring_toss_game.dart';
 
 void main() {
@@ -389,6 +391,46 @@ void main() {
     });
   });
 
+  group('套圈圈道具裝備', () {
+    test('圈圈袋、加購圈圈多給圈圈；大圈圈套中範圍變大', () {
+      final g = RingTossGame(random: Random(1), bonusRings: 2);
+      expect(g.ringsLeft, RingTossGame.ringsPerRound + 2);
+      g.useItems(extraRings: RingItem.extraCount, toleranceScale: RingItem.bigScale);
+      expect(g.ringsLeft, RingTossGame.ringsPerRound + 2 + RingItem.extraCount);
+      expect(g.totalRings, g.ringsLeft);
+
+      // 落在獎品旁邊一點（超過一般範圍、在大圈圈範圍內）
+      final t = RingTossGame(random: Random(1)).targets.first;
+      Point<double> off(RingTarget t) => Point(t.at.x + t.prize.tolerance * 1.15, t.at.y);
+      final plain = RingTossGame(random: Random(1));
+      plain.tossTo(off(plain.targets.first));
+      plain.tick(RingTossGame.flight + 0.01);
+      expect(plain.won, isEmpty, reason: '一般圈圈套不到');
+      final big = RingTossGame(random: Random(1))..useItems(toleranceScale: RingItem.bigScale);
+      big.tossTo(off(big.targets.first));
+      big.tick(RingTossGame.flight + 0.01);
+      expect(big.won.map((w) => w.at), [t.at], reason: '大圈圈套得到');
+    });
+
+    test('穩手護腕：亂偏變小，滿級丟同一個地方幾乎不偏', () {
+      double spread(int level) {
+        var worst = 0.0;
+        for (var seed = 0; seed < 40; seed++) {
+          final g = RingTossGame(random: Random(seed), wobbleScale: RingGear.wobbleScale(level));
+          final to = g.toss(0.5, 0)!;
+          final ideal = RingTossGame.origin.y - 0.5 * (RingTossGame.origin.y - RingTossGame.farthest);
+          worst = max(worst, max((to.x - RingTossGame.origin.x).abs(), (to.y - ideal).abs()));
+        }
+        return worst;
+      }
+
+      expect(spread(3), lessThan(spread(0) * 0.3));
+      expect(RingGear.ringBag.maxLevel, 2, reason: '一局只有 5 個，圈圈袋兩級就好');
+      expect(ringSkins.map((s) => s.perkPercent), [0, 5, 8, 12]);
+      expect(ringSkinById('nope').id, defaultRingSkinId);
+    });
+  });
+
   group('彈珠台', () {
     test('拉太小不發射；發射後一定會落定（不會卡住）', () {
       for (final power in [0.15, 0.3, 0.5, 0.7, 1.0]) {
@@ -431,6 +473,91 @@ void main() {
       }
       expect(g.results.where((r) => !r.returned).length, PinballGame.ballsPerRound);
       expect(g.score, greaterThan(0));
+    });
+
+    test('彈珠會順著上面的弧滾：拉越大力落得越左', () {
+      double dropX(double power) {
+        final xs = <double>[];
+        for (var seed = 0; seed < 30; seed++) {
+          final g = PinballGame(random: Random(seed));
+          g.launch(power);
+          while (g.ball != null) {
+            g.tick(1 / 60);
+            final b = g.ball;
+            if (b != null && b.y > 55 && b.x < PinballGame.laneX) {
+              xs.add(b.x);
+              break;
+            }
+          }
+        }
+        xs.sort();
+        return xs[xs.length ~/ 2];
+      }
+
+      final weak = dropX(0.2), mid = dropX(0.6), full = dropX(1.0);
+      expect(weak, greaterThan(70), reason: '拉一點點落在右邊');
+      expect(mid, lessThan(weak));
+      expect(full, lessThan(mid));
+      expect(full, lessThan(30), reason: '拉滿要滾得到左半邊');
+    });
+
+    test('掉進格子的彈珠停在裡面，同一格會疊起來不重疊', () {
+      final g = PinballGame(random: Random(3));
+      for (var i = 0; i < 5; i++) {
+        g.started = true;
+        g.ball = const Point(45.5, 125);
+        g.velocity = const Point(0, 20);
+        PinballResult? r;
+        while (r == null) {
+          r = g.tick(1 / 60);
+        }
+        expect(r.slot, 3, reason: '第 ${i + 1} 顆掉在 6 分那格');
+      }
+      expect(g.resting, hasLength(5));
+      for (final q in g.resting) {
+        expect(q.x, inInclusiveRange(39.0, 52.0), reason: '留在格子裡 $q');
+        expect(q.y, greaterThan(PinballGame.slotTop - PinballGame.ballRadius * 2), reason: '停在格子裡 $q');
+      }
+      for (var i = 0; i < g.resting.length; i++) {
+        for (var j = i + 1; j < g.resting.length; j++) {
+          expect(g.resting[i].distanceTo(g.resting[j]), greaterThan(PinballGame.ballRadius * 2 - 0.3), reason: '不重疊');
+        }
+      }
+      expect(g.resting.map((q) => q.y).reduce(min), lessThan(PinballGame.height - PinballGame.ballRadius * 3),
+          reason: '有疊到第二層');
+    });
+
+    test('彈珠袋、加購彈珠多給彈珠；磁鐵洞口、大洞口讓洞變大，邊緣也吃得進去', () {
+      final g = PinballGame(random: Random(1), bonusBalls: 2, pocketScale: PinballGear.pocketScale(3));
+      expect(g.ballsLeft, PinballGame.ballsPerRound + 2);
+      expect(g.totalBalls, PinballGame.ballsPerRound + 2);
+      final k = PinballGame.pockets.first;
+      expect(g.pocketRadius(k), closeTo(k.radius * 1.3, 1e-9));
+      g.useItems(extraBalls: PinballItem.extraCount, pocketScale: PinballItem.bigScale);
+      expect(g.ballsLeft, PinballGame.ballsPerRound + 2 + PinballItem.extraCount);
+      expect(g.totalBalls, g.ballsLeft);
+      expect(g.pocketRadius(k), closeTo(k.radius * 1.3 * 1.5, 1e-9));
+
+      // 落在原本洞口外、大洞口裡的彈珠會被吃進去
+      PinballResult? drop(PinballGame game) {
+        game.started = true;
+        game.ball = Point(k.at.x + k.radius * 1.2, k.at.y - 0.5);
+        game.velocity = const Point(0, 5);
+        return game.tick(1 / 240);
+      }
+
+      expect(drop(PinballGame(random: Random(1)))?.pocket, isNull, reason: '一般洞口吃不到');
+      final big = PinballGame(random: Random(1))..useItems(pocketScale: PinballItem.bigScale);
+      expect(drop(big)?.pocket, k, reason: '大洞口吃得到');
+      expect(big.inPocket[k], 1);
+    });
+
+    test('彈珠台裝備：費用、等級、效果說明', () {
+      expect(PinballGear.ballBag.maxLevel, 2, reason: '一局只有 10 顆，彈珠袋兩級就好');
+      expect(PinballGear.magnetPockets.maxLevel, 3);
+      expect(PinballGear.pocketScale(0), 1);
+      expect(marbleSkins.map((s) => s.perkPercent), [0, 5, 8, 12]);
+      expect(marbleSkinById('nope').id, defaultMarbleSkinId);
     });
 
     test('釘子跟牆、隔板之間留得下一顆彈珠', () {

@@ -41,4 +41,16 @@ void main() {
     crowd.leave(crowd.visits.first);
     expect(crowd.refill(200, busy: busy, away: {}), isFalse, reason: '沒有人有空');
   });
+
+  test('路人會去每一個停留點：包括冠軍攤位和套圈圈', () {
+    final seen = <StreetSpot>{};
+    for (var seed = 0; seed < 40; seed++) {
+      final crowd = StreetCrowd(Random(seed))..fill(1728, busy: {});
+      for (final v in crowd.visits) {
+        seen.addAll(v.spots);
+      }
+    }
+    expect(seen, containsAll([StreetSpot.champion, StreetSpot.rings, StreetSpot.balloons, StreetSpot.pinball]));
+    expect(seen, hasLength(StreetSpot.values.length));
+  });
 }

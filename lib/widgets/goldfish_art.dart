@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../game/fish_shop.dart';
 import '../game/goldfish_game.dart';
 
 const _ink = Color(0xFF4A2A1C);
@@ -260,14 +261,16 @@ void _paintTurtle(Canvas canvas, double s, double phase) {
     ..drawOval(shell, outline);
 }
 
-/// 紙網。[paper] 剩多少紙，[torn] 是已經破了的樣子。原點在網子中心，握把往右下。
-void paintNet(Canvas canvas, double r, {required double paper, bool torn = false, double opacity = 1}) {
+/// 紙網。[paper] 剩多少紙，[torn] 是已經破了的樣子，[skin] 是網框造型。原點在網子中心，握把往右下。
+void paintNet(Canvas canvas, double r,
+    {required double paper, bool torn = false, double opacity = 1, NetSkin? skin}) {
+  skin ??= netSkins.first;
   final fade = Color.fromRGBO(255, 255, 255, opacity);
   if (opacity < 1) {
     canvas.saveLayer(Rect.fromCircle(center: Offset.zero, radius: r * 3.4), Paint()..color = fade);
   }
-  const blue = Color(0xFF3F8FD6);
-  const blueInk = Color(0xFF1D4E80);
+  final blue = skin.rim;
+  final blueInk = skin.ink;
   final handle = Offset(r * 0.5, r * 0.87);
   final end = Offset(r * 1.35, r * 2.35);
   canvas
@@ -319,6 +322,15 @@ void paintNet(Canvas canvas, double r, {required double paper, bool torn = false
     ..restore()
     ..drawCircle(Offset.zero, r, _line(blueInk, r * 0.26))
     ..drawCircle(Offset.zero, r, _line(blue, r * 0.15));
+  final spots = skin.spots;
+  if (spots != null) {
+    // 錦鯉框：框上幾塊紅斑
+    final spot = _line(spots, r * 0.15)..strokeCap = StrokeCap.butt;
+    for (final (a, len) in const [(0.3, 0.7), (1.6, 0.45), (2.6, 0.8), (4.0, 0.5), (5.1, 0.6)]) {
+      canvas.drawArc(Rect.fromCircle(center: Offset.zero, radius: r), a, len, false, spot);
+    }
+    canvas.drawLine(Offset(r * 0.5, r * 0.87), Offset(r * 0.9, r * 1.56), _line(spots, r * 0.26));
+  }
   if (opacity < 1) canvas.restore();
 }
 
@@ -336,9 +348,18 @@ typedef Ripple = ({Point<double> at, double age});
 
 /// 水盆裡：水、金魚、紙網、水花。
 class PoolPainter extends CustomPainter {
-  PoolPainter({required this.game, required this.time, required this.lifted, required this.ripples, super.repaint});
+  PoolPainter(
+      {required this.game,
+      required this.time,
+      required this.lifted,
+      required this.ripples,
+      this.skin,
+      super.repaint});
 
   final GoldfishGame game;
+
+  /// 網框造型（null 是經典藍框）。
+  final NetSkin? skin;
 
   /// 畫面開了幾秒，水波用。
   final double Function() time;
@@ -391,17 +412,18 @@ class PoolPainter extends CustomPainter {
     for (final r in ripples()) {
       final t = (r.age / 0.7).clamp(0.0, 1.0);
       for (final k in [1.0, 0.65]) {
-        canvas.drawCircle(Offset(r.at.x, r.at.y) * s, GoldfishGame.netRadius * s * (0.7 + t * 1.1) * k,
+        canvas.drawCircle(Offset(r.at.x, r.at.y) * s, game.netR * s * (0.7 + t * 1.1) * k,
             _line(Colors.white.withValues(alpha: 0.7 * (1 - t)), 2.2));
       }
     }
 
+    _feed(canvas, s);
     final net = game.net;
     if (net != null) {
       canvas
         ..save()
         ..translate(net.x * s, net.y * s);
-      paintNet(canvas, GoldfishGame.netRadius * s, paper: game.paper);
+      paintNet(canvas, game.netR * s, paper: game.paper, skin: skin);
       canvas.restore();
     }
     final up = lifted();
@@ -411,8 +433,24 @@ class PoolPainter extends CustomPainter {
         ..save()
         ..translate(up.at.x * s, up.at.y * s - 26 * Curves.easeOut.transform(t))
         ..scale(1 + 0.15 * t);
-      paintNet(canvas, GoldfishGame.netRadius * s, paper: up.paper, torn: up.torn, opacity: 1 - t * t);
+      paintNet(canvas, game.netR * s, paper: up.paper, torn: up.torn, opacity: 1 - t * t, skin: skin);
       canvas.restore();
+    }
+  }
+
+  /// 撒在水面的魚飼料（浮在魚上面、散在網子周圍），最後一秒慢慢化掉。
+  void _feed(Canvas canvas, double s) {
+    final at = game.feedAt;
+    if (at == null || game.feedLeft <= 0) return;
+    final fade = game.feedLeft.clamp(0.0, 1.0);
+    final rnd = Random(7);
+    final dot = Paint()..color = Color.fromRGBO(196, 120, 52, 0.9 * fade);
+    final light = Paint()..color = Color.fromRGBO(240, 196, 120, 0.9 * fade);
+    for (var i = 0; i < 26; i++) {
+      final a = rnd.nextDouble() * 2 * pi;
+      final d = game.netR * (0.6 + rnd.nextDouble() * 0.9);
+      final p = Offset(at.x + cos(a) * d, at.y + sin(a) * d) * s;
+      canvas.drawCircle(p, s * 1.1, i.isEven ? dot : light);
     }
   }
 
@@ -502,30 +540,34 @@ class _FishStickerPainter extends CustomPainter {
 
 /// 下面剩幾支紙網的小圖示。
 class NetIcon extends StatelessWidget {
-  const NetIcon({super.key, required this.torn, this.paper = 1, this.size = 34});
+  const NetIcon({super.key, required this.torn, this.paper = 1, this.size = 34, this.skin});
   final bool torn;
   final double paper;
   final double size;
 
+  /// 網框造型（null 是經典藍框）。
+  final NetSkin? skin;
+
   @override
   Widget build(BuildContext context) =>
-      CustomPaint(size: Size(size, size * 1.35), painter: _NetIconPainter(torn, paper));
+      CustomPaint(size: Size(size, size * 1.35), painter: _NetIconPainter(torn, paper, skin));
 }
 
 class _NetIconPainter extends CustomPainter {
-  _NetIconPainter(this.torn, this.paper);
+  _NetIconPainter(this.torn, this.paper, this.skin);
   final bool torn;
   final double paper;
+  final NetSkin? skin;
 
   @override
   void paint(Canvas canvas, Size size) {
     final r = size.width * 0.36;
     canvas.translate(r * 1.15, r * 1.15);
-    paintNet(canvas, r, paper: paper, torn: torn, opacity: torn ? 0.45 : 1);
+    paintNet(canvas, r, paper: paper, torn: torn, opacity: torn ? 0.45 : 1, skin: skin);
   }
 
   @override
-  bool shouldRepaint(_NetIconPainter old) => old.torn != torn || old.paper != paper;
+  bool shouldRepaint(_NetIconPainter old) => old.torn != torn || old.paper != paper || old.skin != skin;
 }
 
 /// 撈到的金魚飛進碗裡。

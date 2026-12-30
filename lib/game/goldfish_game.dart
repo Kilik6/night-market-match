@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'fish_shop.dart';
 import 'items.dart';
 
 /// 金魚的種類：[coins] 是撈到換的金幣，[weight] 是撈起來時紙網會耗掉多少（1 是全新的紙），
@@ -102,7 +103,10 @@ class ScoopResult {
 /// 按住是把紙網放進水裡，放開是撈起來。紙泡在水裡會變薄，移動得越多薄得越快；
 /// 撈起來時依魚的重量再耗一些，撐不住就破，魚也跑掉。
 class GoldfishGame {
-  GoldfishGame({required this.random, this.height = 130, this.level = 1}) {
+  GoldfishGame({required this.random, this.height = 130, this.level = 1, this.gear = const {}})
+      : netR = netRadius * FishGear.netScale(gear[FishGear.bigFrame] ?? 0),
+        _scareScale = FishGear.scareScale(gear[FishGear.calmFrame] ?? 0),
+        wear = FishGear.wearScale(gear[FishGear.waterproof] ?? 0) {
     _fill();
   }
 
@@ -110,7 +114,7 @@ class GoldfishGame {
   static const netCount = 3;
   static const roundSeconds = 60.0;
 
-  /// 紙網的半徑。魚的中心在裡面就撈得到。
+  /// 紙網的基本半徑（大網框會再放大，見 [netR]）。魚的中心在裡面就撈得到。
   static const netRadius = 11.0;
 
   /// 紙網入水後要過這麼久才撈得到東西，所以不能對著魚一直快點。
@@ -133,6 +137,15 @@ class GoldfishGame {
   /// 厚紙網：紙的耗損乘上這個數字。
   static const thickWear = 0.6;
 
+  /// 魚飼料撒下去後魚聚過來幾秒。
+  static const feedSeconds = 6.0;
+
+  /// 補網膠帶補回多少紙。
+  static const patchPaper = 0.5;
+
+  /// 招財燈：稀有魚出現機會的倍數。
+  static const luckyRare = 2.0;
+
   static const multiBonus = 3;
   static const _goldChance = 0.07;
 
@@ -148,6 +161,15 @@ class GoldfishGame {
   /// 撈金魚攤等級（[FishStallLevels]），決定會出現哪些魚。
   final int level;
 
+  /// 撈金魚的裝備等級（[FishGear]）。
+  final Map<FishGear, int> gear;
+
+  /// 這一局紙網的半徑（大網框比較大）。
+  final double netR;
+
+  /// 嚇跑距離的倍數（輕巧網框比較小）。
+  final double _scareScale;
+
   final List<Goldfish> fish = [];
   final List<Goldfish> caught = [];
   int _nextId = 0;
@@ -157,19 +179,35 @@ class GoldfishGame {
   bool started = false;
   double timeLeft = roundSeconds;
 
+  /// 補網膠帶還沒用掉。
+  bool _patchReady = false;
+
+  /// 補網膠帶還在等紙網要破（還沒用掉）。
+  bool get patchReady => _patchReady;
+
+  /// 補網膠帶補過幾次（畫面用來跳提示）。
+  int patched = 0;
+
+  /// 魚飼料撒在哪裡、還剩幾秒。
+  Point<double>? feedAt;
+  double feedLeft = 0;
+
+  /// 稀有魚出現機會的倍數（招財燈）。
+  double _rareScale = 1;
+
   /// 這一局總共有幾支紙網（用了備用紙網會多 1 支）。
   int netTotal = netCount;
 
   /// 還沒破的紙網（含手上這支）。
   int netsLeft = netCount;
 
-  /// 紙的耗損倍率，厚紙網比較小。
-  double wear = 1;
+  /// 紙的耗損倍率，防水紙、厚紙網比較小。
+  double wear;
 
   /// 這一局用的道具。
   FishItem? item;
 
-  /// 用道具（開局時）：備用紙網多 1 支，厚紙網比較耐用。一局只能用一個。
+  /// 用道具（開局時，第一次放下紙網之後）。一局只能用一個。
   void useItem(FishItem it) {
     if (item != null || isEnded) return;
     item = it;
@@ -178,7 +216,18 @@ class GoldfishGame {
         netTotal++;
         netsLeft++;
       case FishItem.thickNet:
-        wear = thickWear;
+        wear *= thickWear;
+      case FishItem.feed:
+        // 撒在剛放下紙網的地方；剛才被水花嚇到的魚也不怕了
+        feedAt = net ?? Point(width / 2, height / 2);
+        feedLeft = feedSeconds;
+        for (final f in fish) {
+          f.scared = 0;
+        }
+      case FishItem.patch:
+        _patchReady = true;
+      case FishItem.luckyLamp:
+        _rareScale = luckyRare;
     }
   }
 
@@ -217,11 +266,14 @@ class GoldfishGame {
     FishKind.bubbleEye: 0.05,
   };
 
+  /// 稀有魚 [kind] 每次游進來的機會（招財燈會加倍）。
+  double rareChance(FishKind kind) => (kind == FishKind.gold ? _goldChance : _rareChance) * _rareScale;
+
   FishKind _pickKind({required bool anywhere}) {
     if (!anywhere) {
       for (final rare in const [FishKind.koi, FishKind.turtle, FishKind.gold]) {
         if (level < rare.level || fish.any((f) => f.kind == rare)) continue;
-        if (random.nextDouble() < (rare == FishKind.gold ? _goldChance : _rareChance)) return rare;
+        if (random.nextDouble() < rareChance(rare)) return rare;
       }
     }
     final pool = {
@@ -276,7 +328,7 @@ class GoldfishGame {
   }
 
   Point<double> _clampNet(Point<double> p) =>
-      Point(p.x.clamp(netRadius * 0.6, width - netRadius * 0.6), p.y.clamp(netRadius * 0.6, height - netRadius * 0.6));
+      Point(p.x.clamp(netR * 0.6, width - netR * 0.6), p.y.clamp(netR * 0.6, height - netR * 0.6));
 
   /// 放下紙網。水花會嚇到正下方的魚。
   void dip(Point<double> at) {
@@ -298,6 +350,8 @@ class GoldfishGame {
   }
 
   void _scare(double radius) {
+    if (feedLeft > 0) return; // 忙著吃飼料，不怕紙網
+    radius *= _scareScale;
     final n = net!;
     for (final f in fish) {
       if (f.at.distanceTo(n) > radius) continue;
@@ -336,12 +390,13 @@ class GoldfishGame {
       paper -= (soakPerSecond * dt + dragPerUnit * _moved) * wear;
       _moved = 0;
       if (netSpeed > calmSpeed) _scare(_scareRadius);
-      if (paper <= 0) {
+      if (paper <= 0 && !_patch()) {
         _tear();
         tore = true;
       }
     }
     if (started) {
+      if (feedLeft > 0) feedLeft = max(0, feedLeft - dt);
       timeLeft = max(0, timeLeft - dt);
       if (timeLeft == 0) _end();
     }
@@ -358,7 +413,11 @@ class GoldfishGame {
     }
     // 快碰到盆邊就轉回中間
     const edge = 11.0;
-    if (f.at.x < edge || f.at.x > width - edge || f.at.y < edge || f.at.y > height - edge) {
+    final food = feedAt;
+    if (feedLeft > 0 && food != null && f.scared <= 0) {
+      // 游向飼料，在附近打轉
+      f.goal = atan2(food.y - f.at.y, food.x - f.at.x);
+    } else if (f.at.x < edge || f.at.x > width - edge || f.at.y < edge || f.at.y > height - edge) {
       f.goal = atan2(height / 2 - f.at.y, width / 2 - f.at.x);
     }
     var diff = (f.goal - f.heading) % (2 * pi);
@@ -382,13 +441,14 @@ class GoldfishGame {
     net = null;
     if (!ready) {
       paper -= emptyLift * wear;
+      if (paper <= 0) _patch();
       final tore = paper <= 0;
       if (tore) _tear();
       return ScoopResult(tore: tore);
     }
     final inside = [
       for (final f in fish)
-        if (f.at.distanceTo(n) <= netRadius) f
+        if (f.at.distanceTo(n) <= netR) f
     ]..sort((a, b) => a.kind.weight.compareTo(b.kind.weight));
     if (inside.isEmpty) paper -= emptyLift * wear;
     final got = <Goldfish>[];
@@ -403,11 +463,22 @@ class GoldfishGame {
       _respawn.add(0.4 + random.nextDouble() * 0.6);
     }
     caught.addAll(got);
+    // 撐不住的那一下膠帶補起來：已經跑掉的魚追不回來，但紙網沒破
+    if (paper <= 0) _patch();
     final tore = paper <= 0;
     final result = ScoopResult(caught: got, bonus: bonus, tore: tore);
     coins += result.coins;
     if (tore) _tear();
     return result;
+  }
+
+  /// 用補網膠帶把快破的紙網補起來；沒有膠帶回傳 false。
+  bool _patch() {
+    if (!_patchReady) return false;
+    _patchReady = false;
+    paper = patchPaper;
+    patched++;
+    return true;
   }
 
   void _tear() {

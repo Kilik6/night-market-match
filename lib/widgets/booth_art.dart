@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../game/balloon_game.dart';
 import '../game/balloon_shop.dart';
+import '../game/pinball_shop.dart';
 
 /// 射氣球、套圈圈、彈珠台用到的小圖（全部用畫的）。
 
@@ -331,91 +332,326 @@ void paintRing(Canvas canvas, Offset c, double rx, Color color, {double flat = 0
         ..color = Colors.white.withValues(alpha: 0.6));
 }
 
+/// 套圈圈獎品有幾種樣子。
+const prizeLooks = 10;
+
 /// 一個獎品，底座中心在 [base]，[s] 是大小（後排小）。[look] 決定畫哪一種。
 void paintPrize(Canvas canvas, Offset base, double s, int look) {
-  // 底座：小木塊
-  final block = Rect.fromCenter(center: base + Offset(0, s * 0.12), width: s * 1.5, height: s * 0.32);
-  canvas.drawRRect(RRect.fromRectAndRadius(block, Radius.circular(s * 0.06)), Paint()..color = const Color(0xFF8C5A2B));
-  canvas.drawRRect(RRect.fromRectAndRadius(block.translate(0, -s * 0.06).inflate(-s * 0.02), Radius.circular(s * 0.06)),
-      Paint()..color = const Color(0xFFB07A44));
+  // 底座：圓木墩（側面深色、上面淺色）
+  final disc = Rect.fromCenter(center: base + Offset(0, s * 0.02), width: s * 1.7, height: s * 0.42);
+  canvas.drawOval(disc.translate(0, s * 0.16), Paint()..color = const Color(0xFF6B3F1C));
+  canvas.drawRect(Rect.fromLTRB(disc.left, disc.center.dy, disc.right, disc.center.dy + s * 0.16),
+      Paint()..color = const Color(0xFF6B3F1C));
+  canvas.drawOval(disc, Paint()..color = const Color(0xFFC08A52));
+  canvas.drawOval(
+      disc.deflate(s * 0.12),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = max(0.8, s * 0.03)
+        ..color = const Color(0x557A4A24));
   final outline = Paint()
     ..style = PaintingStyle.stroke
-    ..strokeWidth = max(1, s * 0.06)
-    ..color = const Color(0xFF3A2414);
+    ..strokeWidth = max(0.8, s * 0.045)
+    ..strokeJoin = StrokeJoin.round
+    ..color = const Color(0xFF4A2E1A);
   final top = base - Offset(0, s * 0.05);
-  switch (look % 8) {
-    case 0 || 4 || 7: // 汽水瓶
-      final color = switch (look % 8) {
-        0 => const Color(0xFF59B36B),
-        4 => const Color(0xFF4FA3E0),
-        _ => const Color(0xFFF08A3C)
+  final ink = Paint()..color = const Color(0xFF2A1A14);
+  final blush = Paint()..color = const Color(0x55FF6F8A);
+  final shine = Paint()..color = Colors.white.withValues(alpha: 0.55);
+
+  // 填色加外框
+  void fill(Path p, Paint paint) {
+    canvas.drawPath(p, paint);
+    canvas.drawPath(p, outline);
+  }
+
+  Path oval(Offset c, double w, double h) => Path()..addOval(Rect.fromCenter(center: c, width: w, height: h));
+  Paint shade(Color light, Color dark, Rect r) => Paint()
+    ..shader = RadialGradient(center: const Alignment(-0.4, -0.5), radius: 0.9, colors: [light, dark]).createShader(r);
+  // 豆豆眼（有反光）
+  void eye(Offset c, double r) {
+    canvas.drawCircle(c, r, ink);
+    canvas.drawCircle(c - Offset(r * 0.35, r * 0.35), r * 0.38, Paint()..color = Colors.white);
+  }
+
+  switch (look % prizeLooks) {
+    case 0 || 4 || 7: // 汽水瓶（4 是彈珠汽水）
+      final (light, dark) = switch (look % prizeLooks) {
+        0 => (const Color(0xFF8FD89C), const Color(0xFF2E8A47)),
+        4 => (const Color(0xFFBFE6FF), const Color(0xFF4A9AD6)),
+        _ => (const Color(0xFFFFB36B), const Color(0xFFD9611E)),
       };
+      final ramune = look % prizeLooks == 4;
+      final w = s * 0.32, neck = s * 0.12;
       final bottle = Path()
-        ..moveTo(top.dx - s * 0.32, top.dy)
-        ..lineTo(top.dx - s * 0.32, top.dy - s * 0.9)
-        ..quadraticBezierTo(top.dx - s * 0.32, top.dy - s * 1.15, top.dx - s * 0.12, top.dy - s * 1.3)
-        ..lineTo(top.dx - s * 0.12, top.dy - s * 1.55)
-        ..lineTo(top.dx + s * 0.12, top.dy - s * 1.55)
-        ..lineTo(top.dx + s * 0.12, top.dy - s * 1.3)
-        ..quadraticBezierTo(top.dx + s * 0.32, top.dy - s * 1.15, top.dx + s * 0.32, top.dy - s * 0.9)
-        ..lineTo(top.dx + s * 0.32, top.dy)
+        ..moveTo(top.dx - w, top.dy - s * 0.04)
+        ..quadraticBezierTo(top.dx - w, top.dy, top.dx - w + s * 0.05, top.dy)
+        ..lineTo(top.dx + w - s * 0.05, top.dy)
+        ..quadraticBezierTo(top.dx + w, top.dy, top.dx + w, top.dy - s * 0.04)
+        ..lineTo(top.dx + w, top.dy - s * 0.88)
+        ..quadraticBezierTo(top.dx + w, top.dy - s * 1.12, top.dx + neck, top.dy - s * 1.28);
+      if (ramune) {
+        // 彈珠汽水的瓶頸有一個凹進去的地方卡彈珠
+        bottle
+          ..quadraticBezierTo(top.dx + neck * 0.4, top.dy - s * 1.36, top.dx + neck, top.dy - s * 1.44)
+          ..lineTo(top.dx + neck, top.dy - s * 1.58);
+      } else {
+        bottle.lineTo(top.dx + neck, top.dy - s * 1.58);
+      }
+      bottle.lineTo(top.dx - neck, top.dy - s * 1.58);
+      if (ramune) {
+        bottle
+          ..lineTo(top.dx - neck, top.dy - s * 1.44)
+          ..quadraticBezierTo(top.dx - neck * 0.4, top.dy - s * 1.36, top.dx - neck, top.dy - s * 1.28);
+      } else {
+        bottle.lineTo(top.dx - neck, top.dy - s * 1.28);
+      }
+      bottle
+        ..quadraticBezierTo(top.dx - w, top.dy - s * 1.12, top.dx - w, top.dy - s * 0.88)
         ..close();
-      canvas.drawPath(bottle, Paint()..color = color);
-      canvas.drawRect(
-          Rect.fromLTWH(top.dx - s * 0.32, top.dy - s * 0.75, s * 0.64, s * 0.3), Paint()..color = Colors.white);
+      final r = bottle.getBounds();
+      canvas.drawPath(
+          bottle,
+          Paint()
+            ..shader = LinearGradient(colors: [dark, light, light, dark], stops: const [0, 0.35, 0.55, 1])
+                .createShader(r));
+      // 標籤
+      canvas.save();
+      canvas.clipPath(bottle);
+      final label = Rect.fromLTWH(r.left, top.dy - s * 0.72, r.width, s * 0.3);
+      canvas.drawRect(label, Paint()..color = ramune ? Colors.white.withValues(alpha: 0.85) : const Color(0xFFFFF6E0));
+      canvas.drawRect(Rect.fromLTWH(r.left, label.center.dy - s * 0.04, r.width, s * 0.08),
+          Paint()..color = ramune ? const Color(0xFF4A9AD6) : dark);
+      canvas.restore();
+      if (ramune) canvas.drawCircle(Offset(top.dx, top.dy - s * 1.36), s * 0.08, Paint()..color = const Color(0xFFE8F6FF));
       canvas.drawPath(bottle, outline);
-      canvas.drawRect(Rect.fromLTWH(top.dx - s * 0.14, top.dy - s * 1.65, s * 0.28, s * 0.12),
-          Paint()..color = const Color(0xFFE5473B));
-    case 1 || 5: // 禮物盒
-      final color = look % 8 == 1 ? const Color(0xFFE5473B) : const Color(0xFF6C7BD9);
-      final box = Rect.fromLTWH(top.dx - s * 0.5, top.dy - s * 0.85, s, s * 0.85);
-      canvas.drawRect(box, Paint()..color = color);
+      // 玻璃反光
+      canvas.drawRRect(
+          RRect.fromRectAndRadius(Rect.fromLTWH(top.dx - w * 0.7, top.dy - s * 0.95, s * 0.07, s * 0.2),
+              Radius.circular(s * 0.04)),
+          shine);
+      canvas.drawRRect(
+          RRect.fromRectAndRadius(Rect.fromLTWH(top.dx - w * 0.7, top.dy - s * 0.38, s * 0.07, s * 0.26),
+              Radius.circular(s * 0.04)),
+          shine);
+      // 瓶蓋
+      final cap = RRect.fromRectAndRadius(
+          Rect.fromLTWH(top.dx - neck * 1.2, top.dy - s * 1.7, neck * 2.4, s * 0.14), Radius.circular(s * 0.03));
+      canvas.drawRRect(cap, Paint()..color = ramune ? const Color(0xFF3C7FC0) : const Color(0xFFD94A3A));
+      canvas.drawRRect(cap, outline);
+    case 1 || 5: // 禮物盒：前面＋上面（立體），十字緞帶和蝴蝶結
+      final red = look % prizeLooks == 1;
+      final face = red ? const Color(0xFFE5473B) : const Color(0xFF5B78D6);
+      final faceDark = red ? const Color(0xFFB8322A) : const Color(0xFF3F59B0);
+      final faceLight = red ? const Color(0xFFF2736A) : const Color(0xFF8DA2EC);
+      const gold = Color(0xFFF2C230);
+      const goldDark = Color(0xFFC0901A);
+      final w = s * 0.5, h = s * 0.78, d = s * 0.16;
+      final front = Rect.fromLTRB(top.dx - w, top.dy - h, top.dx + w, top.dy);
+      final lid = Path()
+        ..moveTo(front.left, front.top)
+        ..lineTo(front.left + d, front.top - d)
+        ..lineTo(front.right + d * 0.2, front.top - d)
+        ..lineTo(front.right, front.top)
+        ..close();
       canvas.drawRect(
-          Rect.fromLTWH(top.dx - s * 0.1, box.top, s * 0.2, box.height), Paint()..color = const Color(0xFFF2C230));
-      canvas.drawRect(box, outline);
-      canvas.drawOval(
-          Rect.fromCenter(center: Offset(top.dx - s * 0.18, box.top - s * 0.1), width: s * 0.36, height: s * 0.22),
-          Paint()..color = const Color(0xFFF2C230));
-      canvas.drawOval(
-          Rect.fromCenter(center: Offset(top.dx + s * 0.18, box.top - s * 0.1), width: s * 0.36, height: s * 0.22),
-          Paint()..color = const Color(0xFFF2C230));
-    case 2: // 小熊玩偶
-      const fur = Color(0xFFB9824E);
-      final head = top - Offset(0, s * 0.62);
-      for (final dx in [-0.36, 0.36]) {
-        canvas.drawCircle(head + Offset(s * dx, -s * 0.36), s * 0.17, Paint()..color = fur);
-        canvas.drawCircle(head + Offset(s * dx, -s * 0.36), s * 0.17, outline);
+          front,
+          Paint()
+            ..shader = LinearGradient(colors: [faceLight, face, faceDark], stops: const [0, 0.5, 1])
+                .createShader(front));
+      canvas.drawPath(lid, Paint()..color = faceLight);
+      // 緞帶
+      canvas.drawRect(Rect.fromLTWH(top.dx - s * 0.08, front.top, s * 0.16, h), Paint()..color = gold);
+      canvas.drawRect(Rect.fromLTWH(front.left, front.top + h * 0.42, w * 2, s * 0.12), Paint()..color = gold);
+      canvas.drawLine(Offset(top.dx + s * 0.08, front.top), Offset(top.dx + s * 0.08, front.bottom),
+          Paint()
+            ..color = goldDark
+            ..strokeWidth = max(0.6, s * 0.03));
+      final lidRibbon = Path()
+        ..moveTo(top.dx - s * 0.08, front.top)
+        ..lineTo(top.dx - s * 0.08 + d * 0.6, front.top - d)
+        ..lineTo(top.dx + s * 0.08 + d * 0.6, front.top - d)
+        ..lineTo(top.dx + s * 0.08, front.top)
+        ..close();
+      canvas.drawPath(lidRibbon, Paint()..color = gold);
+      canvas.drawRect(front, outline);
+      canvas.drawPath(lid, outline);
+      // 蝴蝶結：兩個圈＋結
+      final knot = Offset(top.dx + d * 0.3, front.top - d * 0.6);
+      for (final sx in [-1.0, 1.0]) {
+        final loop = Path()
+          ..moveTo(knot.dx, knot.dy)
+          ..cubicTo(knot.dx + sx * s * 0.42, knot.dy - s * 0.38, knot.dx + sx * s * 0.5, knot.dy + s * 0.05,
+              knot.dx, knot.dy)
+          ..close();
+        fill(loop, Paint()..color = gold);
+        canvas.drawLine(knot, knot + Offset(sx * s * 0.2, s * 0.22),
+            outline..strokeWidth = max(1.2, s * 0.08));
+        outline.strokeWidth = max(0.8, s * 0.045);
       }
-      canvas.drawCircle(head, s * 0.5, Paint()..color = fur);
-      canvas.drawCircle(head, s * 0.5, outline);
-      canvas.drawOval(Rect.fromCenter(center: head + Offset(0, s * 0.15), width: s * 0.42, height: s * 0.3),
-          Paint()..color = const Color(0xFFF1D7B0));
-      for (final dx in [-0.18, 0.18]) {
-        canvas.drawCircle(head + Offset(s * dx, -s * 0.08), s * 0.06, Paint()..color = const Color(0xFF2A1A14));
+      fill(oval(knot, s * 0.16, s * 0.14), Paint()..color = goldDark);
+    case 2: // 小熊玩偶：坐著，有手腳、耳朵、嘴巴
+      const fur = Color(0xFFC08A55), furDark = Color(0xFF8A5A2E), cream = Color(0xFFF3DDBA);
+      final body = top - Offset(0, s * 0.36);
+      final head = top - Offset(0, s * 0.98);
+      // 腳
+      for (final sx in [-1.0, 1.0]) {
+        fill(oval(top + Offset(sx * s * 0.3, -s * 0.1), s * 0.32, s * 0.26), Paint()..color = fur);
+        canvas.drawOval(
+            Rect.fromCenter(center: top + Offset(sx * s * 0.3, -s * 0.1), width: s * 0.17, height: s * 0.14),
+            Paint()..color = cream);
       }
-      canvas.drawCircle(head + Offset(0, s * 0.1), s * 0.06, Paint()..color = const Color(0xFF2A1A14));
-    case 3: // 小鴨
-      const yellow = Color(0xFFF7D23E);
-      final body = Rect.fromCenter(center: top - Offset(0, s * 0.3), width: s * 1.1, height: s * 0.6);
-      canvas.drawOval(body, Paint()..color = yellow);
-      canvas.drawOval(body, outline);
-      final head = top - Offset(-s * 0.18, s * 0.85);
-      canvas.drawCircle(head, s * 0.3, Paint()..color = yellow);
-      canvas.drawCircle(head, s * 0.3, outline);
-      canvas.drawOval(Rect.fromCenter(center: head + Offset(s * 0.32, s * 0.06), width: s * 0.28, height: s * 0.14),
-          Paint()..color = const Color(0xFFF08A3C));
-      canvas.drawCircle(head + Offset(s * 0.08, -s * 0.05), s * 0.05, Paint()..color = const Color(0xFF2A1A14));
-    case 6: // 小豬撲滿
-      const pink = Color(0xFFF4A3B8);
-      final body = Rect.fromCenter(center: top - Offset(0, s * 0.42), width: s * 1.1, height: s * 0.8);
-      canvas.drawOval(body, Paint()..color = pink);
-      canvas.drawOval(body, outline);
+      fill(oval(body, s * 0.78, s * 0.66),
+          shade(const Color(0xFFDDA872), furDark, Rect.fromCenter(center: body, width: s * 0.78, height: s * 0.66)));
+      canvas.drawOval(Rect.fromCenter(center: body + Offset(0, s * 0.06), width: s * 0.42, height: s * 0.36),
+          Paint()..color = cream);
+      // 手
+      for (final sx in [-1.0, 1.0]) {
+        fill(oval(body + Offset(sx * s * 0.36, -s * 0.05), s * 0.22, s * 0.34), Paint()..color = fur);
+      }
+      // 耳朵
+      for (final sx in [-1.0, 1.0]) {
+        final e = head + Offset(sx * s * 0.3, -s * 0.28);
+        fill(oval(e, s * 0.26, s * 0.26), Paint()..color = fur);
+        canvas.drawCircle(e, s * 0.07, Paint()..color = const Color(0xFFE9B9A0));
+      }
+      fill(oval(head, s * 0.8, s * 0.7),
+          shade(const Color(0xFFDDA872), furDark, Rect.fromCenter(center: head, width: s * 0.8, height: s * 0.7)));
+      fill(oval(head + Offset(0, s * 0.12), s * 0.34, s * 0.26), Paint()..color = cream);
       canvas.drawOval(
-          Rect.fromCenter(center: body.center + Offset(s * 0.42, s * 0.05), width: s * 0.26, height: s * 0.22),
-          Paint()..color = const Color(0xFFE98AA2));
-      canvas.drawCircle(body.center + Offset(s * 0.18, -s * 0.12), s * 0.05, Paint()..color = const Color(0xFF2A1A14));
-      canvas.drawRect(Rect.fromCenter(center: body.topCenter + Offset(0, s * 0.1), width: s * 0.3, height: s * 0.06),
+          Rect.fromCenter(center: head + Offset(0, s * 0.06), width: s * 0.12, height: s * 0.08), ink);
+      for (final sx in [-1.0, 1.0]) {
+        eye(head + Offset(sx * s * 0.17, -s * 0.06), s * 0.05);
+        canvas.drawCircle(head + Offset(sx * s * 0.27, s * 0.08), s * 0.06, blush);
+      }
+      canvas.drawArc(Rect.fromCenter(center: head + Offset(0, s * 0.13), width: s * 0.12, height: s * 0.08), 0.2, pi - 0.4,
+          false, outline);
+    case 3: // 小鴨：圓身體、翹尾巴、翅膀、橘嘴
+      const yellow = Color(0xFFFFE066), yellowDark = Color(0xFFE5A91E);
+      final bc = top - Offset(0, s * 0.32);
+      // 翹起來的小尾巴＋圓身體
+      final body = Path()
+        ..moveTo(bc.dx - s * 0.3, bc.dy - s * 0.12)
+        ..lineTo(bc.dx - s * 0.56, bc.dy - s * 0.3)
+        ..quadraticBezierTo(bc.dx - s * 0.6, bc.dy + s * 0.02, bc.dx - s * 0.36, bc.dy + s * 0.12)
+        ..close()
+        ..addOval(Rect.fromCenter(center: bc + Offset(s * 0.02, s * 0.02), width: s * 0.86, height: s * 0.56));
+      body.fillType = PathFillType.nonZero;
+      final bodyFill = Path.combine(PathOperation.union, Path()..addPath(body, Offset.zero), Path());
+      fill(bodyFill, shade(yellow, yellowDark, bodyFill.getBounds()));
+      final wing = Path()
+        ..moveTo(bc.dx - s * 0.22, bc.dy - s * 0.05)
+        ..quadraticBezierTo(bc.dx + s * 0.05, bc.dy - s * 0.12, bc.dx + s * 0.12, bc.dy + s * 0.08)
+        ..quadraticBezierTo(bc.dx - s * 0.1, bc.dy + s * 0.18, bc.dx - s * 0.22, bc.dy - s * 0.05)
+        ..close();
+      fill(wing, Paint()..color = yellowDark.withValues(alpha: 0.8));
+      final head = bc + Offset(s * 0.18, -s * 0.5);
+      fill(oval(head, s * 0.56, s * 0.52), shade(yellow, yellowDark, Rect.fromCircle(center: head, radius: s * 0.28)));
+      final beak = Path()
+        ..moveTo(head.dx + s * 0.2, head.dy - s * 0.02)
+        ..quadraticBezierTo(head.dx + s * 0.5, head.dy, head.dx + s * 0.2, head.dy + s * 0.12)
+        ..close();
+      fill(beak, Paint()..color = const Color(0xFFF08A3C));
+      eye(head + Offset(s * 0.08, -s * 0.06), s * 0.05);
+      canvas.drawCircle(head + Offset(s * 0.02, s * 0.1), s * 0.06, blush);
+    case 6: // 小豬撲滿：圓肚子、耳朵、豬鼻、小腳、投幣孔、捲尾巴
+      const pink = Color(0xFFFFC2D1), pinkDark = Color(0xFFE07C98);
+      final bc = top - Offset(0, s * 0.42);
+      for (final dx in [-0.3, -0.05, 0.18, 0.38]) {
+        fill(
+            Path()
+              ..addRRect(RRect.fromRectAndRadius(
+                  Rect.fromLTWH(bc.dx + s * dx - s * 0.07, top.dy - s * 0.2, s * 0.14, s * 0.2),
+                  Radius.circular(s * 0.04))),
+            Paint()..color = pinkDark);
+      }
+      canvas.drawArc(Rect.fromCenter(center: bc + Offset(-s * 0.6, -s * 0.05), width: s * 0.16, height: s * 0.16), 0,
+          pi * 1.5, false, outline..color = pinkDark);
+      outline.color = const Color(0xFF4A2E1A);
+      fill(oval(bc, s * 1.08, s * 0.78), shade(pink, pinkDark, Rect.fromCenter(center: bc, width: s * 1.08, height: s * 0.78)));
+      // 耳朵
+      fill(
+          Path()
+            ..moveTo(bc.dx + s * 0.08, bc.dy - s * 0.3)
+            ..lineTo(bc.dx + s * 0.2, bc.dy - s * 0.52)
+            ..lineTo(bc.dx + s * 0.3, bc.dy - s * 0.28)
+            ..close(),
+          Paint()..color = pinkDark);
+      // 鼻子
+      final nose = bc + Offset(s * 0.5, s * 0.02);
+      fill(oval(nose, s * 0.2, s * 0.24), Paint()..color = const Color(0xFFF59AB0));
+      for (final dy in [-0.05, 0.05]) {
+        canvas.drawOval(Rect.fromCenter(center: nose + Offset(0, s * dy), width: s * 0.05, height: s * 0.04),
+            Paint()..color = const Color(0xFF9A3A55));
+      }
+      eye(bc + Offset(s * 0.26, -s * 0.1), s * 0.045);
+      canvas.drawCircle(bc + Offset(s * 0.22, s * 0.12), s * 0.07, blush);
+      canvas.drawRRect(
+          RRect.fromRectAndRadius(
+              Rect.fromCenter(center: bc + Offset(-s * 0.12, -s * 0.33), width: s * 0.26, height: s * 0.05),
+              Radius.circular(s * 0.02)),
           Paint()..color = const Color(0xFF8A3A50));
+      canvas.drawOval(Rect.fromCenter(center: bc + Offset(-s * 0.2, -s * 0.15), width: s * 0.2, height: s * 0.1), shine);
+    case 8: // 招財貓：白身體、紅項圈、金鈴鐺、舉一隻手
+      const white = Color(0xFFFFFBF2), shadow = Color(0xFFE2D6C2);
+      final bc = top - Offset(0, s * 0.34);
+      fill(oval(bc, s * 0.8, s * 0.7), shade(white, shadow, Rect.fromCenter(center: bc, width: s * 0.8, height: s * 0.7)));
+      // 舉起來的手
+      fill(oval(bc + Offset(s * 0.36, -s * 0.5), s * 0.2, s * 0.34), Paint()..color = white);
+      final head = top - Offset(0, s * 0.96);
+      for (final sx in [-1.0, 1.0]) {
+        final ear = Path()
+          ..moveTo(head.dx + sx * s * 0.36, head.dy - s * 0.06)
+          ..lineTo(head.dx + sx * s * 0.32, head.dy - s * 0.42)
+          ..lineTo(head.dx + sx * s * 0.08, head.dy - s * 0.26)
+          ..close();
+        fill(ear, Paint()..color = white);
+        canvas.drawPath(
+            Path()
+              ..moveTo(head.dx + sx * s * 0.3, head.dy - s * 0.14)
+              ..lineTo(head.dx + sx * s * 0.3, head.dy - s * 0.34)
+              ..lineTo(head.dx + sx * s * 0.15, head.dy - s * 0.24)
+              ..close(),
+            Paint()..color = const Color(0xFFF5A3B5));
+      }
+      fill(oval(head, s * 0.84, s * 0.68), shade(white, shadow, Rect.fromCenter(center: head, width: s * 0.84, height: s * 0.68)));
+      // 花斑
+      canvas.drawOval(Rect.fromCenter(center: head + Offset(-s * 0.22, -s * 0.18), width: s * 0.22, height: s * 0.16),
+          Paint()..color = const Color(0xFFF2A030));
+      for (final sx in [-1.0, 1.0]) {
+        canvas.drawArc(Rect.fromCenter(center: head + Offset(sx * s * 0.16, -s * 0.02), width: s * 0.14, height: s * 0.1),
+            pi + 0.3, pi - 0.6, false, outline);
+        canvas.drawCircle(head + Offset(sx * s * 0.26, s * 0.1), s * 0.06, blush);
+      }
+      canvas.drawCircle(head + Offset(0, s * 0.06), s * 0.035, Paint()..color = const Color(0xFFE5737F));
+      // 項圈和鈴鐺
+      canvas.drawRRect(
+          RRect.fromRectAndRadius(Rect.fromCenter(center: head + Offset(0, s * 0.34), width: s * 0.6, height: s * 0.09),
+              Radius.circular(s * 0.04)),
+          Paint()..color = const Color(0xFFD9382B));
+      fill(oval(head + Offset(0, s * 0.42), s * 0.14, s * 0.14), Paint()..color = const Color(0xFFF2C230));
+      // 金幣
+      fill(oval(bc + Offset(0, s * 0.08), s * 0.26, s * 0.32), Paint()..color = const Color(0xFFF2C230));
+    case 9: // 小兔子：長耳朵（粉紅內耳）、圓臉、坐著
+      const fur = Color(0xFFF1E4D3), furDark = Color(0xFFCDB89C);
+      final bc = top - Offset(0, s * 0.3);
+      fill(oval(bc, s * 0.72, s * 0.6), shade(fur, furDark, Rect.fromCenter(center: bc, width: s * 0.72, height: s * 0.6)));
+      for (final sx in [-1.0, 1.0]) {
+        fill(oval(top + Offset(sx * s * 0.22, -s * 0.06), s * 0.26, s * 0.16), Paint()..color = fur);
+      }
+      final head = top - Offset(0, s * 0.82);
+      for (final sx in [-1.0, 1.0]) {
+        final e = head + Offset(sx * s * 0.14, -s * 0.48);
+        fill(oval(e, s * 0.2, s * 0.56), Paint()..color = fur);
+        canvas.drawOval(Rect.fromCenter(center: e + Offset(0, s * 0.03), width: s * 0.09, height: s * 0.38),
+            Paint()..color = const Color(0xFFF5B3C3));
+      }
+      fill(oval(head, s * 0.66, s * 0.56), shade(fur, furDark, Rect.fromCenter(center: head, width: s * 0.66, height: s * 0.56)));
+      for (final sx in [-1.0, 1.0]) {
+        eye(head + Offset(sx * s * 0.14, -s * 0.02), s * 0.045);
+        canvas.drawCircle(head + Offset(sx * s * 0.22, s * 0.1), s * 0.06, blush);
+      }
+      canvas.drawCircle(head + Offset(0, s * 0.08), s * 0.035, Paint()..color = const Color(0xFFE5737F));
   }
 }
 
@@ -451,33 +687,97 @@ class _RingStickerPainter extends CustomPainter {
 // ── 彈珠台 ──────────────────────────────
 
 /// 一顆彈珠（亮晶晶的玻璃珠）。
-void paintMarble(Canvas canvas, Offset c, double r) {
+void paintMarble(Canvas canvas, Offset c, double r, {MarbleSkin? skin}) {
+  final look = skin ?? marbleSkins.first;
+  final rect = Rect.fromCircle(center: c, radius: r);
   canvas.drawCircle(c + Offset(r * 0.15, r * 0.25), r, Paint()..color = const Color(0x55000000));
-  canvas.drawCircle(
-      c,
-      r,
-      Paint()
-        ..shader = const RadialGradient(
-          center: Alignment(-0.35, -0.4),
-          colors: [Colors.white, Color(0xFFCFD8E3), Color(0xFF7D8A99)],
-          stops: [0, 0.4, 1],
-        ).createShader(Rect.fromCircle(center: c, radius: r)));
+  if (look.rainbow) {
+    canvas.drawCircle(
+        c,
+        r,
+        Paint()
+          ..shader = const SweepGradient(colors: [
+            Color(0xFFFF6B6B),
+            Color(0xFFFFC94A),
+            Color(0xFF6BD66B),
+            Color(0xFF4AB8FF),
+            Color(0xFFB57BFF),
+            Color(0xFFFF6B6B),
+          ]).createShader(rect));
+    canvas.drawCircle(
+        c,
+        r,
+        Paint()
+          ..shader = RadialGradient(
+            center: const Alignment(-0.35, -0.4),
+            colors: [Colors.white.withValues(alpha: 0.9), Colors.white.withValues(alpha: 0), Colors.black26],
+            stops: const [0, 0.5, 1],
+          ).createShader(rect));
+  } else {
+    canvas.drawCircle(
+        c,
+        r,
+        Paint()
+          ..shader = RadialGradient(center: const Alignment(-0.35, -0.4), colors: look.colors, stops: const [0, 0.4, 1])
+              .createShader(rect));
+  }
+  final swirl = look.swirl;
+  if (swirl != null) {
+    // 彈珠裡面的一條彩色花紋
+    canvas.drawArc(
+        rect.deflate(r * 0.3),
+        pi * 0.15,
+        pi * 1.1,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = r * 0.28
+          ..strokeCap = StrokeCap.round
+          ..color = swirl.withValues(alpha: 0.85));
+    canvas.drawCircle(c - Offset(r * 0.35, r * 0.4), r * 0.2, Paint()..color = Colors.white.withValues(alpha: 0.8));
+  }
 }
 
 /// 結算視窗旁邊的彈珠貼紙。
 class MarbleSticker extends StatelessWidget {
-  const MarbleSticker({super.key, this.size = 60});
+  const MarbleSticker({super.key, this.size = 60, this.skin});
   final double size;
+  final MarbleSkin? skin;
 
   @override
-  Widget build(BuildContext context) => CustomPaint(size: Size.square(size), painter: _MarbleStickerPainter());
+  Widget build(BuildContext context) => CustomPaint(size: Size.square(size), painter: _MarbleStickerPainter(skin));
 }
 
 class _MarbleStickerPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) =>
-      paintMarble(canvas, Offset(size.width / 2, size.height / 2), size.width * 0.3);
+  _MarbleStickerPainter(this.skin);
+  final MarbleSkin? skin;
 
   @override
-  bool shouldRepaint(_MarbleStickerPainter old) => false;
+  void paint(Canvas canvas, Size size) =>
+      paintMarble(canvas, Offset(size.width / 2, size.height / 2), size.width * 0.3, skin: skin);
+
+  @override
+  bool shouldRepaint(_MarbleStickerPainter old) => old.skin != skin;
+}
+
+/// 商店、道具列用的小圈圈圖示。
+class RingIcon extends StatelessWidget {
+  const RingIcon({super.key, required this.color, this.size = 38});
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(size: Size.square(size), painter: _RingIconPainter(color));
+}
+
+class _RingIconPainter extends CustomPainter {
+  _RingIconPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) =>
+      paintRing(canvas, size.center(Offset.zero), size.width * 0.4, color, flat: 0.75);
+
+  @override
+  bool shouldRepaint(_RingIconPainter old) => old.color != color;
 }

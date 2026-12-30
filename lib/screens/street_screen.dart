@@ -41,6 +41,7 @@ import 'season_board_screen.dart';
 import 'booth_round.dart';
 import 'game_launcher.dart';
 import 'level_select_screen.dart' show openStallResult;
+import 'shop_screen.dart';
 import 'stall_screen.dart';
 
 /// 街上的一攤。
@@ -135,6 +136,10 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
   static const _cardsStop2 = 560.0;
   static const _balloonsStop = 1453.0;
   static const _pinballStop = 1769.0;
+  static const _ringsStop = 1549.0;
+
+  /// 冠軍攤位前面：站在街上看，不走到櫃台。
+  static const _championStop = 1011.0;
   static const _fishStop = 790.0;
   static const _coinsStop = 1266.0;
 
@@ -163,10 +168,14 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
             StreetSpot.cardsRight => (_cardsStop2, _Line.cards, true),
             StreetSpot.fish =>
               _boothOpen(GameBooth.goldfish) ? (_fishStop, _Line.fish, true) : (_fishStop, _Line.comingSoon, false),
+            StreetSpot.champion => (_championStop, _Line.champion, false),
             StreetSpot.coins => (_coinsStop, _Line.coins, false),
             StreetSpot.balloons => _boothOpen(GameBooth.balloons)
                 ? (_balloonsStop, _Line.balloons, true)
                 : (_balloonsStop, _Line.comingSoon, false),
+            StreetSpot.rings => _boothOpen(GameBooth.rings)
+                ? (_ringsStop, _Line.rings, true)
+                : (_ringsStop, _Line.comingSoon, false),
             StreetSpot.pinball => _boothOpen(GameBooth.pinball)
                 ? (_pinballStop, _Line.pinball, true)
                 : (_pinballStop, _Line.comingSoon, false),
@@ -272,9 +281,46 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
       case _Line.comingSoon:
         lines = [l10n.street42, l10n.street43, l10n.street44];
       case _Line.balloons:
-        lines = [l10n.streetLineBalloons1, l10n.streetLineBalloons2];
+        lines = [
+          l10n.streetLineBalloons1,
+          l10n.streetLineBalloons2,
+          l10n.streetLineBalloons3,
+          l10n.streetLineBalloons4,
+          l10n.streetLineBalloons5,
+        ];
+      case _Line.rings:
+        lines = [
+          l10n.streetLineRings1,
+          l10n.streetLineRings2,
+          l10n.streetLineRings3,
+          l10n.streetLineRings4,
+          l10n.streetLineRings5,
+        ];
       case _Line.pinball:
-        lines = [l10n.streetLinePinball1, l10n.streetLinePinball2];
+        lines = [
+          l10n.streetLinePinball1,
+          l10n.streetLinePinball2,
+          l10n.streetLinePinball3,
+          l10n.streetLinePinball4,
+          l10n.streetLinePinball5,
+        ];
+      case _Line.champion:
+        // 還沒有冠軍（攤位掛「虛位以待」）講另一組
+        lines = _shownChampion == null
+            ? [
+                l10n.streetLineChampionNone1,
+                l10n.streetLineChampionNone2,
+                l10n.streetLineChampionNone3,
+                l10n.streetLineChampionNone4,
+                l10n.streetLineChampionNone5,
+              ]
+            : [
+                l10n.streetLineChampion1,
+                l10n.streetLineChampion2,
+                l10n.streetLineChampion3,
+                l10n.streetLineChampion4,
+                l10n.streetLineChampion5,
+              ];
       case _Line.mine:
         final stats = store.stallStats;
         if (!store.stallOpened) {
@@ -3652,6 +3698,23 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
               ),
             ),
             ),
+          // 有賣東西的攤位：直接打開這攤的商店
+          if (_shopTap(at) case final onTap?)
+            GestureDetector(
+              key: ValueKey('street_shop_${at.name}'),
+              onTap: onTap,
+              child: Container(
+                margin: const EdgeInsets.only(left: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
+                decoration: BoxDecoration(
+                  color: StreetColors.gold,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Wood.outline, width: 2),
+                ),
+                child: Text('🛒 ${l10n.streetShop}',
+                    style: const TextStyle(color: Wood.outline, fontSize: 14, fontWeight: FontWeight.w900)),
+              ),
+            ),
           if (mine)
             SizedBox.square(
               dimension: side,
@@ -3669,6 +3732,31 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
         ],
       ),
     );
+  }
+
+  /// 面板標題旁「商店」按鈕要做的事：撈金魚、射氣球、套圈圈、彈珠台（開幕後）打開這攤的商店，
+  /// 金幣攤打開商店的金幣攤分頁。
+  VoidCallback? _shopTap(StreetStall at) => switch (at) {
+        StreetStall.fish when _launcher.store.boothOpen(GameBooth.goldfish) => () => _openShop(ShopStall.goldfish),
+        StreetStall.balloons when _launcher.store.boothOpen(GameBooth.balloons) => () => _openShop(ShopStall.balloons),
+        StreetStall.rings when _launcher.store.boothOpen(GameBooth.rings) => () => _openShop(ShopStall.rings),
+        StreetStall.pinball when _launcher.store.boothOpen(GameBooth.pinball) => () => _openShop(ShopStall.pinball),
+        StreetStall.coins when widget.onTopUp != null => _topUp,
+        _ => null,
+      };
+
+  Future<void> _openShop(ShopStall stall) async {
+    _launcher.sounds.play(Sfx.flip);
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => ShopScreen(
+        store: _launcher.store,
+        sounds: _launcher.sounds,
+        purchases: _launcher.purchases,
+        ads: _launcher.ads,
+        stall: stall,
+      ),
+    ));
+    if (mounted) setState(() {});
   }
 
   List<Widget> _panelBody(StreetStall at, {bool measure = false}) {
@@ -4402,7 +4490,7 @@ class _WalkBobState extends State<_WalkBob> with SingleTickerProviderStateMixin 
 enum _Heat { hot, warm, cold }
 
 /// 路人在攤位前停下來說的話。
-enum _Line { mine, cards, cardsToo, fish, coins, comingSoon, balloons, pinball }
+enum _Line { mine, cards, cardsToo, fish, coins, comingSoon, balloons, rings, pinball, champion }
 
 /// 路人行程的一站：走到 [x]（以圖寬 1728 計，是路人的中心）後停 [pause] 秒；有 [line] 就冒泡泡說話。
 /// [y] 是腳踩的位置（以圖高 576 計），沒給就走在自己平常那條線上；給比較小的值就是往上走到攤位前面。

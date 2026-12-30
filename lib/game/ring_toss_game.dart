@@ -2,10 +2,10 @@ import 'dart:math';
 
 /// 套圈圈的獎品：越後排越小、越難套，金幣越多。[tolerance] 是圈圈落點離獎品中心多近才算套中。
 enum RingPrize {
-  near(coins: 5, tolerance: 4.6),
-  middle(coins: 10, tolerance: 3.9),
-  far(coins: 20, tolerance: 3.3),
-  jackpot(coins: 50, tolerance: 2.6);
+  near(coins: 12, tolerance: 4.6),
+  middle(coins: 25, tolerance: 3.9),
+  far(coins: 45, tolerance: 3.3),
+  jackpot(coins: 100, tolerance: 2.6);
 
   const RingPrize({required this.coins, required this.tolerance});
   final int coins;
@@ -43,11 +43,15 @@ typedef RingLanding = ({Point<double> at, RingTarget? target});
 ///
 /// 座標：場地寬 [width]、深 [depth]，上面（y 小）是後排；圈圈從底下中間 [origin] 丟出去。
 class RingTossGame {
-  RingTossGame({Random? random}) : _random = random ?? Random() {
-    var look = _random.nextInt(8);
+  /// [bonusRings] 是圈圈袋多給的圈圈；[wobbleScale] 是穩手護腕讓亂偏變小的倍數。
+  RingTossGame({Random? random, int bonusRings = 0, this.wobbleScale = 1})
+      : _random = random ?? Random(),
+        ringsLeft = ringsPerRound + bonusRings,
+        totalRings = ringsPerRound + bonusRings {
+    var look = _random.nextInt(10);
     void row(RingPrize prize, double y, List<double> xs) {
       for (final x in xs) {
-        targets.add(RingTarget(prize, Point(x, y), look++ % 8));
+        targets.add(RingTarget(prize, Point(x, y), look++ % 10));
       }
     }
 
@@ -79,7 +83,15 @@ class RingTossGame {
   final List<Point<double>> missed = [];
 
   bool started = false;
-  int ringsLeft = ringsPerRound;
+  int ringsLeft;
+
+  /// 這局總共有幾個圈圈（含裝備和道具多給的）。
+  int totalRings;
+
+  final double wobbleScale;
+
+  /// 套中範圍的倍數（大圈圈道具）。
+  double toleranceScale = 1;
   int coins = 0;
   bool _ended = false;
 
@@ -101,8 +113,8 @@ class RingTossGame {
     final forward = origin.y - y;
     final x = origin.x + aim.clamp(-1.2, 1.2) * forward;
     final to = Point(
-      (x + (_random.nextDouble() * 2 - 1) * wobble).clamp(0.0, width),
-      (y + (_random.nextDouble() * 2 - 1) * wobble).clamp(0.0, depth),
+      (x + (_random.nextDouble() * 2 - 1) * wobble * wobbleScale).clamp(0.0, width),
+      (y + (_random.nextDouble() * 2 - 1) * wobble * wobbleScale).clamp(0.0, depth),
     );
     flying.add(FlyingRing(to));
     return to;
@@ -136,7 +148,7 @@ class RingTossGame {
     for (final t in targets) {
       if (t.won) continue;
       final d = t.at.distanceTo(at);
-      if (d <= t.prize.tolerance && d < best) {
+      if (d <= t.prize.tolerance * toleranceScale && d < best) {
         best = d;
         hit = t;
       }
@@ -148,6 +160,13 @@ class RingTossGame {
     hit.won = true;
     coins += hit.prize.coins;
     return (at: at, target: hit);
+  }
+
+  /// 開局用道具：多 [extraRings] 個圈圈；[toleranceScale] 讓套中範圍變大（大圈圈）。
+  void useItems({int extraRings = 0, double? toleranceScale}) {
+    ringsLeft += extraRings;
+    totalRings += extraRings;
+    if (toleranceScale != null) this.toleranceScale = toleranceScale;
   }
 
   /// 提早結束（按返回鍵時）。
