@@ -19,7 +19,7 @@ import '../widgets/goldfish_art.dart';
 import '../widgets/night_scaffold.dart';
 import '../services/leaderboard_service.dart';
 import 'game_launcher.dart';
-import 'booth_round.dart' show BoothHelpButton, BoothHint, boothName;
+import 'booth_round.dart' show BoothHelpButton, BoothHint, boothName, confirmLeaveBooth;
 import '../game/game_booth.dart';
 
 /// 撈金魚：按住水面放下紙網，拖著靠近金魚，放開撈起來。一局三支紙網、最多 60 秒。
@@ -300,8 +300,16 @@ class GoldfishScreenState extends State<GoldfishScreen> with SingleTickerProvide
     _endTimer = Timer(const Duration(milliseconds: 1000), _settle);
   }
 
-  void _onBack() {
+  Future<void> _onBack() async {
     if (_closing) return;
+    // 玩到一半：先問一下，確認框開著時遊戲暫停
+    if (game.started && !game.isEnded) {
+      _ticker.muted = true;
+      final leave = await confirmLeaveBooth(context, scored: game.caught.isNotEmpty);
+      if (!mounted) return;
+      _ticker.muted = false;
+      if (!leave || _closing || game.isEnded) return;
+    }
     // 還沒撈到東西就直接離開；撈到了先結算，不會白撈
     if (game.caught.isEmpty) {
       _closing = true;

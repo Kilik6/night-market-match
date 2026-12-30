@@ -270,8 +270,16 @@ class BalloonScreenState extends State<BalloonScreen> with SingleTickerProviderS
     _pops.add(BoothPop(_popId++, text, Offset(x, max(24, s.dy - 20)), bad: bad));
   }
 
-  void _onBack() {
+  Future<void> _onBack() async {
     if (_closing) return;
+    // 玩到一半：先問一下，確認框開著時遊戲暫停
+    if (game.started && !game.isEnded) {
+      _ticker.muted = true;
+      final leave = await confirmLeaveBooth(context, scored: game.hits > 0);
+      if (!mounted) return;
+      _ticker.muted = false;
+      if (!leave || _closing || game.isEnded) return;
+    }
     if (game.hits == 0) {
       _closing = true;
       if (game.started) Economy.levelEnd(GameBooth.balloons.name, success: false, score: 0, quit: true);

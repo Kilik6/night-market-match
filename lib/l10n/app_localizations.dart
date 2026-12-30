@@ -8324,6 +8324,30 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'🥅 網框加成 +🪙 {coins}'**
   String netSkinBonusLine(int coins);
+
+  /// 遊戲攤玩到一半按返回的確認框標題
+  ///
+  /// In zh, this message translates to:
+  /// **'確定要返回夜市街嗎？'**
+  String get boothLeaveTitle;
+
+  /// 確認框說明：這局已經拿到金幣
+  ///
+  /// In zh, this message translates to:
+  /// **'這局會直接結算，剩下的就不能玩了。'**
+  String get boothLeaveScored;
+
+  /// 確認框說明：這局還沒拿到金幣
+  ///
+  /// In zh, this message translates to:
+  /// **'這局還沒拿到金幣，遊戲券不會退回。'**
+  String get boothLeaveEmpty;
+
+  /// 確認框的離開按鈕
+  ///
+  /// In zh, this message translates to:
+  /// **'返回夜市街'**
+  String get boothLeaveConfirm;
 }
 
 class _AppLocalizationsDelegate

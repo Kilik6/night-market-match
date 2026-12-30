@@ -462,6 +462,35 @@ Future<T> boothDuringAd<T>(GameLauncher launcher, Future<T> Function() show) asy
 }
 
 /// 按返回：還沒開始就退回遊戲券直接離開，回傳 true；已經開始了回傳 false（要先結算）。
+/// 玩到一半按返回：先問要不要回夜市街。[scored] 是這局已經拿到金幣（離開會直接結算）。
+/// 回傳 true 是確定要離開。
+Future<bool> confirmLeaveBooth(BuildContext context, {required bool scored}) async {
+  final leave = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      key: const ValueKey('booth_leave_dialog'),
+      backgroundColor: NightColors.paper,
+      title: Text(l10n.boothLeaveTitle, style: const TextStyle(color: NightColors.ink, fontWeight: FontWeight.w800)),
+      content: Text(scored ? l10n.boothLeaveScored : l10n.boothLeaveEmpty,
+          style: const TextStyle(color: NightColors.ink)),
+      actions: [
+        TextButton(
+          key: const ValueKey('booth_leave_cancel'),
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(l10n.game05, style: const TextStyle(color: NightColors.ink)),
+        ),
+        TextButton(
+          key: const ValueKey('confirm_leave'),
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(l10n.boothLeaveConfirm,
+              style: const TextStyle(color: Color(0xFFC0392B), fontWeight: FontWeight.w700)),
+        ),
+      ],
+    ),
+  );
+  return leave == true;
+}
+
 bool boothLeaveEarly(BuildContext context, GameLauncher launcher, GameBooth booth, {required bool started}) {
   if (started) return false;
   unawaited(refundPlayTicket(context, launcher.store));

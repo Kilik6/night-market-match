@@ -213,8 +213,16 @@ class RingTossScreenState extends State<RingTossScreen> with SingleTickerProvide
     _pops.add(BoothPop(_popId++, text, Offset(x, max(24, s.dy - 50)), bad: bad));
   }
 
-  void _onBack() {
+  Future<void> _onBack() async {
     if (_closing) return;
+    // 玩到一半：先問一下，確認框開著時遊戲暫停
+    if (game.started && !game.isEnded) {
+      _ticker.muted = true;
+      final leave = await confirmLeaveBooth(context, scored: game.won.isNotEmpty);
+      if (!mounted) return;
+      _ticker.muted = false;
+      if (!leave || _closing || game.isEnded) return;
+    }
     if (game.won.isEmpty) {
       _closing = true;
       if (game.started) Economy.levelEnd(GameBooth.rings.name, success: false, score: 0, quit: true);

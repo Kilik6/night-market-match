@@ -4951,5 +4951,13 @@
   "netSkinTab": "網框",
   "@netSkinTab": {"description": "撈金魚攤商店分頁"},
   "netSkinBonusLine": "🥅 網框加成 +🪙 {coins}",
-  "@netSkinBonusLine": {"description": "撈金魚結算：網框多給的金幣", "placeholders": {"coins": {"type": "int"}}}
+  "@netSkinBonusLine": {"description": "撈金魚結算：網框多給的金幣", "placeholders": {"coins": {"type": "int"}}},
+  "boothLeaveTitle": "確定要返回夜市街嗎？",
+  "@boothLeaveTitle": {"description": "遊戲攤玩到一半按返回的確認框標題"},
+  "boothLeaveScored": "這局會直接結算，剩下的就不能玩了。",
+  "@boothLeaveScored": {"description": "確認框說明：這局已經拿到金幣"},
+  "boothLeaveEmpty": "這局還沒拿到金幣，遊戲券不會退回。",
+  "@boothLeaveEmpty": {"description": "確認框說明：這局還沒拿到金幣"},
+  "boothLeaveConfirm": "返回夜市街",
+  "@boothLeaveConfirm": {"description": "確認框的離開按鈕"}
 }

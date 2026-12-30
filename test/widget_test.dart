@@ -6902,6 +6902,7 @@ void main() {
       expect(store.playTickets, 0);
       tester.state<GoldfishScreenState>(find.byType(GoldfishScreen)).game.started = true; // 玩過了，離開不退券
       await tapAndSettle(tester, find.byKey(const ValueKey('back')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('confirm_leave')));
       await settle(tester);
 
       // 沒有券：跳出視窗，取消就不進去
@@ -6919,6 +6920,7 @@ void main() {
       expect(store.playTickets, 0, reason: '換到的那張用掉了');
       tester.state<GoldfishScreenState>(find.byType(GoldfishScreen)).game.started = true; // 玩過了，離開不退券
       await tapAndSettle(tester, find.byKey(const ValueKey('back')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('confirm_leave')));
       await settle(tester);
 
       // 花 50 金幣買一張
@@ -6928,6 +6930,7 @@ void main() {
       expect(store.coins, 10);
       tester.state<GoldfishScreenState>(find.byType(GoldfishScreen)).game.started = true; // 玩過了，離開不退券
       await tapAndSettle(tester, find.byKey(const ValueKey('back')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('confirm_leave')));
       await settle(tester);
 
       // 金幣不夠：買的按鈕不能按，只能看廣告
@@ -6969,6 +6972,9 @@ void main() {
 
       // 撈到東西後按返回：先結算
       await tester.tap(find.byKey(const ValueKey('back')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const ValueKey('booth_leave_dialog')), findsOneWidget, reason: '玩到一半先問');
+      await tester.tap(find.byKey(const ValueKey('confirm_leave')));
       for (var i = 0; i < 16; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
@@ -7018,11 +7024,40 @@ void main() {
       expect(find.byKey(const ValueKey('booth_help')), findsNothing, reason: '開始後收起來');
     });
 
+    testWidgets('撈金魚玩到一半按返回：先問要不要回夜市街，按繼續玩不結算、時間停住', (tester) async {
+      await openFish(tester, {'coins': 100});
+      await scoop(tester);
+      final game = tester.state<GoldfishScreenState>(find.byType(GoldfishScreen)).game;
+      await tester.tap(find.byKey(const ValueKey('back')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('確定要返回夜市街嗎？'), findsOneWidget);
+      expect(find.text('這局會直接結算，剩下的就不能玩了。'), findsOneWidget);
+      final left = game.timeLeft;
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(game.timeLeft, left, reason: '確認框開著時暫停');
+
+      await tester.tap(find.byKey(const ValueKey('booth_leave_cancel')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const ValueKey('booth_leave_dialog')), findsNothing);
+      expect(game.isEnded, isFalse, reason: '繼續玩');
+      expect(find.byType(GoldfishScreen), findsOneWidget);
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(game.timeLeft, lessThan(left), reason: '繼續計時');
+    });
+
     testWidgets('撈金魚排行榜：結算送出這局得分（不含廣告加倍），右上角按鈕打開撈金魚排行榜', (tester) async {
       final board = FakeLeaderboardService();
       await openFish(tester, {'coins': 100}, leaderboards: board);
       await scoop(tester);
       await tester.tap(find.byKey(const ValueKey('back')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const ValueKey('booth_leave_dialog')), findsOneWidget, reason: '玩到一半先問');
+      await tester.tap(find.byKey(const ValueKey('confirm_leave')));
       for (var i = 0; i < 16; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
@@ -7057,6 +7092,9 @@ void main() {
       expect(store.dailyProgress('item'), 1, reason: '算進每日任務的使用道具');
 
       await tester.tap(find.byKey(const ValueKey('back')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const ValueKey('booth_leave_dialog')), findsOneWidget, reason: '玩到一半先問');
+      await tester.tap(find.byKey(const ValueKey('confirm_leave')));
       for (var i = 0; i < 16; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
@@ -7774,6 +7812,9 @@ void main() {
       expect(store.coins, 100, reason: '結算才給');
 
       await tester.tap(find.byKey(const ValueKey('back')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const ValueKey('booth_leave_dialog')), findsOneWidget, reason: '玩到一半先問');
+      await tester.tap(find.byKey(const ValueKey('confirm_leave')));
       await untilResult(tester);
       await tester.tap(find.text('看廣告，金幣 ×2'));
       await settle(tester);
@@ -7850,6 +7891,9 @@ void main() {
         ..hits = 5
         ..started = true;
       await tester.tap(find.byKey(const ValueKey('back')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const ValueKey('booth_leave_dialog')), findsOneWidget, reason: '玩到一半先問');
+      await tester.tap(find.byKey(const ValueKey('confirm_leave')));
       await untilResult(tester);
       expect(findCoinText('🎯 飛鏢加成 +🪙 6'), findsOneWidget);
       expect(store.coins, 56);
@@ -7967,6 +8011,31 @@ void main() {
         expect(store.playTickets, tickets + 1, reason: '退回遊戲券');
       });
 
+      testWidgets('$stall：玩到一半按返回先問，還沒拿到金幣就離開不退遊戲券', (tester) async {
+        await openBoothGame(tester, stall, saved: {'booth_rounds_$stall': 1});
+        final tickets = store.playTickets;
+        final screen = tester.state(find.byType(type));
+        final game = switch (screen) {
+          BalloonScreenState s => s.game,
+          RingTossScreenState s => s.game,
+          PinballScreenState s => s.game,
+          _ => throw StateError('?'),
+        };
+        // 直接讓這局開始（沒拿到金幣）
+        if (game is RingTossGame) game.tossTo(const Point(0, 0));
+        if (game is PinballGame) game.launch(0.5);
+        if (game is BalloonGame) game.started = true;
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.tap(find.byKey(const ValueKey('back')));
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(find.text('確定要返回夜市街嗎？'), findsOneWidget);
+        expect(find.text('這局還沒拿到金幣，遊戲券不會退回。'), findsOneWidget);
+        await tapAndSettle(tester, find.byKey(const ValueKey('confirm_leave')));
+        await settle(tester);
+        expect(find.byType(type), findsNothing, reason: '回夜市街');
+        expect(store.playTickets, tickets, reason: '已經開始玩，不退券');
+      });
+
       testWidgets('$stall：小螢幕不破版', (tester) async {
         tester.view.physicalSize = const Size(320 * 3, 568 * 3);
         tester.view.devicePixelRatio = 3;
@@ -8029,6 +8098,7 @@ void main() {
       expect(store.playTickets, tickets, reason: '第一次免費，不用遊戲券');
       tester.state<GoldfishScreenState>(find.byType(GoldfishScreen)).game.started = true; // 玩過了，離開不退券
       await tapAndSettle(tester, find.byKey(const ValueKey('back')));
+      await tapAndSettle(tester, find.byKey(const ValueKey('confirm_leave')));
       await settle(tester);
       if (find.byKey(const ValueKey('dialog_leave')).evaluate().isNotEmpty) {
         await tapAndSettle(tester, find.byKey(const ValueKey('dialog_leave')));

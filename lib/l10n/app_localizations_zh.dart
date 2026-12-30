@@ -5101,4 +5101,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String netSkinBonusLine(int coins) {
     return '🥅 網框加成 +🪙 $coins';
   }
+
+  @override
+  String get boothLeaveTitle => '確定要返回夜市街嗎？';
+
+  @override
+  String get boothLeaveScored => '這局會直接結算，剩下的就不能玩了。';
+
+  @override
+  String get boothLeaveEmpty => '這局還沒拿到金幣，遊戲券不會退回。';
+
+  @override
+  String get boothLeaveConfirm => '返回夜市街';
 }
