@@ -101,14 +101,9 @@ class SeasonChampion {
   final SeasonEntry entry;
   final StallShowcase? stall;
 
-  /// 冠軍攤位招牌上的名字：開發者在後台核准過才顯示玩家取的名字，不然用替代名稱。
-  String shownName(Set<String> hidden) {
-    final n = entry.name;
-    if (n == null || !entry.approved || hidden.contains(entry.uid) || !nameAllowed(n)) {
-      return substituteName(entry.uid);
-    }
-    return n;
-  }
+  /// 冠軍攤位招牌上的名字：跟排行榜同一套規則，直接顯示玩家取的名字
+  /// （被檢舉還沒核准、自己封鎖、過濾不過才換成替代名稱）。開發者會定期去後台看冠軍的名字。
+  String shownName(Set<String> hidden) => entry.shownName(hidden);
 }
 
 /// 賽季排行榜的後端。畫面只依賴這個介面，測試時換成假的。

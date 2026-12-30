@@ -3987,6 +3987,48 @@ abstract class AppLocalizations {
   /// **'排隊名店'**
   String get stall61;
 
+  /// 攤位外觀名稱（Lv.13）
+  ///
+  /// In zh, this message translates to:
+  /// **'老字號店舖'**
+  String get stallLookOldShop;
+
+  /// 攤位外觀名稱（Lv.16）
+  ///
+  /// In zh, this message translates to:
+  /// **'金瓦樓閣'**
+  String get stallLookGoldTower;
+
+  /// 攤位外觀名稱（Lv.19）
+  ///
+  /// In zh, this message translates to:
+  /// **'紅磚街屋'**
+  String get stallLookBrickHouse;
+
+  /// 攤位外觀名稱（Lv.22）
+  ///
+  /// In zh, this message translates to:
+  /// **'巴洛克洋樓'**
+  String get stallLookBaroque;
+
+  /// 攤位外觀名稱（Lv.25）
+  ///
+  /// In zh, this message translates to:
+  /// **'霓虹雞排樓'**
+  String get stallLookNeon;
+
+  /// 攤位外觀名稱（Lv.28）
+  ///
+  /// In zh, this message translates to:
+  /// **'金頂寶塔'**
+  String get stallLookPagoda;
+
+  /// 攤位外觀名稱（Lv.30）
+  ///
+  /// In zh, this message translates to:
+  /// **'雞排總部'**
+  String get stallLookHeadquarters;
+
   /// street_screen.dart：路人走過我的攤位（還沒開張）
   ///
   /// In zh, this message translates to:
@@ -7052,6 +7094,684 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'賽季還沒結束，誰拿第一名，這間攤位就換成誰的！'**
   String get streetLeaderNote;
+
+  /// 遊戲攤名稱
+  ///
+  /// In zh, this message translates to:
+  /// **'射氣球攤'**
+  String get boothNameBalloons;
+
+  /// 遊戲攤名稱
+  ///
+  /// In zh, this message translates to:
+  /// **'套圈圈攤'**
+  String get boothNameRings;
+
+  /// 遊戲攤名稱
+  ///
+  /// In zh, this message translates to:
+  /// **'彈珠台'**
+  String get boothNamePinball;
+
+  /// 遊戲攤還沒開幕（走透透條件）
+  ///
+  /// In zh, this message translates to:
+  /// **'{name}準備中！走透透過到第 {level} 攤就開幕，還差 {left} 攤'**
+  String boothSoonTour(String name, int level, int left);
+
+  /// 遊戲攤還沒開幕（撈金魚攤等級條件）
+  ///
+  /// In zh, this message translates to:
+  /// **'{name}準備中！撈金魚攤升到 Lv{level} 就開幕（現在 Lv{now}）'**
+  String boothSoonFish(String name, int level, int now);
+
+  /// 遊戲攤還沒開幕（我的攤位等級條件）
+  ///
+  /// In zh, this message translates to:
+  /// **'{name}準備中！你的攤位升到 Lv{level} 就開幕（現在 Lv{now}）'**
+  String boothSoonStall(String name, int level, int now);
+
+  /// 鐵門上的開幕進度（撈金魚攤等級）
+  ///
+  /// In zh, this message translates to:
+  /// **'撈金魚 Lv{now}/{level}'**
+  String boothProgressFish(int now, int level);
+
+  /// 鐵門上的開幕進度（我的攤位等級）
+  ///
+  /// In zh, this message translates to:
+  /// **'攤位 Lv{now}/{level}'**
+  String boothProgressStall(int now, int level);
+
+  /// 還沒開幕，帶去撈金魚攤的按鈕
+  ///
+  /// In zh, this message translates to:
+  /// **'去撈金魚'**
+  String get boothGoFish;
+
+  /// 還沒開幕，帶去我的攤位的按鈕
+  ///
+  /// In zh, this message translates to:
+  /// **'去升級攤位'**
+  String get boothGoStall;
+
+  /// 開幕視窗標題
+  ///
+  /// In zh, this message translates to:
+  /// **'{name}開幕了！'**
+  String boothOpenTitleNamed(String name);
+
+  /// 射氣球開幕視窗內容
+  ///
+  /// In zh, this message translates to:
+  /// **'第一次免費射一次，看看能射破幾顆氣球！'**
+  String get boothOpenBodyBalloons;
+
+  /// 套圈圈開幕視窗內容
+  ///
+  /// In zh, this message translates to:
+  /// **'第一次免費套一次，看看能套中什麼獎品！'**
+  String get boothOpenBodyRings;
+
+  /// 彈珠台開幕視窗內容
+  ///
+  /// In zh, this message translates to:
+  /// **'第一次免費玩一次，看看彈珠會掉進哪一格！'**
+  String get boothOpenBodyPinball;
+
+  /// 開幕後第一次免費的按鈕（射氣球、套圈圈、彈珠台）
+  ///
+  /// In zh, this message translates to:
+  /// **'免費玩一次'**
+  String get boothFreePlayAny;
+
+  /// 過關視窗，遊戲攤開幕倒數
+  ///
+  /// In zh, this message translates to:
+  /// **'再過 {left} 攤，{name}就開幕！'**
+  String boothTourCountdownNamed(int left, String name);
+
+  /// 結算視窗：剛好達成遊戲攤開幕條件
+  ///
+  /// In zh, this message translates to:
+  /// **'🎉 {name}開幕了！回夜市街看看'**
+  String boothUnlockedNamed(String name);
+
+  /// 走透透列表：過這攤會開幕射氣球攤
+  ///
+  /// In zh, this message translates to:
+  /// **'🎈 解鎖射氣球'**
+  String get boothLevelTagBalloons;
+
+  /// 遊戲攤結算：個人紀錄
+  ///
+  /// In zh, this message translates to:
+  /// **'個人紀錄：🪙 {best}'**
+  String boothBestLine(int best);
+
+  /// 夜市街資訊：遊戲攤個人紀錄
+  ///
+  /// In zh, this message translates to:
+  /// **'🪙 {best}'**
+  String boothBestValue(int best);
+
+  /// 還沒有玩法的攤位名稱
+  ///
+  /// In zh, this message translates to:
+  /// **'即將開張'**
+  String get boothSoonName;
+
+  /// 夜市街小地圖：還沒有玩法的攤位
+  ///
+  /// In zh, this message translates to:
+  /// **'？？'**
+  String get boothSoonShort;
+
+  /// 射氣球操作說明（標題）
+  ///
+  /// In zh, this message translates to:
+  /// **'點氣球射飛鏢'**
+  String get balloon01;
+
+  /// 射氣球操作說明
+  ///
+  /// In zh, this message translates to:
+  /// **'氣球會飄，要射在前面一點，越射越快'**
+  String get balloon02;
+
+  /// 射氣球操作說明
+  ///
+  /// In zh, this message translates to:
+  /// **'連中 3 支以上，每支多 🪙2'**
+  String get balloon03;
+
+  /// 射氣球說明圖示：金氣球
+  ///
+  /// In zh, this message translates to:
+  /// **'+🪙{coins}\n會飛走'**
+  String balloonLegendGold(int coins);
+
+  /// 射氣球說明圖示：粉紅星星氣球
+  ///
+  /// In zh, this message translates to:
+  /// **'多一支\n飛鏢'**
+  String get balloonLegendStar;
+
+  /// 射氣球說明圖示：冰凍氣球
+  ///
+  /// In zh, this message translates to:
+  /// **'牆停住\n{seconds} 秒'**
+  String balloonLegendFreeze(int seconds);
+
+  /// 射氣球說明圖示：煙火氣球
+  ///
+  /// In zh, this message translates to:
+  /// **'左右\n一起炸'**
+  String get balloonLegendFirework;
+
+  /// 射氣球說明圖示：×2 氣球
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 支飛鏢\n🪙×2'**
+  String balloonLegendDouble(int count);
+
+  /// 射氣球說明圖示：磁鐵氣球
+  ///
+  /// In zh, this message translates to:
+  /// **'下一支\n必中'**
+  String get balloonLegendMagnet;
+
+  /// 射氣球說明圖示：大氣球
+  ///
+  /// In zh, this message translates to:
+  /// **'射兩下\n+🪙{coins}'**
+  String balloonLegendBig(int coins);
+
+  /// 射氣球說明圖示：迷你氣球
+  ///
+  /// In zh, this message translates to:
+  /// **'很小顆\n+🪙{coins}'**
+  String balloonLegendMini(int coins);
+
+  /// 射氣球說明圖示：變色氣球
+  ///
+  /// In zh, this message translates to:
+  /// **'變金色時\n+🪙{coins}'**
+  String balloonLegendChameleon(int coins);
+
+  /// 射氣球說明圖示：墨汁氣球
+  ///
+  /// In zh, this message translates to:
+  /// **'別射！\n擋視線'**
+  String get balloonLegendInk;
+
+  /// 射氣球說明圖示：黑氣球
+  ///
+  /// In zh, this message translates to:
+  /// **'別射！\n-🪙{coins}'**
+  String balloonLegendBomb(int coins);
+
+  /// 射破冰凍氣球
+  ///
+  /// In zh, this message translates to:
+  /// **'冰凍！牆停 {seconds} 秒'**
+  String balloonFrozen(int seconds);
+
+  /// 射破煙火氣球
+  ///
+  /// In zh, this message translates to:
+  /// **'煙火！'**
+  String get balloonFirework;
+
+  /// 射破 ×2 氣球
+  ///
+  /// In zh, this message translates to:
+  /// **'接下來 {count} 支 🪙×2！'**
+  String balloonDouble(int count);
+
+  /// 射破磁鐵氣球
+  ///
+  /// In zh, this message translates to:
+  /// **'下一支必中！'**
+  String get balloonMagnet;
+
+  /// 大氣球射裂了
+  ///
+  /// In zh, this message translates to:
+  /// **'再一下！'**
+  String get balloonCrack;
+
+  /// 射到墨汁氣球
+  ///
+  /// In zh, this message translates to:
+  /// **'墨汁！'**
+  String get balloonInk;
+
+  /// 射氣球：×2 還剩幾支
+  ///
+  /// In zh, this message translates to:
+  /// **'🪙×2 剩 {count} 支'**
+  String balloonDoubleLeft(int count);
+
+  /// 攤位遊戲說明卡：第一下點擊只關掉說明
+  ///
+  /// In zh, this message translates to:
+  /// **'👆 點一下開始'**
+  String get boothTapToStart;
+
+  /// 射氣球道具名稱
+  ///
+  /// In zh, this message translates to:
+  /// **'加購飛鏢'**
+  String get balloonItemDarts;
+
+  /// 射氣球道具說明
+  ///
+  /// In zh, this message translates to:
+  /// **'這局多 {count} 支飛鏢'**
+  String balloonItemDartsDesc(int count);
+
+  /// 射氣球道具名稱
+  ///
+  /// In zh, this message translates to:
+  /// **'準星'**
+  String get balloonItemScope;
+
+  /// 射氣球道具說明
+  ///
+  /// In zh, this message translates to:
+  /// **'這局命中範圍變大，飛鏢飛的時候顯示落點'**
+  String get balloonItemScopeDesc;
+
+  /// 開局用了加購飛鏢
+  ///
+  /// In zh, this message translates to:
+  /// **'🎯 多 {count} 支飛鏢！'**
+  String balloonItemDartsUsed(int count);
+
+  /// 開局用了準星
+  ///
+  /// In zh, this message translates to:
+  /// **'🔭 準星上膛！'**
+  String get balloonItemScopeUsed;
+
+  /// 射氣球裝備名稱
+  ///
+  /// In zh, this message translates to:
+  /// **'輕量飛鏢'**
+  String get balloonGearLight;
+
+  /// 射氣球裝備效果
+  ///
+  /// In zh, this message translates to:
+  /// **'飛鏢飛快 {percent}%，比較好預判'**
+  String balloonGearLightEffect(int percent);
+
+  /// 射氣球裝備名稱
+  ///
+  /// In zh, this message translates to:
+  /// **'鏢袋'**
+  String get balloonGearBag;
+
+  /// 射氣球裝備效果
+  ///
+  /// In zh, this message translates to:
+  /// **'每局多 {count} 支飛鏢'**
+  String balloonGearBagEffect(int count);
+
+  /// 飛鏢造型名稱
+  ///
+  /// In zh, this message translates to:
+  /// **'經典紅鏢'**
+  String get dartSkinClassic;
+
+  /// 飛鏢造型名稱
+  ///
+  /// In zh, this message translates to:
+  /// **'竹筷飛鏢'**
+  String get dartSkinBamboo;
+
+  /// 飛鏢造型名稱
+  ///
+  /// In zh, this message translates to:
+  /// **'彩虹羽毛'**
+  String get dartSkinRainbow;
+
+  /// 飛鏢造型名稱
+  ///
+  /// In zh, this message translates to:
+  /// **'火焰飛鏢'**
+  String get dartSkinFlame;
+
+  /// 飛鏢造型加成
+  ///
+  /// In zh, this message translates to:
+  /// **'射氣球金幣 +{percent}%'**
+  String dartSkinPerk(int percent);
+
+  /// 預設飛鏢造型
+  ///
+  /// In zh, this message translates to:
+  /// **'基本款，沒有加成'**
+  String get dartSkinNoPerk;
+
+  /// 射氣球攤商店分頁
+  ///
+  /// In zh, this message translates to:
+  /// **'造型'**
+  String get dartSkinTab;
+
+  /// 射氣球結算：飛鏢造型多給的金幣
+  ///
+  /// In zh, this message translates to:
+  /// **'🎯 飛鏢加成 +🪙 {coins}'**
+  String dartSkinBonusLine(int coins);
+
+  /// 商店：射氣球攤
+  ///
+  /// In zh, this message translates to:
+  /// **'射氣球攤'**
+  String get shopBalloonStall;
+
+  /// 商店：射氣球攤賣什麼
+  ///
+  /// In zh, this message translates to:
+  /// **'加購飛鏢・準星・鏢袋・飛鏢造型'**
+  String get shopBalloonNote;
+
+  /// 射氣球：剩下的飛鏢
+  ///
+  /// In zh, this message translates to:
+  /// **'飛鏢'**
+  String get balloonDarts;
+
+  /// 射破氣球
+  ///
+  /// In zh, this message translates to:
+  /// **'+🪙{coins}'**
+  String balloonHit(int coins);
+
+  /// 連續射中
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 連中！+🪙{coins}'**
+  String balloonCombo(int count, int coins);
+
+  /// 射破星星氣球
+  ///
+  /// In zh, this message translates to:
+  /// **'⭐ 多一支飛鏢！'**
+  String get balloonExtraDart;
+
+  /// 射到黑氣球扣金幣
+  ///
+  /// In zh, this message translates to:
+  /// **'黑氣球！-🪙{coins}'**
+  String balloonBomb(int coins);
+
+  /// 射到黑氣球（沒金幣可扣）
+  ///
+  /// In zh, this message translates to:
+  /// **'黑氣球！連中歸零'**
+  String get balloonBombNoCoins;
+
+  /// 射氣球：射破越多牆越快
+  ///
+  /// In zh, this message translates to:
+  /// **'加速！'**
+  String get balloonFaster;
+
+  /// 飛鏢射空
+  ///
+  /// In zh, this message translates to:
+  /// **'沒射中'**
+  String get balloonMiss;
+
+  /// 射氣球結算標題
+  ///
+  /// In zh, this message translates to:
+  /// **'收工囉！'**
+  String get balloonDone;
+
+  /// 射氣球結算標題（沒射中）
+  ///
+  /// In zh, this message translates to:
+  /// **'一顆都沒射破'**
+  String get balloonNone;
+
+  /// 射氣球結算
+  ///
+  /// In zh, this message translates to:
+  /// **'射破 {hits} 顆，🪙 {coins}'**
+  String balloonSummary(int hits, int coins);
+
+  /// 射氣球結算（沒射中）
+  ///
+  /// In zh, this message translates to:
+  /// **'瞄準氣球正中間，會飄的要射在前面一點'**
+  String get balloonNoneTip;
+
+  /// 射氣球結算按鈕
+  ///
+  /// In zh, this message translates to:
+  /// **'領 🪙 {coins}，再射一次'**
+  String balloonAgain(int coins);
+
+  /// 射氣球結算按鈕（沒金幣）
+  ///
+  /// In zh, this message translates to:
+  /// **'再射一次'**
+  String get balloonAgainPlain;
+
+  /// 夜市街按鈕
+  ///
+  /// In zh, this message translates to:
+  /// **'開始射氣球'**
+  String get balloonStart;
+
+  /// 夜市街說明
+  ///
+  /// In zh, this message translates to:
+  /// **'拿飛鏢射氣球換金幣！一局 10 支飛鏢、30 秒'**
+  String get balloonIntro;
+
+  /// 套圈圈操作說明（標題）
+  ///
+  /// In zh, this message translates to:
+  /// **'往上滑，把圈圈丟出去'**
+  String get ring01;
+
+  /// 套圈圈操作說明
+  ///
+  /// In zh, this message translates to:
+  /// **'滑越快丟越遠，往左右斜就往左右偏'**
+  String get ring02;
+
+  /// 套圈圈操作說明
+  ///
+  /// In zh, this message translates to:
+  /// **'越後排的獎品越值錢，也越難套中'**
+  String get ring03;
+
+  /// 套圈圈：剩下的圈圈
+  ///
+  /// In zh, this message translates to:
+  /// **'圈圈'**
+  String get ringRings;
+
+  /// 套中獎品
+  ///
+  /// In zh, this message translates to:
+  /// **'套中了！+🪙{coins}'**
+  String ringWon(int coins);
+
+  /// 圈圈沒套中
+  ///
+  /// In zh, this message translates to:
+  /// **'沒套中'**
+  String get ringMiss;
+
+  /// 套圈圈結算標題
+  ///
+  /// In zh, this message translates to:
+  /// **'收攤囉！'**
+  String get ringDone;
+
+  /// 套圈圈結算標題（沒套中）
+  ///
+  /// In zh, this message translates to:
+  /// **'一個都沒套中'**
+  String get ringNone;
+
+  /// 套圈圈結算
+  ///
+  /// In zh, this message translates to:
+  /// **'套中 {count} 個，🪙 {coins}'**
+  String ringSummary(int count, int coins);
+
+  /// 套圈圈結算（沒套中）
+  ///
+  /// In zh, this message translates to:
+  /// **'圈圈要落在獎品正上方才算套中'**
+  String get ringNoneTip;
+
+  /// 套圈圈結算按鈕
+  ///
+  /// In zh, this message translates to:
+  /// **'領 🪙 {coins}，再套一次'**
+  String ringAgain(int coins);
+
+  /// 套圈圈結算按鈕（沒金幣）
+  ///
+  /// In zh, this message translates to:
+  /// **'再套一次'**
+  String get ringAgainPlain;
+
+  /// 夜市街按鈕
+  ///
+  /// In zh, this message translates to:
+  /// **'開始套圈圈'**
+  String get ringStart;
+
+  /// 夜市街說明
+  ///
+  /// In zh, this message translates to:
+  /// **'丟圈圈套獎品換金幣！一局 5 個圈圈'**
+  String get ringIntro;
+
+  /// 彈珠台操作說明（標題）
+  ///
+  /// In zh, this message translates to:
+  /// **'往下拉發射桿，放開就把彈珠射出去'**
+  String get pin01;
+
+  /// 彈珠台操作說明
+  ///
+  /// In zh, this message translates to:
+  /// **'拉越多射越大力，彈珠會落在不同地方'**
+  String get pin02;
+
+  /// 彈珠台操作說明
+  ///
+  /// In zh, this message translates to:
+  /// **'掉進洞裡分數最高，底下越中間的格子越多分'**
+  String get pin03;
+
+  /// 彈珠台：剩下的彈珠
+  ///
+  /// In zh, this message translates to:
+  /// **'彈珠'**
+  String get pinBalls;
+
+  /// 彈珠台發射桿提示
+  ///
+  /// In zh, this message translates to:
+  /// **'往下拉'**
+  String get pinPull;
+
+  /// 彈珠落定得分
+  ///
+  /// In zh, this message translates to:
+  /// **'+{points} 分'**
+  String pinPoints(int points);
+
+  /// 彈珠掉進洞
+  ///
+  /// In zh, this message translates to:
+  /// **'進洞！+{points} 分'**
+  String pinPocket(int points);
+
+  /// 彈珠滾回發射軌道
+  ///
+  /// In zh, this message translates to:
+  /// **'力氣不夠，彈珠還你'**
+  String get pinReturned;
+
+  /// 彈珠台結算標題
+  ///
+  /// In zh, this message translates to:
+  /// **'打完囉！'**
+  String get pinDone;
+
+  /// 彈珠台結算
+  ///
+  /// In zh, this message translates to:
+  /// **'總共 {points} 分，🪙 {points}'**
+  String pinSummary(int points);
+
+  /// 彈珠台結算按鈕
+  ///
+  /// In zh, this message translates to:
+  /// **'領 🪙 {coins}，再玩一次'**
+  String pinAgain(int coins);
+
+  /// 彈珠台結算按鈕（沒金幣）
+  ///
+  /// In zh, this message translates to:
+  /// **'再玩一次'**
+  String get pinAgainPlain;
+
+  /// 夜市街按鈕
+  ///
+  /// In zh, this message translates to:
+  /// **'開始打彈珠'**
+  String get pinStart;
+
+  /// 夜市街說明
+  ///
+  /// In zh, this message translates to:
+  /// **'打彈珠拿分數換金幣！一局 10 顆彈珠'**
+  String get pinIntro;
+
+  /// 彈珠台：目前分數
+  ///
+  /// In zh, this message translates to:
+  /// **'分數'**
+  String get pinScore;
+
+  /// 路人在射氣球攤說的話
+  ///
+  /// In zh, this message translates to:
+  /// **'啪！射破了！'**
+  String get streetLineBalloons1;
+
+  /// 路人在射氣球攤說的話
+  ///
+  /// In zh, this message translates to:
+  /// **'金色氣球在那邊！'**
+  String get streetLineBalloons2;
+
+  /// 路人在彈珠台說的話
+  ///
+  /// In zh, this message translates to:
+  /// **'進洞了！'**
+  String get streetLinePinball1;
+
+  /// 路人在彈珠台說的話
+  ///
+  /// In zh, this message translates to:
+  /// **'再一顆就好…'**
+  String get streetLinePinball2;
 }
 
 class _AppLocalizationsDelegate

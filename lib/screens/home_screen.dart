@@ -93,6 +93,8 @@ class _HomeScreenState extends State<HomeScreen> {
     // 老玩家更新後回到首頁：跳一次卡背加成的公告
     // 每季第一次回到首頁：跳一次開季公告（同一次開 App 先跳卡背公告，下次才跳這個）
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      // 開發用：指定了 DEV_OPEN_STALL 就跳過首頁的公告，直接進夜市街
+      if (StreetScreen.devStall != null) return _openStreet();
       if (await _maybeSkinIntro()) return;
       await _maybeSeasonIntro();
     });

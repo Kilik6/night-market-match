@@ -38,12 +38,14 @@ import '../widgets/season_info.dart';
 import '../widgets/tutorial.dart';
 import '../services/season_board_service.dart';
 import 'season_board_screen.dart';
+import 'booth_round.dart';
 import 'game_launcher.dart';
 import 'level_select_screen.dart' show openStallResult;
 import 'stall_screen.dart';
 
 /// 街上的一攤。
-enum StreetStall { mine, cards, fish, champion, coins, balloons, rings, pinball }
+/// 夜市街的攤位，由左到右。最右邊兩間（[soonA]、[soonB]）還沒有玩法，一直拉著鐵門。
+enum StreetStall { mine, cards, fish, champion, coins, balloons, rings, pinball, soonA, soonB }
 
 /// 夜市街：橫向的一條街，點攤位小人就走過去，下面跳出這攤的玩法。
 /// 記憶翻牌攤裡有夜市大胃王、每日挑戰、夜市走透透；我的攤位可以領收入、升級。
@@ -59,6 +61,14 @@ class StreetScreen extends StatefulWidget {
   /// 測試用：指定進夜市街時發生的突發事件（跳過機率，開張天數和每天一次照樣檢查）。
   @visibleForTesting
   static StallEvent? debugForceEvent;
+
+  /// 開發用：debug 版建置時加 `--dart-define=DEV_OPEN_STALL=balloons`（或 rings、pinball、fish⋯⋯[StreetStall] 的名字），
+  /// 開 App 後跳過首頁直接進夜市街、站在那一攤前面，方便在模擬器上看。正式版（release）一律是 null。
+  static StreetStall? get devStall {
+    const name = String.fromEnvironment('DEV_OPEN_STALL');
+    if (!kDebugMode || name.isEmpty) return null;
+    return StreetStall.values.where((s) => s.name == name).firstOrNull;
+  }
 
   @override
   State<StreetScreen> createState() => _StreetScreenState();
@@ -89,11 +99,15 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
   /// 各攤在插畫上的中心 x（以圖寬 1728 計）。
   /// 金幣攤是 tools/make_coin_stall.swift 放進插畫的，後面三間即將開張往右移了一格；
   /// 冠軍攤位（948）是 tools/make_champion_slot.swift 插進撈金魚攤旁邊的，金幣攤以右又往右移了一格。
-  static const _stallCenters = [285.0, 505.0, 727.0, 948.0, 1169.0, 1390.0, 1612.0, 1832.0];
+  /// 最右邊兩間即將開張（2053、2274）是 tools/make_soon_slots.swift 加的。
+  static const _stallCenters = [285.0, 505.0, 727.0, 948.0, 1169.0, 1390.0, 1612.0, 1832.0, 2053.0, 2274.0];
   static const _stallHalfW = 100.0;
 
   /// 攤位（遮雨棚到櫃台）的上下緣、地面（小孩腳底）的 y，以圖高 576 計。
   static const _stallTop = 100.0;
+
+  /// 我的攤位頂端：多層樓外觀比較高，人氣標記、擂台小旗子、金幣泡泡和頭上的箭頭跟著往上（不會比一般攤位低）。
+  double get _mineTop => min(_stallTop, StallLook.of(_launcher.store.stallLevel).roofOnStreet ?? _stallTop);
   static const _stallBottom = 395.0;
   static const _feetY = 532.0;
 
@@ -105,15 +119,12 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
   static const _closedRect = Rect.fromLTWH(183.9, 126.6, 204.2, 268.4);
 
   /// 撈金魚攤開幕前蓋上去的鐵門（tools/make_fish_closed.swift 從第 5 攤剪下來），和它的範圍（同上）。
-  static const _fishClosedArt = 'assets/street/fish_closed.png';
-  static const _fishClosedRect = Rect.fromLTWH(626, 176, 202, 206);
 
   /// 蓋掉插畫上那三張板凳的木板，和它的範圍（同上）。
   static const _counterArt = 'assets/street/mine_lv1_counter.jpg';
   static const _counterRect = Rect.fromLTWH(474 / 4096 * 1728, 777 / 4096 * 1728, 407 / 4096 * 1728, 165 / 4096 * 1728);
 
-  /// 攤車升級後的外觀蓋在插畫上的範圍（以圖寬 1728 計；和 tools/make_stall_looks.swift 輸出的範圍一致）。
-  static const _lookRect = Rect.fromLTWH(387 / 4096 * 1728, 290 / 4096 * 1728, 576 / 4096 * 1728, 670 / 4096 * 1728);
+  // 攤車升級後的外觀蓋在插畫上的範圍改成每個外觀自己的 StallLook.streetRect（多層樓的比較高）。
 
   double _centerX(StreetStall s) => _stallCenters[s.index] * _scale;
 
@@ -122,8 +133,8 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
   static const _mineStopRight = 365.0;
   static const _cardsStop = 455.0;
   static const _cardsStop2 = 560.0;
-  static const _balloonsStop = 1477.0;
-  static const _pinballStop = 1781.0;
+  static const _balloonsStop = 1453.0;
+  static const _pinballStop = 1769.0;
   static const _fishStop = 790.0;
   static const _coinsStop = 1266.0;
 
@@ -150,10 +161,15 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
             // 往上走到攤位前面玩
             StreetSpot.cards => (_cardsStop, _Line.cardsToo, true),
             StreetSpot.cardsRight => (_cardsStop2, _Line.cards, true),
-            StreetSpot.fish => _fishOpen ? (_fishStop, _Line.fish, true) : (_fishStop, _Line.comingSoon, false),
+            StreetSpot.fish =>
+              _boothOpen(GameBooth.goldfish) ? (_fishStop, _Line.fish, true) : (_fishStop, _Line.comingSoon, false),
             StreetSpot.coins => (_coinsStop, _Line.coins, false),
-            StreetSpot.balloons => (_balloonsStop, _Line.comingSoon, false),
-            StreetSpot.pinball => (_pinballStop, _Line.comingSoon, false),
+            StreetSpot.balloons => _boothOpen(GameBooth.balloons)
+                ? (_balloonsStop, _Line.balloons, true)
+                : (_balloonsStop, _Line.comingSoon, false),
+            StreetSpot.pinball => _boothOpen(GameBooth.pinball)
+                ? (_pinballStop, _Line.pinball, true)
+                : (_pinballStop, _Line.comingSoon, false),
           };
           if (!counter) {
             stops.add(_Stop(x, pause: 2.4, line: line, turn: v.turns[n]));
@@ -255,6 +271,10 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
         lines = [l10n.street81, l10n.street82, l10n.street83, l10n.street84, l10n.street85];
       case _Line.comingSoon:
         lines = [l10n.street42, l10n.street43, l10n.street44];
+      case _Line.balloons:
+        lines = [l10n.streetLineBalloons1, l10n.streetLineBalloons2];
+      case _Line.pinball:
+        lines = [l10n.streetLinePinball1, l10n.streetLinePinball2];
       case _Line.mine:
         final stats = store.stallStats;
         if (!store.stallOpened) {
@@ -287,7 +307,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
   }
 
   /// 站在哪一攤。一進來在自己的攤位；新手導覽還沒走完的在翻牌攤（導覽指著那裡的「夜市走透透」）。
-  late StreetStall _at = _launcher.store.tutorialDone ? StreetStall.mine : StreetStall.cards;
+  late StreetStall _at = StreetScreen.devStall ?? (_launcher.store.tutorialDone ? StreetStall.mine : StreetStall.cards);
   bool _facingLeft = false;
 
   /// 插畫原尺寸到畫面的比例（街景區高度 ÷ 576）。
@@ -1207,8 +1227,8 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
   }
 
   // ── 遊戲攤開幕（[GameBooth]） ──────────────────────────────
-  // 走透透過到第 [GameBooth.level] 攤，回到夜市街：走到撈金魚攤 → 鐵門捲上去 → 煙火、彩帶、「遊戲攤解鎖囉！」
-  // → 開幕視窗（第一次免費撈一次）。
+  // 達成開幕條件，回到夜市街：走到那一攤 → 鐵門捲上去 → 煙火、彩帶、「遊戲攤解鎖囉！」
+  // → 開幕視窗（第一次免費玩一次）。
 
   /// 開幕動畫總長。
   static const boothOpeningDuration = Duration(milliseconds: 2600);
@@ -1224,34 +1244,84 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
 
   double _boothPhase(double a, double b) => ((_boothAnim.value - a) / (b - a)).clamp(0.0, 1.0);
 
-  /// 撈金魚攤：開幕前點了說明怎麼開幕；第一次免費，之後用遊戲券。
-  Future<void> _openGoldfish() async {
+  /// 遊戲攤在哪一格。
+  static StreetStall _stallOf(GameBooth b) => switch (b) {
+        GameBooth.goldfish => StreetStall.fish,
+        GameBooth.balloons => StreetStall.balloons,
+        GameBooth.rings => StreetStall.rings,
+        GameBooth.pinball => StreetStall.pinball,
+      };
+
+  /// 這一格是哪個遊戲攤（不是遊戲攤是 null）。
+  static GameBooth? _boothAt(StreetStall s) => switch (s) {
+        StreetStall.fish => GameBooth.goldfish,
+        StreetStall.balloons => GameBooth.balloons,
+        StreetStall.rings => GameBooth.rings,
+        StreetStall.pinball => GameBooth.pinball,
+        _ => null,
+      };
+
+  /// 遊戲攤開幕了沒（開幕動畫播放中也還算鐵門拉著）。
+  bool _boothOpen(GameBooth b) => _launcher.store.boothOpen(b) && _boothOpening != b;
+
+  Widget Function() _boothPage(GameBooth b) => switch (b) {
+        GameBooth.goldfish => _launcher.goldfish,
+        GameBooth.balloons => _launcher.balloons,
+        GameBooth.rings => _launcher.rings,
+        GameBooth.pinball => _launcher.pinball,
+      };
+
+  /// 還沒開幕的說明：差什麼才開幕。
+  String _boothSoon(GameBooth b) {
     final store = _launcher.store;
-    if (!store.boothOpen(GameBooth.goldfish)) {
-      _toast(l10n.boothFishSoon(GameBooth.goldfish.level, store.boothLevelsLeft(GameBooth.goldfish)));
-      return;
-    }
-    if (store.boothFreePlay(GameBooth.goldfish)) {
-      if (_opening) return;
-      await store.useBoothFreePlay(GameBooth.goldfish);
-      Economy.event('booth_free_play', {'booth': GameBooth.goldfish.name});
-      if (mounted) await _open(_launcher.goldfish());
-      return;
-    }
-    await _openWithTicket(_launcher.goldfish);
+    if (b == GameBooth.goldfish) return l10n.boothFishSoon(b.level, store.boothLevelsLeft(b));
+    return switch (b.goal) {
+      BoothGoal.tour => l10n.boothSoonTour(boothName(b), b.level, store.boothLevelsLeft(b)),
+      BoothGoal.fishStall => l10n.boothSoonFish(boothName(b), b.level, store.boothProgress(b)),
+      BoothGoal.myStall => l10n.boothSoonStall(boothName(b), b.level, store.boothProgress(b)),
+    };
   }
 
-  /// 有剛開幕、還沒播過動畫的遊戲攤就播（每攤只播一次）。
+  /// 鐵門上掛的開幕進度。
+  String _boothProgressText(GameBooth b) {
+    final now = min(b.level, _launcher.store.boothProgress(b));
+    return switch (b.goal) {
+      BoothGoal.tour => l10n.boothProgress(now, b.level),
+      BoothGoal.fishStall => l10n.boothProgressFish(now, b.level),
+      BoothGoal.myStall => l10n.boothProgressStall(now, b.level),
+    };
+  }
+
+  /// 遊戲攤：開幕前點了說明怎麼開幕；第一次免費，之後用遊戲券。
+  Future<void> _openBooth(GameBooth b) async {
+    final store = _launcher.store;
+    if (!store.boothOpen(b)) {
+      _toast(_boothSoon(b));
+      return;
+    }
+    if (store.boothFreePlay(b)) {
+      if (_opening) return;
+      await store.useBoothFreePlay(b);
+      Economy.event('booth_free_play', {'booth': b.name});
+      if (mounted) await _open(_boothPage(b)());
+      return;
+    }
+    await _openWithTicket(_boothPage(b));
+  }
+
+  /// 有剛開幕、還沒播過動畫的遊戲攤就播（每攤只播一次；同時好幾攤就一攤一攤播）。
   Future<void> _maybeBoothOpening() async {
     final store = _launcher.store;
     if (!mounted || _intro || _eventRunning || _opening || _boothOpening != null) return;
-    if (!store.boothOpeningPending(GameBooth.goldfish)) return;
-    await store.markBoothOpened(GameBooth.goldfish);
-    Economy.event('booth_unlock', {'booth': GameBooth.goldfish.name});
+    final booth = GameBooth.values.where(store.boothOpeningPending).firstOrNull;
+    if (booth == null) return;
+    await store.markBoothOpened(booth);
+    Economy.event('booth_unlock', {'booth': booth.name});
     if (!mounted) return;
+    final shift = Offset(_stallCenters[_stallOf(booth).index] - _stallCenters[StreetStall.mine.index], 0);
     if (!MediaQuery.of(context).disableAnimations) {
-      setState(() => _boothOpening = GameBooth.goldfish);
-      _goTo(StreetStall.fish);
+      setState(() => _boothOpening = booth);
+      _goTo(_stallOf(booth));
       await Future<void>.delayed(_walkTime + const Duration(milliseconds: 250));
       if (!mounted) return;
       _launcher.sounds.play(Sfx.shutter);
@@ -1260,7 +1330,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
           if (!mounted) return;
           if (i == 0) _launcher.sounds.play(Sfx.win);
           final (at, intensity) = _openFireworks[i];
-          setState(() => _boothBursts.add(_OpenBurst(at + _boothShift, intensity, _burstSeed++)));
+          setState(() => _boothBursts.add(_OpenBurst(at + shift, intensity, _burstSeed++)));
         }));
       }
       await _boothAnim.forward(from: 0).orCancel.catchError((_) {});
@@ -1272,10 +1342,11 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
     } else {
       setState(() {});
     }
+    final fish = booth == GameBooth.goldfish;
     final free = await showDialog<bool>(
       context: context,
       builder: (context) => StallDialog(
-        title: l10n.boothOpenTitle,
+        title: fish ? l10n.boothOpenTitle : l10n.boothOpenTitleNamed(boothName(booth)),
         face: 'assets/street/player_smug.png',
         actions: [
           StallDialogButton(
@@ -1285,57 +1356,151 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
               onTap: () => Navigator.of(context).pop(false)),
           StallDialogButton(
               key: const ValueKey('booth_free_play'),
-              label: l10n.boothFreePlay,
+              label: fish ? l10n.boothFreePlay : l10n.boothFreePlayAny,
               onTap: () => Navigator.of(context).pop(true)),
         ],
-        children: [StallDialogNote(l10n.boothOpenBody)],
+        children: [
+          StallDialogNote(switch (booth) {
+            GameBooth.goldfish => l10n.boothOpenBody,
+            GameBooth.balloons => l10n.boothOpenBodyBalloons,
+            GameBooth.rings => l10n.boothOpenBodyRings,
+            GameBooth.pinball => l10n.boothOpenBodyPinball,
+          }),
+        ],
       ),
     );
     if (!mounted) return;
     setState(() {});
-    if (free == true) await _openGoldfish();
+    if (free == true) {
+      await _openBooth(booth);
+    } else {
+      // 還有別攤也剛開幕：接著播
+      await _maybeBoothOpening();
+    }
   }
 
-  /// 我的攤位的煙火位置平移到撈金魚攤。
-  static final _boothShift = Offset(_stallCenters[StreetStall.fish.index] - _stallCenters[StreetStall.mine.index], 0);
+  /// 蓋在夜市街插畫上的攤位圖（整個攤位含遮雨棚、燈籠，透明背景；tools/make_booth_art.swift）：
+  /// 記憶翻牌攤、撈金魚攤、金幣攤一直蓋著；射氣球、套圈圈、彈珠台開幕後才蓋（插畫上那一格是鐵門）。
+  /// 數字都是原圖（864×1152）的像素：[awning] 遮雨棚寬、[bottom] 櫃台底、[cropTop]／[cropHeight] 圖檔裁的範圍、
+  /// [shutter] 開幕動畫捲上去的鐵門範圍（兩根柱子之間、招牌下緣到櫃台前緣）。
+  static const _boothArts = <StreetStall, _BoothArt>{
+    StreetStall.cards: _BoothArt('cards', awning: 776, bottom: 1074, cropTop: 60, cropHeight: 1070),
+    StreetStall.fish: _BoothArt('goldfish',
+        awning: 787,
+        bottom: 1107,
+        cropTop: 60,
+        cropHeight: 1070,
+        shutter: Rect.fromLTWH(105, 442, 652, 463),
+        shutterArt: 'assets/street/booth_shutter_goldfish.png'),
+    StreetStall.coins: _BoothArt('coins', awning: 788, bottom: 1096, cropTop: 60, cropHeight: 1070),
+    StreetStall.balloons: _BoothArt('balloons', awning: 737, bottom: 1067, cropTop: 100, cropHeight: 980),
+    StreetStall.rings: _BoothArt('rings', awning: 737, bottom: 1067, cropTop: 100, cropHeight: 980),
+    StreetStall.pinball: _BoothArt('pinball', awning: 737, bottom: 1067, cropTop: 100, cropHeight: 980),
+  };
 
-  /// 撈金魚攤的鐵門：開幕前拉著（掛開幕進度），開幕動畫時捲上去。
-  List<Widget> _fishShutterLayers(double k) {
+  /// 每攤的遮雨棚在街上一樣寬（剛好蓋過插畫上的遮雨棚），櫃台底對齊地面。
+  static const _boothAwningWidth = 737 * 0.28;
+  static const _boothGround = 382.0;
+
+  static Rect _boothArtRect(StreetStall s) {
+    final a = _boothArts[s]!;
+    final scale = _boothAwningWidth / a.awning;
+    final cx = _stallCenters[s.index];
+    return Rect.fromLTWH(cx - 432 * scale, _boothGround - (a.bottom - a.cropTop) * scale, 864 * scale, a.cropHeight * scale);
+  }
+
+  static Rect _boothOpenRect(GameBooth b) => _boothArtRect(_stallOf(b));
+
+  /// 鐵門（撈金魚攤開幕前一直拉著；其他遊戲攤只有開幕動畫時蓋上去捲起來）。
+  static Rect _boothRollRect(GameBooth b) {
+    final s = _stallOf(b);
+    final a = _boothArts[s]!;
+    final scale = _boothAwningWidth / a.awning;
+    final o = _boothArtRect(s);
+    final r = a.shutter;
+    return Rect.fromLTWH(o.left + r.left * scale, o.top + (r.top - a.cropTop) * scale, r.width * scale, r.height * scale);
+  }
+
+  /// 掛開幕進度的那一格：撈金魚攤是新攤位的鐵門，其他攤是插畫上的鐵門。
+  static Rect _boothShutterRect(GameBooth b) {
+    if (b == GameBooth.goldfish) return _boothRollRect(b);
+    final cx = _stallCenters[_stallOf(b).index];
+    return Rect.fromLTWH(cx - 84, 170, 168, 208);
+  }
+
+  /// 記憶翻牌攤、撈金魚攤、金幣攤的攤位圖（一直蓋在插畫上）。
+  List<Widget> _staticBoothLayers(double k) => [
+        for (final s in const [StreetStall.cards, StreetStall.fish, StreetStall.coins])
+          if (_boothArtRect(s) case final r)
+            Positioned(
+              left: r.left * k,
+              top: r.top * k,
+              width: r.width * k,
+              height: r.height * k,
+              child: IgnorePointer(
+                child: Image.asset(_boothArts[s]!.art,
+                    key: ValueKey('street_${s.name}_art'), fit: BoxFit.fill, excludeFromSemantics: true),
+              ),
+            ),
+      ];
+
+  /// 遊戲攤的鐵門：開幕前拉著（掛開幕進度），開幕動畫時捲上去。
+  List<Widget> _boothShutterLayers(double k) => [for (final b in GameBooth.values) ..._boothShutter(b, k)];
+
+  List<Widget> _boothShutter(GameBooth b, double k) {
     final store = _launcher.store;
-    final opening = _boothOpening == GameBooth.goldfish;
-    if (store.boothOpen(GameBooth.goldfish) && !opening) return const [];
-    final r = _fishClosedRect;
-    final h = r.height * k;
+    final opening = _boothOpening == b;
+    final open = store.boothOpen(b);
+    final fish = b == GameBooth.goldfish;
+    final o = _boothOpenRect(b);
+    final r = _boothShutterRect(b);
+    final roll = _boothRollRect(b);
+    final h = roll.height * k;
     // 鐵門往上捲：露出的高度越來越少，看起來像一片片收進上面
     final shown = opening ? 1 - Curves.easeInOut.transform(_boothPhase(0.05, 0.4)) : 1.0;
-    final left = store.boothLevelsLeft(GameBooth.goldfish);
     return [
-      Positioned(
-        left: r.left * k,
-        top: r.top * k,
-        width: r.width * k,
-        height: h * shown,
-        child: IgnorePointer(
-          child: ClipRect(
-            child: OverflowBox(
-              alignment: Alignment.bottomCenter,
-              minHeight: h,
-              maxHeight: h,
-              child: Image.asset(_fishClosedArt,
-                  key: const ValueKey('street_fish_closed'), fit: BoxFit.fill, excludeFromSemantics: true),
+      // 開著的攤位（射氣球、套圈圈、彈珠台）
+      if (!fish && (open || opening))
+        Positioned(
+          left: o.left * k,
+          top: o.top * k,
+          width: o.width * k,
+          height: o.height * k,
+          child: IgnorePointer(
+            child: Image.asset('assets/street/booth_${b.name}.png',
+                key: ValueKey('street_${b.name}_open'), fit: BoxFit.fill, excludeFromSemantics: true),
+          ),
+        ),
+      // 鐵門：撈金魚攤開幕前一直蓋著；其他攤只有開幕動畫時蓋上去捲起來（平常插畫上就是鐵門）
+      if ((fish && (!open || opening)) || (!fish && opening))
+        Positioned(
+          left: roll.left * k,
+          top: roll.top * k,
+          width: roll.width * k,
+          height: h * shown,
+          child: IgnorePointer(
+            child: ClipRect(
+              child: OverflowBox(
+                alignment: Alignment.bottomCenter,
+                minHeight: h,
+                maxHeight: h,
+                child: Image.asset(_boothArts[_stallOf(b)]!.shutterArt,
+                    key: ValueKey(fish ? 'street_fish_closed' : 'street_${b.name}_closed'),
+                    fit: BoxFit.fill,
+                    excludeFromSemantics: true),
+              ),
             ),
           ),
         ),
-      ),
-      if (!opening)
+      if (!open && !opening)
         Positioned(
           left: r.left * k,
           width: r.width * k,
-          top: (r.top + r.height * 0.66) * k,
+          top: (r.top + r.height * (fish ? 0.66 : 0.72)) * k,
           child: IgnorePointer(
             child: Center(
               child: Container(
-                key: const ValueKey('street_fish_progress'),
+                key: ValueKey(fish ? 'street_fish_progress' : 'street_${b.name}_progress'),
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                 decoration: BoxDecoration(
                   color: StreetColors.red,
@@ -1343,7 +1508,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
                   border: Border.all(color: StreetColors.gold, width: 2),
                 ),
                 child: Text(
-                  l10n.boothProgress(GameBooth.goldfish.level - left, GameBooth.goldfish.level),
+                  _boothProgressText(b),
                   style: const TextStyle(color: StreetColors.gold, fontSize: 12, fontWeight: FontWeight.w900),
                 ),
               ),
@@ -1356,7 +1521,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
   /// 開幕動畫的煙火、彩帶、「遊戲攤解鎖囉！」。
   List<Widget> _boothOpeningLayers(double k) {
     if (_boothOpening == null) return const [];
-    final cx = _stallCenters[StreetStall.fish.index];
+    final cx = _stallCenters[_stallOf(_boothOpening!).index];
     final banner = Curves.elasticOut.transform(_boothPhase(0.45, 0.65));
     return [
       Positioned(
@@ -1633,15 +1798,18 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
       case StreetStall.cards:
         _open(_launcher.cardModes());
       case StreetStall.fish:
-        _openGoldfish();
-      case StreetStall.champion:
-        break;
-      case StreetStall.coins:
-        if (widget.onTopUp != null) _topUp();
       case StreetStall.balloons:
       case StreetStall.rings:
       case StreetStall.pinball:
+        _openBooth(_boothAt(s)!);
+      case StreetStall.champion:
+        // 跟下方面板的「排行榜」按鈕一樣
+        if (_launcher.store.season != null && _launcher.seasonBoard.available) _openBoard();
+      case StreetStall.soonA:
+      case StreetStall.soonB:
         break;
+      case StreetStall.coins:
+        if (widget.onTopUp != null) _topUp();
     }
   }
 
@@ -1829,7 +1997,10 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
       _servedFood == null ? 0 : Curves.easeInOut.transform(((_serveAnim.value - 0.5) / 0.45).clamp(0.0, 1.0));
 
   /// 站在櫃台前＝離得比較遠，跟走到櫃台前的路人一樣縮小。
-  static double _customerHeight(StallCustomer c, double k) => c.height * k * 0.85;
+  double _customerHeight(StallCustomer c, double k) => c.height * k * 0.85 * _patronScale;
+
+  /// 攤位前客人（坐板凳、排隊）的比例：多層樓外觀的一樓店面畫得比攤車小，客人縮到 80% 才不會人大店小。
+  double get _patronScale => StallLook.of(_launcher.store.stallLevel).tall ? 0.8 : 1;
 
   Future<void> _playServe() async {
     if (!MediaQuery.of(context).disableAnimations) {
@@ -1940,6 +2111,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
         StreetStall.balloons => l10n.street06,
         StreetStall.rings => l10n.street07,
         StreetStall.pinball => l10n.street08,
+        StreetStall.soonA || StreetStall.soonB => l10n.boothSoonName,
       };
 
   static String _short(StreetStall s) => switch (s) {
@@ -1951,6 +2123,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
         StreetStall.balloons => l10n.street27,
         StreetStall.rings => l10n.street28,
         StreetStall.pinball => l10n.street29,
+        StreetStall.soonA || StreetStall.soonB => l10n.boothSoonShort,
       };
 
   static Color _awning(StreetStall s) => switch (s) {
@@ -1962,12 +2135,14 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
         StreetStall.balloons => const Color(0xFF8B6BD6),
         StreetStall.rings => StreetColors.green,
         StreetStall.pinball => const Color(0xFFF2A53A),
+        StreetStall.soonA => const Color(0xFFE0708A),
+        StreetStall.soonB => const Color(0xFF3E8FA0),
       };
 
-  bool _closed(StreetStall s) => s.index >= StreetStall.balloons.index || (s == StreetStall.fish && !_fishOpen);
-
-  /// 撈金魚攤開幕了沒（開幕動畫播放中也還算鐵門拉著）。
-  bool get _fishOpen => _launcher.store.boothOpen(GameBooth.goldfish) && _boothOpening == null;
+  bool _closed(StreetStall s) => switch (_boothAt(s)) {
+        final b? => !_boothOpen(b),
+        null => s == StreetStall.soonA || s == StreetStall.soonB,
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -2157,10 +2332,10 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
         // 攤車升級後換成新的外觀（整塊蓋掉插畫上原本的攤位）
         if (look.streetArt != null)
           Positioned(
-            left: _lookRect.left * k,
-            top: _lookRect.top * k,
-            width: _lookRect.width * k,
-            height: _lookRect.height * k,
+            left: look.streetRect.left * k,
+            top: look.streetRect.top * k,
+            width: look.streetRect.width * k,
+            height: look.streetRect.height * k,
             child: Image.asset(look.streetArt!,
                 key: ValueKey('street_look_${look.name}'), fit: BoxFit.fill, excludeFromSemantics: true),
           ),
@@ -2204,7 +2379,8 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
           ),
         ),
         if (store.stallOpened) ..._decorLayers(k, look),
-        ..._fishShutterLayers(k),
+        ..._staticBoothLayers(k),
+        ..._boothShutterLayers(k),
         ..._championLayers(k),
         ..._gateBannerLayers(k),
         // 我的攤位招牌：寫玩家取的名字（還沒開張時招牌寫「準備中」，不蓋上名字）；有換招牌就寫在換上的招牌上
@@ -2226,26 +2402,26 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
           duration: _walkTime,
           curve: Curves.easeInOut,
           left: _centerX(_at) - 14,
-          top: max(2.0, _stallTop * k - 34),
+          top: max(2.0, (_at == StreetStall.mine ? _mineTop : _stallTop) * k - 34),
           child: const IgnorePointer(child: _BouncingMarker()),
         ),
         if (pending > 0)
           Positioned(
             left: (_stallCenters[StreetStall.mine.index] + 40) * k,
-            top: _stallTop * k + 4,
+            top: _mineTop * k + 4,
             child: IgnorePointer(child: _coinBubble(pending)),
           ),
         // 我的攤位人氣標記（雨棚左上角，和右上角的金幣泡泡對稱）
         Positioned(
           left: (_stallCenters[StreetStall.mine.index] - 95) * k,
-          top: _stallTop * k + 4,
+          top: _mineTop * k + 4,
           child: IgnorePointer(child: _popularityBadge()),
         ),
         // 本週擂台的小旗子（人氣標記下面）
         if (_rivalFlag() case final flag?)
           Positioned(
             left: (_stallCenters[StreetStall.mine.index] - 95) * k,
-            top: _stallTop * k + 32,
+            top: _mineTop * k + 32,
             child: IgnorePointer(child: flag),
           ),
         // 坐在板凳上吃的客人
@@ -2393,20 +2569,25 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
       if (look.streetArt != null)
         Positioned(
           left: (cx - _slotHalfW) * k,
-          top: _lookRect.top * k,
+          top: look.streetRect.top * k,
           width: _slotHalfW * 2 * k,
-          height: _lookRect.height * k,
+          height: look.streetRect.height * k,
+          // 冠軍的攤位圖比這一格寬，兩邊硬切會把掛在外面的燈籠切一半：左右和上緣淡掉
           child: IgnorePointer(
-            child: ClipRect(
-              child: OverflowBox(
-                maxWidth: _lookRect.width * k,
-                alignment: Alignment((cx - _lookRect.center.dx - dx) / (_lookRect.width / 2 - _slotHalfW), 0),
-                child: Image.asset(look.streetArt!,
-                    key: ValueKey('street_champion_look_${look.name}'),
-                    width: _lookRect.width * k,
-                    height: _lookRect.height * k,
-                    fit: BoxFit.fill,
-                    excludeFromSemantics: true),
+            child: SoftEdges(
+              horizontal: 0.07,
+              top: 0.05,
+              child: ClipRect(
+                child: OverflowBox(
+                  maxWidth: look.streetRect.width * k,
+                  alignment: Alignment((cx - look.streetRect.center.dx - dx) / (look.streetRect.width / 2 - _slotHalfW), 0),
+                  child: Image.asset(look.streetArt!,
+                      key: ValueKey('street_champion_look_${look.name}'),
+                      width: look.streetRect.width * k,
+                      height: look.streetRect.height * k,
+                      fit: BoxFit.fill,
+                      excludeFromSemantics: true),
+                ),
               ),
             ),
           ),
@@ -2550,8 +2731,8 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
   /// 坐著的客人最高多高、板凳腳底（以圖高 576 計）：點餐泡泡要避開坐著的人頭頂。
   static const _sitHeight = StallDiners.stoolImageHeight;
   double get _stoolFeetY => switch (StallLook.of(_launcher.store.stallLevel)) {
-        StallLook.shop || StallLook.famous => 402, // 店面前面有台階：板凳放在台階外面
-        _ => 392,
+        StallLook.cart || StallLook.bigCart => 392,
+        _ => 402, // 店面前面有台階：板凳放在台階外面
       };
 
   /// 三張板凳的中心 x。左邊那張生意熱鬧才有人坐；右邊那張的位置是排隊第一位站的，沒人排隊才有人坐。
@@ -2845,8 +3026,8 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
 
   /// 板凳 [i] 沒人坐時的樣子；有人坐著就不畫（坐姿圖上已經有板凳）。
   Widget _emptyStool(int i, double k) {
-    const height = StallDiners.stoolImageHeight;
-    const width = height * 248 / 400;
+    final height = StallDiners.stoolImageHeight * _patronScale;
+    final width = height * 248 / 400;
     return Positioned(
       left: (_seats[i] - width / 2) * k,
       top: (_stoolFeetY - height) * k,
@@ -2882,11 +3063,11 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
         final seat = _seated[i];
         final who = seat.who;
         if (who == null || !seat.sitting) return const Positioned(left: 0, top: 0, child: SizedBox.shrink());
-        final sitH = who.sitHeight * k;
+        final sitH = who.sitHeight * k * _patronScale;
         final bye = seat.leavingSoon(_queueSec);
         final line = _seatLines[(seat.round * 2 + i * 3 + (bye ? 1 : 0)) % _seatLines.length];
         return Positioned(
-          left: (_seats[i] + (_seatFlipped(i) ? -who.sitShift : who.sitShift)) * k - boxW / 2,
+          left: (_seats[i] + (_seatFlipped(i) ? -who.sitShift : who.sitShift) * _patronScale) * k - boxW / 2,
           width: boxW,
           top: _stoolFeetY * k - sitH - 26,
           child: IgnorePointer(
@@ -2966,7 +3147,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
                     key: ValueKey('street_stroll_${p.image}'),
                     left: step.at.dx * k - boxW / 2,
                     width: boxW,
-                    top: step.at.dy * k - p.height * k * p.trip.scaleAt(step.at.dy) - bubbleH,
+                    top: step.at.dy * k - p.height * k * p.trip.scaleAt(step.at.dy, atCounter: _patronScale) - bubbleH,
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -2984,7 +3165,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
                           child: Transform.flip(
                             flipX: step.facingLeft != p.facesLeft,
                             child: Image.asset(p.image,
-                                height: p.height * k * p.trip.scaleAt(step.at.dy), excludeFromSemantics: true),
+                                height: p.height * k * p.trip.scaleAt(step.at.dy, atCounter: _patronScale), excludeFromSemantics: true),
                           ),
                         ),
                       ],
@@ -3065,10 +3246,14 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
     final ink = hurry ? StreetColors.redInk : Wood.ink;
     const boxW = 160.0;
     const boxH = 28.0;
+    // 多層樓外觀：泡泡貼在一樓屋簷上，不蓋住樓上；攤車照舊浮在客人頭上
+    final look = StallLook.of(store.stallLevel);
     return Positioned(
       left: _queueX * k - boxW / 2,
       width: boxW,
-      top: _stoolFeetY * k - _sitHeight * k - (_roomToTalk(k) ? 26 : 0) - boxH - 6,
+      top: look.tall
+          ? look.lightsTopOnStreet * k - boxH + 4
+          : _stoolFeetY * k - _sitHeight * k - (_roomToTalk(k) ? 26 : 0) - boxH - 6,
       height: boxH,
       child: IgnorePointer(
         child: FittedBox(
@@ -3628,26 +3813,32 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
             ),
           ),
         ];
-      case StreetStall.fish when !_fishOpen:
-        final left = store.boothLevelsLeft(GameBooth.goldfish);
+      case StreetStall.fish || StreetStall.balloons || StreetStall.rings || StreetStall.pinball
+          when !_boothOpen(_boothAt(at)!):
+        final booth = _boothAt(at)!;
+        final (String goLabel, VoidCallback go, String icon, String label) = switch (booth.goal) {
+          BoothGoal.tour => (l10n.boothGoTour, () => _open(_launcher.levelSelect()), '🗺️', l10n.street15),
+          BoothGoal.fishStall => (l10n.boothGoFish, () => _goTo(StreetStall.fish), '🐟', l10n.street05),
+          BoothGoal.myStall => (l10n.boothGoStall, () => _goTo(StreetStall.mine), '🏮', l10n.street03),
+        };
         return [
-          note(l10n.boothFishSoon(GameBooth.goldfish.level, left)),
+          note(_boothSoon(booth)),
           _Fill(Row(children: [
             Expanded(
               child: _InfoTile(
                 key: const ValueKey('street_info_booth'),
-                icon: '🗺️',
-                label: l10n.street15,
-                value: l10n.boothProgress(GameBooth.goldfish.level - left, GameBooth.goldfish.level),
+                icon: icon,
+                label: label,
+                value: _boothProgressText(booth),
               ),
             ),
           ])),
           _bigButton(
-            key: 'booth_go_tour',
-            label: l10n.boothGoTour,
+            key: 'booth_go_${booth.goal.name}',
+            label: goLabel,
             color: StreetColors.green,
             edge: StreetColors.greenInk,
-            onTap: () => _open(_launcher.levelSelect()),
+            onTap: go,
           ),
         ];
       case StreetStall.fish:
@@ -3679,7 +3870,7 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
             label: store.boothFreePlay(GameBooth.goldfish) ? '🎁 ${l10n.boothFreePlay}' : l10n.fish24,
             color: const Color(0xFF3F8FD6),
             edge: const Color(0xFF1D4E80),
-            onTap: _openGoldfish,
+            onTap: () => _openBooth(GameBooth.goldfish),
             dot: store.boothFreePlay(GameBooth.goldfish),
           ),
         ];
@@ -3755,9 +3946,53 @@ class _StreetScreenState extends State<StreetScreen> with TickerProviderStateMix
           if (_leaderShown) fixedNote(l10n.streetLeaderNote),
           if (canBoard) board else fixedNote(l10n.streetChampionNote),
         ];
-      case StreetStall.balloons:
-      case StreetStall.rings:
-      case StreetStall.pinball:
+      case StreetStall.balloons || StreetStall.rings || StreetStall.pinball:
+        final booth = _boothAt(at)!;
+        final best = store.boothBest(booth);
+        final (String intro, String start, Color color, Color edge, String icon) = switch (booth) {
+          GameBooth.balloons => (
+              l10n.balloonIntro,
+              l10n.balloonStart,
+              const Color(0xFF8B6BD6),
+              const Color(0xFF4A3590),
+              '🎈'
+            ),
+          GameBooth.rings => (l10n.ringIntro, l10n.ringStart, StreetColors.green, StreetColors.greenInk, '⭕'),
+          _ => (l10n.pinIntro, l10n.pinStart, const Color(0xFFE39410), const Color(0xFF8C5300), '🔮'),
+        };
+        return [
+          note(intro),
+          _Fill(Row(children: [
+            Expanded(
+              child: _InfoTile(
+                key: ValueKey('street_info_tickets_${booth.name}'),
+                icon: const TicketIcon(width: 26, mark: '玩'),
+                label: l10n.ticket04,
+                value: '×${store.playTickets}',
+                action: l10n.streetInfoBuyTicket,
+                onTap: measure ? null : _buyTicket,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _InfoTile(
+                key: ValueKey('street_info_best_${booth.name}'),
+                icon: icon,
+                label: l10n.streetInfoBest,
+                value: best > 0 ? l10n.boothBestValue(best) : l10n.streetInfoNone,
+              ),
+            ),
+          ])),
+          _bigButton(
+            key: 'start_${booth.name}',
+            label: store.boothFreePlay(booth) ? '🎁 ${l10n.boothFreePlayAny}' : start,
+            color: color,
+            edge: edge,
+            onTap: () => _openBooth(booth),
+            dot: store.boothFreePlay(booth),
+          ),
+        ];
+      case StreetStall.soonA || StreetStall.soonB:
         return [note(l10n.street23)];
     }
   }
@@ -3880,8 +4115,8 @@ class _InfoTile extends StatelessWidget {
           const SizedBox(height: 2),
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(value,
-                maxLines: 1,
+            // 值裡有 🪙（遊戲攤的個人紀錄）畫成金幣圖示
+            child: CoinText(value,
                 style:
                     TextStyle(color: warn ? StreetColors.redInk : Wood.ink, fontSize: 17, fontWeight: FontWeight.w900)),
           ),
@@ -4167,7 +4402,7 @@ class _WalkBobState extends State<_WalkBob> with SingleTickerProviderStateMixin 
 enum _Heat { hot, warm, cold }
 
 /// 路人在攤位前停下來說的話。
-enum _Line { mine, cards, cardsToo, fish, coins, comingSoon }
+enum _Line { mine, cards, cardsToo, fish, coins, comingSoon, balloons, pinball }
 
 /// 路人行程的一站：走到 [x]（以圖寬 1728 計，是路人的中心）後停 [pause] 秒；有 [line] 就冒泡泡說話。
 /// [y] 是腳踩的位置（以圖高 576 計），沒給就走在自己平常那條線上；給比較小的值就是往上走到攤位前面。
@@ -4495,4 +4730,62 @@ class _OpenBurst {
   final Offset at;
   final int intensity;
   final int seed;
+}
+
+/// 把 [child] 的邊緣淡掉（0 = 不淡；數字是佔寬高的比例），疊在街景上看不出方框。
+class SoftEdges extends StatelessWidget {
+  const SoftEdges({super.key, required this.child, this.horizontal = 0, this.top = 0, this.bottom = 0});
+
+  final Widget child;
+  final double horizontal;
+  final double top;
+  final double bottom;
+
+  static Shader _ramp(Rect r, Alignment from, Alignment to, double start, double end) => LinearGradient(
+        begin: from,
+        end: to,
+        colors: const [Colors.transparent, Colors.white, Colors.white, Colors.transparent],
+        stops: [0, start, 1 - end, 1],
+      ).createShader(r);
+
+  @override
+  Widget build(BuildContext context) {
+    var c = child;
+    if (horizontal > 0) {
+      c = ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (r) => _ramp(r, Alignment.centerLeft, Alignment.centerRight, horizontal, horizontal),
+        child: c,
+      );
+    }
+    if (top > 0 || bottom > 0) {
+      c = ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (r) => _ramp(r, Alignment.topCenter, Alignment.bottomCenter, top, bottom),
+        child: c,
+      );
+    }
+    return c;
+  }
+}
+
+/// 夜市街上的一攤攤位圖（[_StreetScreenState._boothArts]）。
+class _BoothArt {
+  const _BoothArt(this.name,
+      {required this.awning,
+      required this.bottom,
+      required this.cropTop,
+      required this.cropHeight,
+      this.shutter = const Rect.fromLTWH(138, 452, 588, 456),
+      this.shutterArt = 'assets/street/booth_shutter.png'});
+
+  final String name;
+  final double awning;
+  final double bottom;
+  final double cropTop;
+  final double cropHeight;
+  final Rect shutter;
+  final String shutterArt;
+
+  String get art => 'assets/street/booth_$name.png';
 }

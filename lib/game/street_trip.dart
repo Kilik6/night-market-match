@@ -131,6 +131,8 @@ class StreetTrip {
   }
 
   /// 腳在 [y] 時的大小：走道上是 [laneScale]，越靠近櫃台越小。
-  double scaleAt(double y) =>
-      counterScale + (laneScale - counterScale) * ((y - counterY) / (laneY - counterY)).clamp(0.0, 1.0);
+  /// [atCounter]：櫃台前再縮多少（多層樓的店面畫得比較小，客人跟著縮，才不會人大店小）。
+  double scaleAt(double y, {double atCounter = 1}) =>
+      counterScale * atCounter +
+      (laneScale - counterScale * atCounter) * ((y - counterY) / (laneY - counterY)).clamp(0.0, 1.0);
 }

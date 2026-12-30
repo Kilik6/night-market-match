@@ -18,6 +18,8 @@ import '../widgets/goldfish_art.dart';
 import '../widgets/night_scaffold.dart';
 import '../services/leaderboard_service.dart';
 import 'game_launcher.dart';
+import 'booth_round.dart' show boothName;
+import '../game/game_booth.dart';
 
 /// 撈金魚：按住水面放下紙網，拖著靠近金魚，放開撈起來。一局三支紙網、最多 60 秒。
 class GoldfishScreen extends StatefulWidget {
@@ -341,6 +343,11 @@ class GoldfishScreenState extends State<GoldfishScreen> with SingleTickerProvide
             l10n.fishStallLevelUp(levelAfter,
                 [for (var lv = levelBefore + 1; lv <= levelAfter; lv++) ...FishStallLevels.newAt(lv)].map(fishName).join('、')),
           if (usedItem && boards.available) l10n.fish30,
+          // 撈金魚攤升到套圈圈的開幕等級
+          if (levelBefore < GameBooth.rings.level &&
+              levelAfter >= GameBooth.rings.level &&
+              store.boothOpeningPending(GameBooth.rings))
+            l10n.boothUnlockedNamed(boothName(GameBooth.rings)),
         ],
         adLabel: coins > 0 ? l10n.game32 : null,
         primaryLabel: coins > 0 ? l10n.fish16(coins + bonus) : l10n.fish17,

@@ -34,6 +34,8 @@ import '../services/leaderboard_service.dart';
 import 'cooking_screen.dart';
 import 'game_launcher.dart';
 import 'shop_screen.dart';
+import 'booth_round.dart' show boothName;
+import '../game/game_booth.dart';
 
 /// 我的攤位：客人排隊（生意好）或冷冷清清、領離線收入（看廣告 2 倍）、升級攤車、上架招牌菜、看食材剩多少。
 /// 按「去翻牌補貨」回到夜市街（pop 回傳 true，夜市街走到翻牌攤）。
@@ -457,6 +459,10 @@ class _StallScreenState extends State<StallScreen> with TickerProviderStateMixin
     if (look != before) await _celebrateLook(before, look);
     if (StallFeature.unlockedAt(stats.level) case final feature? when mounted && !wasOpen.contains(feature)) {
       await _showUnlock(feature);
+    }
+    // 攤位升到彈珠台的開幕等級：提醒回夜市街看（回去會播開幕動畫）
+    if (mounted && stats.level == GameBooth.pinball.level && _store.boothOpeningPending(GameBooth.pinball)) {
+      _toast(l10n.boothUnlockedNamed(boothName(GameBooth.pinball)));
     }
   }
 
@@ -1868,7 +1874,13 @@ Future<bool> renameStall(BuildContext context, GameLauncher launcher, {bool requ
     if (go != true || !context.mounted) return false;
     await Navigator.of(context).push(MaterialPageRoute<Object?>(
       builder: (_) =>
-          ShopScreen(store: store, sounds: launcher.sounds, purchases: launcher.purchases, ads: launcher.ads),
+          // 招牌重置券在金幣攤
+          ShopScreen(
+              store: store,
+              sounds: launcher.sounds,
+              purchases: launcher.purchases,
+              ads: launcher.ads,
+              initialTab: ShopScreen.topUpTab),
     ));
     return false;
   }

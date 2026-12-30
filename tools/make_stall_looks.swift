@@ -2,6 +2,8 @@
 //  1) assets/street/stall_lv*.png  攤位頁用（去背）
 //  2) assets/street/mine_lv*.jpg   夜市街用（補掉插畫上原本的攤位，再放上新攤位，整塊蓋回去）
 // 用法：swift tools/make_stall_looks.swift <lv4.png> <lv7.png> <lv10.png> <輸出資料夾>
+//      swift tools/make_stall_looks.swift tall <放 lv13.png…lv30.png 的資料夾> <輸出資料夾>
+//      （Lv.13 以後的多層樓外觀：街上的範圍往上加高，並印出招牌、燈串在攤位頁和街上的座標）
 import AppKit
 import CoreImage
 
@@ -38,7 +40,8 @@ func save(_ im: CGImage, _ path: String, jpeg: Bool = false) {
 }
 
 /// 只留下最大的一塊圖（去掉散落雜點）；被圖包住的透空補上深木色，後面的東西才不會透出來。
-func clean(_ src: Px) -> Px {
+/// [maxHole] 有給的話，比這大的一片透空（例如屋頂欄杆圍起來的夜空）留著透明，不補。
+func clean(_ src: Px, maxHole: Int? = nil) -> Px {
   var p = src
   let n = p.w * p.h
   func flood(_ start: [Int], _ label: UInt8, _ mark: inout [UInt8], _ ok: (Int) -> Bool) -> Int {
@@ -65,6 +68,25 @@ func clean(_ src: Px) -> Px {
   for x in 0..<p.w { border.append(x); border.append((p.h - 1) * p.w + x) }
   for y in 0..<p.h { border.append(y * p.w); border.append(y * p.w + p.w - 1) }
   _ = flood(border, 1, &outside) { solid[$0] == 0 }
+  if let limit = maxHole {
+    // 被圖包住的透空一塊一塊量：大塊的當成外面
+    var hole = [UInt8](repeating: 0, count: n)
+    for i in 0..<n where solid[i] == 0 && outside[i] == 0 && hole[i] == 0 {
+      var members: [Int] = []
+      var stack = [i]; hole[i] = 1
+      while let j = stack.popLast() {
+        members.append(j)
+        let x = j % p.w, y = j / p.w
+        for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+          let q = x + dx, r = y + dy
+          if q < 0 || r < 0 || q >= p.w || r >= p.h { continue }
+          let k = r * p.w + q
+          if hole[k] == 0 && solid[k] == 0 && outside[k] == 0 { hole[k] = 1; stack.append(k) }
+        }
+      }
+      if members.count > limit { for j in members { outside[j] = 1 } }
+    }
+  }
   var filled = 0
   let wood: [Double] = [58, 36, 26]
   for i in 0..<n {
@@ -97,7 +119,13 @@ let slot = CGRect(x: 237, y: 95, width: 877, height: 948)
 /// 實際輸出蓋回去的範圍。
 let out = CGRect(x: 150, y: 195, width: 576, height: 670)
 
-func cleanSlot(_ street: CGImage) -> (Px, CGImage) {
+/// 多層樓的外觀比較高：連同 [slot] 上面的夜空一起拿（往上多 [tallShift]），輸出也從最上面開始。
+let tallShift = 95.0
+let tallSlot = CGRect(x: 237, y: 0, width: 877, height: 948 + 95)
+let tallOut = CGRect(x: 100, y: 0, width: 680, height: 670 + 195 + 95) // 比一格寬：攤位放大，兩邊的燈籠才不會被切掉
+
+/// [tall]：多層樓外觀上面的夜空會露出來，補色不混「天空色」（取樣點會碰到燈籠），直接用右邊夜空同一列的顏色，上緣只淡入一點點。
+func cleanSlot(_ street: CGImage, tall: Bool = false) -> (Px, CGImage) {
   let base = street.cropping(to: slot)!
   let orig = px(base)
   var p = orig
@@ -108,14 +136,15 @@ func cleanSlot(_ street: CGImage) -> (Px, CGImage) {
     return s.map { $0 / n }
   }
   let sky = avg(250, 380, 204)
-  for y in 198...839 {
-    let top = max(0, 1 - Double(y - 213) / 75) // 上緣接回原本的夜空
+  let y0 = tall ? 204 : 198
+  for y in y0...839 {
+    let top = tall ? 0 : max(0, 1 - Double(y - 213) / 75) // 上緣接回原本的夜空
     let right = avg(690, 722, y)
     let left = y >= 600 ? avg(192, 203, y) : (y < 262 ? avg(180, 196, y) : right)
     let blend = y >= 600 ? min(1, Double(y - 600) / 40) : (y < 262 ? min(1, Double(262 - y) / 20) : 0)
     for x in 196...690 {
       let t = Double(x - 196) / 494
-      let feather = min(1, Double(y - 197) / 14, Double(x - 195) / 8, Double(691 - x) / 10)
+      let feather = min(1, Double(y - y0 + 1) / (tall ? 5 : 14), Double(x - 195) / 8, Double(691 - x) / 10)
       for k in 0..<3 {
         let l = left[k] * blend + right[k] * (1 - blend)
         let noise = Double((x * 31 + y * 17 + k * 7) % 5) - 2
@@ -136,9 +165,11 @@ let eave: [(Double, Double)] = [
 ]
 
 /// [ground] 攤位底部切齊地面的 y（原圖），[width] 放到街上的寬，[stretch] 高度微調。
-func build(_ name: String, _ path: String, ground: Double, width: Double, stretch: Double, lanterns: [(Double, Double)], dir: String, street: CGImage) {
+/// [sign] 空白木招牌（金框內）在原圖的範圍、[awningTop] 遮雨棚頂在原圖的 y：有給的話印出 StallLook 要填的座標。
+func build(_ name: String, _ path: String, ground: Double, width: Double, stretch: Double, lanterns: [(Double, Double)], dir: String, street: CGImage,
+           tall: Bool = false, sign: CGRect? = nil, awningTop: Double? = nil) {
   print(name)
-  let art = clean(px(load(path)))
+  let art = clean(px(load(path)), maxHole: tall ? 1500 : nil)
   let b = bounds(art)
   let cropped = image(art).cropping(to: b)!
   // 攤位頁
@@ -146,12 +177,15 @@ func build(_ name: String, _ path: String, ground: Double, width: Double, stretc
   let hc = context(Int(hw), Int(hh)); hc.draw(cropped, in: CGRect(x: 0, y: 0, width: hw, height: hh))
   save(hc.makeImage()!, "\(dir)/stall_\(name).png")
   // 夜市街
-  let (patch, base) = cleanSlot(street)
-  let c = context(Int(slot.width), Int(slot.height))
-  let H = slot.height
-  c.draw(image(patch), in: CGRect(origin: .zero, size: slot.size))
+  let (patch, base) = cleanSlot(street, tall: tall)
+  let shift = tall ? tallShift : 0
+  let canvas = tall ? tallSlot : slot
+  let c = context(Int(canvas.width), Int(canvas.height))
+  let H = canvas.height
+  if tall { c.draw(street.cropping(to: tallSlot)!, in: CGRect(origin: .zero, size: tallSlot.size)) }
+  c.draw(image(patch), in: CGRect(x: 0, y: 0, width: slot.width, height: slot.height))
   let s = width / b.width, sy = s * stretch
-  let floorY = 834.0, cx = 450.0
+  let floorY = 834.0 + shift, cx = 450.0
   // 地上的影子
   c.saveGState()
   c.translateBy(x: cx, y: H - floorY); c.scaleBy(x: 1, y: 0.07)
@@ -169,17 +203,48 @@ func build(_ name: String, _ path: String, ground: Double, width: Double, stretc
   // 牌樓屋簷蓋回最前面
   c.saveGState()
   c.beginPath()
-  for (i, q) in eave.enumerated() { let pt = CGPoint(x: q.0, y: H - q.1); if i == 0 { c.move(to: pt) } else { c.addLine(to: pt) } }
+  for (i, q) in eave.enumerated() { let pt = CGPoint(x: q.0, y: H - q.1 - shift); if i == 0 { c.move(to: pt) } else { c.addLine(to: pt) } }
   c.closePath(); c.clip()
   c.draw(base, in: CGRect(origin: .zero, size: slot.size))
   c.restoreGState()
   let full = c.makeImage()!
-  save(full.cropping(to: out)!, "\(dir)/mine_\(name).jpg", jpeg: true)
+  let o = tall ? tallOut : out
+  save(full.cropping(to: o)!, "\(dir)/mine_\(name).jpg", jpeg: true)
   print("  主體 \(b)，攤位頁 \(Int(hw))x\(Int(hh))，街上頂端 y=\(Int(top)) 縮放 \(s) \(sy)")
+  // 座標：攤位頁用比例；街上以圖寬 1728 計（street.jpg 是 4096 寬）
+  let world = 1728.0 / 4096
+  func streetX(_ x: Double) -> Double { (canvas.minX + cx - width / 2 + (x - b.minX) * s) * world }
+  func streetY(_ y: Double) -> Double { (canvas.minY + top + (y - b.minY) * sy) * world }
+  func f(_ v: Double) -> String { String(format: "%.3f", v) }
+  func w(_ v: Double) -> String { String(format: "%.0f", v) }
+  print("  街上範圍 Rect.fromLTWH(\((canvas.minX + o.minX)) / 4096 * 1728, \((canvas.minY + o.minY)) / 4096 * 1728, \(o.width) / 4096 * 1728, \(o.height) / 4096 * 1728)")
+  if let g = sign {
+    print("  signOnArt Rect.fromLTRB(\(f((g.minX - b.minX) / b.width)), \(f((g.minY - b.minY) / b.height)), \(f((g.maxX - b.minX) / b.width)), \(f((g.maxY - b.minY) / b.height)))")
+    print("  signOnStreet Rect.fromLTRB(\(w(streetX(g.minX))), \(w(streetY(g.minY))), \(w(streetX(g.maxX))), \(w(streetY(g.maxY))))")
+    print("  decorSignOnStreet Offset(\(w(streetX(g.midX))), \(w(streetY(g.midY))))")
+  }
+  if let a = awningTop { print("  lightsTopOnStreet \(w(streetY(a)))") }
 }
 
 let a = CommandLine.arguments
 let street = load("assets/street/street.jpg")
+if a[1] == "tall" {
+  // 原圖 864×1152；招牌（金框內）都在 x 272～591，[底部 y] 是台階底
+  let looks: [(String, Double, Double, Double, Double, [(Double, Double)])] = [
+    ("lv13", 525, 591, 446, 925, [(60, 565), (803, 565), (60, 650), (803, 650)]),
+    ("lv16", 694, 756, 610, 1090, [(60, 730), (803, 730), (60, 815), (803, 815)]),
+    ("lv19", 686, 759, 612, 1092, [(60, 730), (803, 730), (60, 815), (803, 815)]),
+    ("lv22", 755, 818, 684, 1115, [(60, 795), (803, 795)]),
+    ("lv25", 756, 818, 684, 1115, [(60, 795), (803, 795)]),
+    ("lv28", 755, 818, 684, 1115, [(60, 845), (803, 845)]),
+    ("lv30", 756, 818, 681, 1115, [(60, 820), (803, 820)]),
+  ]
+  for (name, signTop, signBottom, awning, ground, lanterns) in looks {
+    build(name, "\(a[2])/\(name).png", ground: ground, width: 620, stretch: 1, lanterns: lanterns, dir: a[3], street: street,
+          tall: true, sign: CGRect(x: 272, y: signTop, width: 591 - 272, height: signBottom - signTop), awningTop: awning)
+  }
+  exit(0)
+}
 build("lv4", a[1], ground: 969, width: 520, stretch: 1.1, lanterns: [(81, 515), (782, 515)], dir: a[4], street: street)
 build("lv7", a[2], ground: 985, width: 520, stretch: 1.03, lanterns: [(89, 523), (775, 523)], dir: a[4], street: street)
 build("lv10", a[3], ground: 1048, width: 524, stretch: 1, lanterns: [(72, 523), (792, 523), (72, 668), (792, 668)], dir: a[4], street: street)

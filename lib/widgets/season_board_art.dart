@@ -584,30 +584,36 @@ class ChampionGateBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final gold = TextStyle(color: const Color(0xFFFFE08A), fontWeight: FontWeight.w900, fontSize: 11 * k, height: 1.2);
+    final gold = TextStyle(color: const Color(0xFFFFE08A), fontWeight: FontWeight.w900, fontSize: 14 * k, height: 1.15);
+    // 每一行各自縮到放得下：分數很長時只縮分數那行，名字不會跟著變小
+    Widget line(Widget child) => FittedBox(fit: BoxFit.scaleDown, child: child);
     return CustomPaint(
       painter: const _GateBannerPainter(),
       child: Padding(
-        padding: EdgeInsets.fromLTRB(9 * k, 6 * k, 9 * k, 24 * k),
+        padding: EdgeInsets.fromLTRB(7 * k, 5 * k, 7 * k, 20 * k),
         child: FittedBox(
           fit: BoxFit.scaleDown,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('👑', style: TextStyle(fontSize: 15 * k, height: 1.1)),
-              Text(title, style: gold),
-              SizedBox(height: 2 * k),
-              Text(name,
-                  key: const ValueKey('street_gate_champion_name'),
-                  style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w900,
-                      fontSize: 17 * k,
-                      height: 1.2,
-                      shadows: [Shadow(color: const Color(0xFF6A140C), offset: Offset(0, 1.2 * k))])),
-              SizedBox(height: 2 * k),
-              Text('✦ $score ✦', style: gold.copyWith(fontSize: 12 * k)),
-            ],
+          child: SizedBox(
+            width: 82 * k,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('👑', style: TextStyle(fontSize: 18 * k, height: 1.05)),
+                SizedBox(height: 4 * k),
+                line(Text(title, style: gold)),
+                SizedBox(height: 3 * k),
+                line(Text(name,
+                    key: const ValueKey('street_gate_champion_name'),
+                    style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 24 * k,
+                        height: 1.15,
+                        shadows: [Shadow(color: const Color(0xFF6A140C), offset: Offset(0, 1.5 * k))]))),
+                SizedBox(height: 3 * k),
+                line(Text('✦ $score ✦', style: gold.copyWith(fontSize: 16 * k))),
+              ],
+            ),
           ),
         ),
       ),

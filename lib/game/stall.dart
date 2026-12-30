@@ -9,7 +9,10 @@ import 'dart:math';
 class StallStats {
   const StallStats({required this.level, required this.dishes, required this.stock, this.heat, this.decorBonus = 0});
 
-  static const maxLevel = 10;
+  static const maxLevel = 30;
+
+  /// 原本的最高等級。過了這級以後售價、人氣上限漲得比較慢，升級也貴很多。
+  static const classicMaxLevel = 10;
   static const maxDishes = 5;
   static const maxHours = 8;
   static const restockPerMatch = 2;
@@ -46,19 +49,23 @@ class StallStats {
   /// 食材最多存幾份：攤車越大放越多。
   int get maxStock => 30 + 10 * level;
 
-  /// 每份賣多少金幣：每升兩級多 1 枚（Lv.1 是 3、Lv.10 是 8）。
-  int get price => 3 + level ~/ 2;
+  /// 每份賣多少金幣：每升兩級多 1 枚（Lv.1 是 3、Lv.10 是 8、Lv.30 是 18）。
+  int get price => 3 + min<int>(level, maxLevel) ~/ 2;
 
   /// 人氣最高到多少：口味越多、攤車越大、裝潢越好，上限越高，可以超過 100%（最高 [maxPopularity]）。
   int get popularityCap =>
-      min<int>(maxPopularity, 40 + 10 * min<int>(dishes, maxDishes) + 2 * min<int>(level, maxLevel) + decorBonus);
+      min<int>(maxPopularity, 40 + 10 * min<int>(dishes, maxDishes) + _levelPopularity + decorBonus);
+
+  /// 攤車等級加的人氣上限：Lv.10 以前每級 +2，之後每級 +3（Lv.30 加 80；口味、裝潢全滿時 Lv.29 起碰到 [maxPopularity]）。
+  int get _levelPopularity =>
+      2 * min<int>(level, classicMaxLevel) + 3 * max<int>(0, min<int>(level, maxLevel) - classicMaxLevel);
 
   /// 太久沒顧攤，人氣最低掉到這裡（上限的一半）。
   int get popularityFloor => max(10, popularityCap ~/ 2);
 
   /// 改成經營人氣以前的算法，舊存檔和剛開張的起點。
   static double startPopularity(int level, int dishes) =>
-      min<int>(100, 20 + 14 * min<int>(dishes, maxDishes) + 3 * min<int>(level, maxLevel)).toDouble();
+      min<int>(100, 20 + 14 * min<int>(dishes, maxDishes) + 3 * min<int>(level, classicMaxLevel)).toDouble();
 
   /// 人氣 0～[popularityCap]，經營出來的，不看食材。
   int get popularity => (heat ?? startPopularity(level, dishes)).round().clamp(0, popularityCap);
@@ -88,7 +95,12 @@ class StallStats {
   int get incomePerHour => stock > 0 ? customersPerHour * price : 0;
 
   /// 升到下一級要花的金幣；已經滿級回傳 null。
-  int? get upgradeCost => level >= maxLevel ? null : 500 * level;
+  /// Lv.10 以前每級 500×等級；Lv.10→11 要 10000，之後每級再貴 2500（Lv.29→30 要 57500）。
+  int? get upgradeCost => level >= maxLevel
+      ? null
+      : level < classicMaxLevel
+          ? 500 * level
+          : 10000 + 2500 * (level - classicMaxLevel);
 
   /// 再上架一種口味要花的金幣；滿了回傳 null。原味免費。
   int? get dishCost => dishes >= maxDishes ? null : 150 * dishes;

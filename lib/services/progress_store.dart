@@ -15,6 +15,7 @@ import '../game/daily_challenge.dart';
 import '../game/game_booth.dart';
 import '../game/goldfish_game.dart';
 import '../game/collections.dart';
+import '../game/balloon_shop.dart';
 import '../game/items.dart';
 import '../game/night_market_data.dart';
 import '../game/rival.dart';
@@ -179,6 +180,7 @@ class ProgressStore {
         CoinSource.goldfish => SkinPerk.goldfish,
         CoinSource.stall => SkinPerk.stall,
         CoinSource.stallOrder => SkinPerk.stallOrder,
+        CoinSource.pinball => SkinPerk.pinball,
         _ => null,
       };
 
@@ -187,6 +189,8 @@ class ProgressStore {
 
   /// [source] 這種金幣現在的卡背加成 %：裝備中的卡背效果加上收藏加成。
   int skinBonusPercent(CoinSource source) {
+    // 射氣球：看裝備中的飛鏢造型（卡背不加射氣球）
+    if (source == CoinSource.balloons) return dartSkinById(equippedDartSkin).perkPercent;
     final perk = _perkFor(source);
     if (perk == null) return 0;
     return skinById(equippedSkin).perkFor(perk) + skinCollectionPercent;
@@ -592,6 +596,65 @@ class ProgressStore {
     return true;
   }
 
+  // ---------- 射氣球攤：道具、裝備、飛鏢造型 ----------
+
+  int balloonItemCount(BalloonItem item) => _prefs.getInt('balloon_item_${item.name}') ?? 0;
+
+  Future<void> addBalloonItem(BalloonItem item, [int amount = 1]) =>
+      _prefs.setInt('balloon_item_${item.name}', balloonItemCount(item) + amount);
+
+  Future<bool> buyBalloonItem(BalloonItem item) async {
+    if (coins < item.price) return false;
+    await _spendCoins(item.price, 'balloon_item_${item.name}');
+    await addBalloonItem(item);
+    return true;
+  }
+
+  /// 用掉一個射氣球道具，並計入每日任務的「使用道具」。
+  Future<bool> consumeBalloonItem(BalloonItem item) async {
+    if (balloonItemCount(item) <= 0) return false;
+    await addBalloonItem(item, -1);
+    _bumpDaily('item');
+    return true;
+  }
+
+  int balloonGearLevel(BalloonGear gear) => _prefs.getInt('balloon_gear_${gear.name}') ?? 0;
+
+  /// 下一級的費用，已滿級回傳 null。
+  int? balloonGearCost(BalloonGear gear) {
+    final level = balloonGearLevel(gear);
+    return level >= gear.maxLevel ? null : gear.costs[level];
+  }
+
+  Future<bool> upgradeBalloonGear(BalloonGear gear) async {
+    final cost = balloonGearCost(gear);
+    if (cost == null || coins < cost) return false;
+    await _spendCoins(cost, 'balloon_gear_${gear.name}_${balloonGearLevel(gear) + 1}');
+    await _prefs.setInt('balloon_gear_${gear.name}', balloonGearLevel(gear) + 1);
+    return true;
+  }
+
+  Set<String> get ownedDartSkins => {defaultDartSkinId, ...?_prefs.getStringList('dart_skins_owned')};
+
+  String get equippedDartSkin {
+    final id = _prefs.getString('dart_skin') ?? defaultDartSkinId;
+    return ownedDartSkins.contains(id) ? id : defaultDartSkinId;
+  }
+
+  /// 買飛鏢造型，買了直接裝上。
+  Future<bool> buyDartSkin(DartSkin skin) async {
+    if (ownedDartSkins.contains(skin.id) || coins < skin.price) return false;
+    await _spendCoins(skin.price, 'dart_skin_${skin.id}');
+    await _prefs.setStringList(
+        'dart_skins_owned', {...ownedDartSkins, skin.id}.where((s) => s != defaultDartSkinId).toList());
+    await equipDartSkin(skin.id);
+    return true;
+  }
+
+  Future<void> equipDartSkin(String id) async {
+    if (ownedDartSkins.contains(id)) await _prefs.setString('dart_skin', id);
+  }
+
   /// 圖鑑：這種金魚總共撈到幾隻（從有圖鑑的版本開始算）。
   int fishCaught(FishKind kind) => _prefs.getInt('fish_caught_${kind.name}') ?? 0;
 
@@ -623,20 +686,30 @@ class ProgressStore {
 
   // ---------- 遊戲攤開幕（[GameBooth]） ----------
 
-  /// 更新前就玩過的老玩家：不用等開幕。
+  /// 更新前就玩過的老玩家：不用等開幕（只有撈金魚攤有老玩家，其他攤開幕前玩不到）。
   bool boothVeteran(GameBooth booth) => switch (booth) {
         GameBooth.goldfish => fishRounds > 0 || fishBest > 0 || fishBestScore > 0,
+        _ => false,
       };
 
-  /// 開幕了沒：走透透過到第 [GameBooth.level] 攤，或本來就玩過。
-  bool boothOpen(GameBooth booth) => levelsCleared >= booth.level || boothVeteran(booth);
+  /// 開幕條件目前做到哪：走透透過了幾攤、撈金魚攤或我的攤位幾級。
+  int boothProgress(GameBooth booth) => switch (booth.goal) {
+        BoothGoal.tour => levelsCleared,
+        BoothGoal.fishStall => fishStallLevel,
+        BoothGoal.myStall => stallLevel,
+      };
 
-  /// 還差幾攤開幕。
-  int boothLevelsLeft(GameBooth booth) => max(0, booth.level - levelsCleared);
+  bool _boothReached(GameBooth booth) => boothProgress(booth) >= booth.level;
+
+  /// 開幕了沒：達成開幕條件，或本來就玩過。
+  bool boothOpen(GameBooth booth) => _boothReached(booth) || boothVeteran(booth);
+
+  /// 還差多少開幕（走透透差幾攤、攤位差幾級）。
+  int boothLevelsLeft(GameBooth booth) => max(0, booth.level - boothProgress(booth));
 
   /// 剛開幕、還沒在夜市街播過開幕動畫。
   bool boothOpeningPending(GameBooth booth) =>
-      levelsCleared >= booth.level && !boothVeteran(booth) && !(_prefs.getBool('booth_opened_${booth.name}') ?? false);
+      _boothReached(booth) && !boothVeteran(booth) && !(_prefs.getBool('booth_opened_${booth.name}') ?? false);
 
   Future<void> markBoothOpened(GameBooth booth) => _prefs.setBool('booth_opened_${booth.name}', true);
 
@@ -645,6 +718,20 @@ class ProgressStore {
       boothOpen(booth) && !boothVeteran(booth) && !(_prefs.getBool('booth_free_${booth.name}') ?? false);
 
   Future<void> useBoothFreePlay(GameBooth booth) => _prefs.setBool('booth_free_${booth.name}', true);
+
+  /// 射氣球、套圈圈、彈珠台玩過幾局（撈金魚用 [fishRounds]）。
+  int boothRounds(GameBooth booth) => _prefs.getInt('booth_rounds_${booth.name}') ?? 0;
+
+  /// 射氣球、套圈圈、彈珠台單局最多拿到幾枚金幣（不含看廣告加倍）。
+  int boothBest(GameBooth booth) => _prefs.getInt('booth_best_${booth.name}') ?? 0;
+
+  /// 記一局遊戲攤：[coins] 這局拿到的金幣，破紀錄回傳 true。
+  Future<bool> recordBoothRound(GameBooth booth, int coins) async {
+    await _prefs.setInt('booth_rounds_${booth.name}', boothRounds(booth) + 1);
+    if (coins <= boothBest(booth)) return false;
+    await _prefs.setInt('booth_best_${booth.name}', coins);
+    return true;
+  }
 
   // ---------- 成就 ----------
 

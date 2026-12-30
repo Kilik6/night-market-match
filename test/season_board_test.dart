@@ -206,14 +206,16 @@ void main() {
     expect(board.stalls.last.level, 7);
   });
 
-  test('冠軍攤位：後台核准過才顯示名字；認不得的裝潢當作沒擺', () {
+  test('冠軍攤位：名字跟排行榜一樣直接顯示（被檢舉沒核准、封鎖、沒取名才換）；認不得的裝潢當作沒擺', () {
     const season = ScoreSeason(id: '2027-01', decor: StallDecor.lightsNewYear, skinId: 'a');
-    SeasonChampion champ({bool approved = false, String? name = '阿嬤的雞排'}) => SeasonChampion(
-        season: season, entry: SeasonEntry(uid: 'u1', name: name, score: 9000, rank: 1, approved: approved));
-    expect(champ().shownName({}), substituteName('u1'));
-    expect(champ(approved: true).shownName({}), '阿嬤的雞排');
-    expect(champ(approved: true).shownName({'u1'}), substituteName('u1'));
-    expect(champ(approved: true, name: null).shownName({}), substituteName('u1'));
+    SeasonChampion champ({bool approved = false, bool flagged = false, String? name = '阿嬤的雞排'}) => SeasonChampion(
+        season: season,
+        entry: SeasonEntry(uid: 'u1', name: name, score: 9000, rank: 1, approved: approved, flagged: flagged));
+    expect(champ().shownName({}), '阿嬤的雞排', reason: '不用等後台核准');
+    expect(champ(flagged: true).shownName({}), substituteName('u1'), reason: '被檢舉、還沒核准');
+    expect(champ(flagged: true, approved: true).shownName({}), '阿嬤的雞排');
+    expect(champ().shownName({'u1'}), substituteName('u1'), reason: '自己封鎖');
+    expect(champ(name: null).shownName({}), substituteName('u1'));
 
     final stall = StallShowcase.fromMap({'level': 7, 'sign': 'signNeon', 'lights': 'futureLights', 'ornament': 'kumquat'});
     expect(stall.level, 7);

@@ -32,7 +32,35 @@ void main() {
       expect(const StallStats(level: 10, dishes: 1, stock: 0).price, 8);
       expect(const StallStats(level: StallStats.maxLevel, dishes: 1, stock: 0).upgradeCost, isNull);
       expect(const StallStats(level: 1, dishes: 2, stock: 0).dishCost, 300);
+      expect(StallStats.maxLevel, 30);
       expect(const StallStats(level: 1, dishes: StallStats.maxDishes, stock: 0).dishCost, isNull);
+    });
+
+    test('Lv.10 以後：升級貴很多，售價一樣每兩級 +1，人氣上限每級 +3、全滿到 200%', () {
+      StallStats lv(int level) => StallStats(level: level, dishes: 1, stock: 0);
+      expect(lv(9).upgradeCost, 4500);
+      expect(lv(10).upgradeCost, 10000);
+      expect(lv(11).upgradeCost, 12500);
+      expect(lv(29).upgradeCost, 57500);
+      expect(lv(30).upgradeCost, isNull);
+      var total = 0;
+      for (var l = 10; l < 30; l++) {
+        total += lv(l).upgradeCost!;
+      }
+      expect(total, 675000, reason: 'Lv.10 升到 Lv.30 總共的金幣');
+
+      expect([for (final l in [10, 13, 14, 18, 22, 26, 30]) lv(l).price], [8, 9, 10, 12, 14, 16, 18]);
+      expect(lv(30).maxStock, 330);
+      expect(lv(10).popularityCap, 40 + 10 + 20);
+      expect(lv(30).popularityCap, 40 + 10 + 20 + 60, reason: 'Lv.10 以後每級人氣上限 +3');
+      // 口味 5 種、裝潢全滿（三個位置最好的 8＋6＋10、整套霓虹 10）：Lv.29 起碰到 200%
+      StallStats full(int l) => StallStats(level: l, dishes: 5, stock: 0, decorBonus: 34);
+      expect(full(10).popularityCap, 144);
+      expect(full(28).popularityCap, 198);
+      expect(full(29).popularityCap, StallStats.maxPopularity);
+      expect(full(30).popularityCap, StallStats.maxPopularity);
+      expect(const StallStats(level: 30, dishes: 5, stock: 0).popularityCap, 170, reason: '沒有裝潢');
+      expect(StallStats.startPopularity(30, 1), StallStats.startPopularity(10, 1), reason: '起點人氣只算到 Lv.10');
     });
 
     test('結算：最多累積 8 小時、賣的份數不超過食材，不滿一份的零頭留到下次', () {

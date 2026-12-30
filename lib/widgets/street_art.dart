@@ -7,12 +7,13 @@ import '../l10n/l10n.dart';
 import 'coin.dart';
 import 'home_buttons.dart';
 
-/// 夜市街的大插畫（原圖 4620×1365）。
+/// 夜市街的大插畫（原圖 5668×1365）。
 const streetArtAsset = 'assets/street/street.jpg';
 
 /// 插畫的寬度（以圖高 576 計）：原本 1728，撈金魚攤旁邊插了冠軍攤位那一格（tools/make_champion_slot.swift）後變寬。
 /// 插畫上的座標都以這個單位計，撈金魚攤（含）以左的位置跟原本一樣，金幣攤以右都往右移了 221。
-const streetArtWidth = 1949.0;
+/// 之後最右邊又加了兩間即將開張（tools/make_soon_slots.swift），再寬 442。
+const streetArtWidth = 2391.0;
 
 /// 夜市街插畫，照畫面上實際要的寬度 [displayWidth]（邏輯像素）解碼。
 ///
@@ -20,7 +21,7 @@ const streetArtWidth = 1949.0;
 /// 寬度取 256 的倍數，捲動或稍微改變大小時共用同一份快取，不會一直重新解碼。
 ImageProvider streetArtImage(BuildContext context, double displayWidth) {
   final px = displayWidth * MediaQuery.devicePixelRatioOf(context);
-  final width = min(4620, max(256, (px / 256).ceil() * 256));
+  final width = min(5668, max(256, (px / 256).ceil() * 256));
   return ResizeImage(const AssetImage(streetArtAsset), width: width, policy: ResizeImagePolicy.fit);
 }
 
@@ -44,7 +45,8 @@ abstract final class StreetColors {
   static const shutter = Color(0xFF6E6590);
 }
 
-/// 我的攤位的外觀：攤車升到 Lv.4、Lv.7、Lv.10 各換一次。圖片由 tools/make_stall_looks.swift 產生。
+/// 我的攤位的外觀：攤車升到 Lv.4、Lv.7、Lv.10，之後每三級（Lv.13～28）和 Lv.30 各換一次。
+/// 圖片由 tools/make_stall_looks.swift 產生（Lv.13 以後用 `tall` 模式：多層樓，街上的範圍往上加高）。
 enum StallLook {
   cart(1, HomeArt.stall, null, null, null),
   bigCart(4, 'assets/street/stall_lv4.png', 'assets/street/mine_lv4.jpg', Rect.fromLTRB(0.315, 0.262, 0.685, 0.345),
@@ -52,9 +54,31 @@ enum StallLook {
   shop(7, 'assets/street/stall_lv7.png', 'assets/street/mine_lv7.jpg', Rect.fromLTRB(0.27, 0.318, 0.725, 0.385),
       Rect.fromLTRB(242, 231, 339, 249)),
   famous(10, 'assets/street/stall_lv10.png', 'assets/street/mine_lv10.jpg', Rect.fromLTRB(0.265, 0.385, 0.735, 0.452),
-      Rect.fromLTRB(240, 229, 341, 248));
+      Rect.fromLTRB(240, 229, 341, 248)),
+  oldShop(13, 'assets/street/stall_lv13.png', 'assets/street/mine_lv13.jpg', Rect.fromLTRB(0.305, 0.417, 0.693, 0.509),
+      Rect.fromLTRB(239, 265, 340, 286), tall: true),
+  goldTower(16, 'assets/street/stall_lv16.png', 'assets/street/mine_lv16.jpg', Rect.fromLTRB(0.307, 0.609, 0.692, 0.668),
+      Rect.fromLTRB(239, 267, 340, 286), tall: true),
+  brickHouse(19, 'assets/street/stall_lv19.png', 'assets/street/mine_lv19.jpg', Rect.fromLTRB(0.305, 0.599, 0.693, 0.669),
+      Rect.fromLTRB(239, 263, 340, 286), tall: true),
+  baroque(22, 'assets/street/stall_lv22.png', 'assets/street/mine_lv22.jpg', Rect.fromLTRB(0.304, 0.656, 0.696, 0.713),
+      Rect.fromLTRB(239, 276, 341, 297), tall: true),
+  neon(25, 'assets/street/stall_lv25.png', 'assets/street/mine_lv25.jpg', Rect.fromLTRB(0.304, 0.651, 0.696, 0.708),
+      Rect.fromLTRB(239, 277, 341, 297), tall: true),
+  pagoda(28, 'assets/street/stall_lv28.png', 'assets/street/mine_lv28.jpg', Rect.fromLTRB(0.304, 0.655, 0.696, 0.712),
+      Rect.fromLTRB(239, 276, 341, 297), tall: true),
+  headquarters(30, 'assets/street/stall_lv30.png', 'assets/street/mine_lv30.jpg', Rect.fromLTRB(0.304, 0.655, 0.696, 0.712),
+      Rect.fromLTRB(239, 277, 341, 297), tall: true);
 
-  const StallLook(this.fromLevel, this.art, this.streetArt, this.signOnArt, this.signOnStreet);
+  const StallLook(this.fromLevel, this.art, this.streetArt, this.signOnArt, this.signOnStreet, {this.tall = false});
+
+  /// 多層樓的外觀：街上的圖連同上面的夜空一起蓋（[streetRect] 比較高）。
+  final bool tall;
+
+  /// [streetArt] 蓋在夜市街插畫上的範圍（以圖寬 1728 計）。
+  Rect get streetRect => tall
+      ? const Rect.fromLTWH(337 / 4096 * 1728, 0, 680 / 4096 * 1728, 960 / 4096 * 1728)
+      : const Rect.fromLTWH(387 / 4096 * 1728, 290 / 4096 * 1728, 576 / 4096 * 1728, 670 / 4096 * 1728);
 
   /// 從哪一級開始換成這個外觀。
   final int fromLevel;
@@ -75,12 +99,32 @@ enum StallLook {
         StallLook.bigCart => const Offset(290, 236),
         StallLook.shop => const Offset(290, 241),
         StallLook.famous => const Offset(290, 239),
+        StallLook.oldShop => const Offset(290, 275),
+        StallLook.goldTower => const Offset(290, 277),
+        StallLook.brickHouse => const Offset(290, 274),
+        StallLook.baroque || StallLook.pagoda => const Offset(290, 286),
+        StallLook.neon || StallLook.headquarters => const Offset(290, 287),
       };
   double get lightsTopOnStreet => switch (this) {
         StallLook.cart => 128,
         StallLook.bigCart => 170,
         StallLook.shop => 186,
         StallLook.famous => 182,
+        StallLook.oldShop || StallLook.goldTower => 240,
+        StallLook.brickHouse => 239,
+        StallLook.headquarters => 253,
+        StallLook.baroque || StallLook.neon || StallLook.pagoda => 254,
+      };
+
+  /// 多層樓外觀的屋頂（最高點）在夜市街上的 y（以圖高 576 計）；一般攤位是 null（跟著插畫上攤位的頂）。
+  double? get roofOnStreet => switch (this) {
+        StallLook.oldShop => 170,
+        StallLook.goldTower => 64,
+        StallLook.brickHouse => 61,
+        StallLook.baroque || StallLook.pagoda => 44,
+        StallLook.neon => 50,
+        StallLook.headquarters => 45,
+        _ => null,
       };
 
   /// 換上的招牌在 [art] 上的中心點（比例）。
@@ -92,6 +136,13 @@ enum StallLook {
         StallLook.bigCart => l10n.stall59,
         StallLook.shop => l10n.stall60,
         StallLook.famous => l10n.stall61,
+        StallLook.oldShop => l10n.stallLookOldShop,
+        StallLook.goldTower => l10n.stallLookGoldTower,
+        StallLook.brickHouse => l10n.stallLookBrickHouse,
+        StallLook.baroque => l10n.stallLookBaroque,
+        StallLook.neon => l10n.stallLookNeon,
+        StallLook.pagoda => l10n.stallLookPagoda,
+        StallLook.headquarters => l10n.stallLookHeadquarters,
       };
 
   static StallLook of(int level) => values.lastWhere((l) => level >= l.fromLevel);

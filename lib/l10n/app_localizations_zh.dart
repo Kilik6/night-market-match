@@ -2419,6 +2419,27 @@ class AppLocalizationsZh extends AppLocalizations {
   String get stall61 => '排隊名店';
 
   @override
+  String get stallLookOldShop => '老字號店舖';
+
+  @override
+  String get stallLookGoldTower => '金瓦樓閣';
+
+  @override
+  String get stallLookBrickHouse => '紅磚街屋';
+
+  @override
+  String get stallLookBaroque => '巴洛克洋樓';
+
+  @override
+  String get stallLookNeon => '霓虹雞排樓';
+
+  @override
+  String get stallLookPagoda => '金頂寶塔';
+
+  @override
+  String get stallLookHeadquarters => '雞排總部';
+
+  @override
   String get street32 => '這攤還沒開耶。';
 
   @override
@@ -4353,4 +4374,419 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get streetLeaderNote => '賽季還沒結束，誰拿第一名，這間攤位就換成誰的！';
+
+  @override
+  String get boothNameBalloons => '射氣球攤';
+
+  @override
+  String get boothNameRings => '套圈圈攤';
+
+  @override
+  String get boothNamePinball => '彈珠台';
+
+  @override
+  String boothSoonTour(String name, int level, int left) {
+    return '$name準備中！走透透過到第 $level 攤就開幕，還差 $left 攤';
+  }
+
+  @override
+  String boothSoonFish(String name, int level, int now) {
+    return '$name準備中！撈金魚攤升到 Lv$level 就開幕（現在 Lv$now）';
+  }
+
+  @override
+  String boothSoonStall(String name, int level, int now) {
+    return '$name準備中！你的攤位升到 Lv$level 就開幕（現在 Lv$now）';
+  }
+
+  @override
+  String boothProgressFish(int now, int level) {
+    return '撈金魚 Lv$now/$level';
+  }
+
+  @override
+  String boothProgressStall(int now, int level) {
+    return '攤位 Lv$now/$level';
+  }
+
+  @override
+  String get boothGoFish => '去撈金魚';
+
+  @override
+  String get boothGoStall => '去升級攤位';
+
+  @override
+  String boothOpenTitleNamed(String name) {
+    return '$name開幕了！';
+  }
+
+  @override
+  String get boothOpenBodyBalloons => '第一次免費射一次，看看能射破幾顆氣球！';
+
+  @override
+  String get boothOpenBodyRings => '第一次免費套一次，看看能套中什麼獎品！';
+
+  @override
+  String get boothOpenBodyPinball => '第一次免費玩一次，看看彈珠會掉進哪一格！';
+
+  @override
+  String get boothFreePlayAny => '免費玩一次';
+
+  @override
+  String boothTourCountdownNamed(int left, String name) {
+    return '再過 $left 攤，$name就開幕！';
+  }
+
+  @override
+  String boothUnlockedNamed(String name) {
+    return '🎉 $name開幕了！回夜市街看看';
+  }
+
+  @override
+  String get boothLevelTagBalloons => '🎈 解鎖射氣球';
+
+  @override
+  String boothBestLine(int best) {
+    return '個人紀錄：🪙 $best';
+  }
+
+  @override
+  String boothBestValue(int best) {
+    return '🪙 $best';
+  }
+
+  @override
+  String get boothSoonName => '即將開張';
+
+  @override
+  String get boothSoonShort => '？？';
+
+  @override
+  String get balloon01 => '點氣球射飛鏢';
+
+  @override
+  String get balloon02 => '氣球會飄，要射在前面一點，越射越快';
+
+  @override
+  String get balloon03 => '連中 3 支以上，每支多 🪙2';
+
+  @override
+  String balloonLegendGold(int coins) {
+    return '+🪙$coins\n會飛走';
+  }
+
+  @override
+  String get balloonLegendStar => '多一支\n飛鏢';
+
+  @override
+  String balloonLegendFreeze(int seconds) {
+    return '牆停住\n$seconds 秒';
+  }
+
+  @override
+  String get balloonLegendFirework => '左右\n一起炸';
+
+  @override
+  String balloonLegendDouble(int count) {
+    return '$count 支飛鏢\n🪙×2';
+  }
+
+  @override
+  String get balloonLegendMagnet => '下一支\n必中';
+
+  @override
+  String balloonLegendBig(int coins) {
+    return '射兩下\n+🪙$coins';
+  }
+
+  @override
+  String balloonLegendMini(int coins) {
+    return '很小顆\n+🪙$coins';
+  }
+
+  @override
+  String balloonLegendChameleon(int coins) {
+    return '變金色時\n+🪙$coins';
+  }
+
+  @override
+  String get balloonLegendInk => '別射！\n擋視線';
+
+  @override
+  String balloonLegendBomb(int coins) {
+    return '別射！\n-🪙$coins';
+  }
+
+  @override
+  String balloonFrozen(int seconds) {
+    return '冰凍！牆停 $seconds 秒';
+  }
+
+  @override
+  String get balloonFirework => '煙火！';
+
+  @override
+  String balloonDouble(int count) {
+    return '接下來 $count 支 🪙×2！';
+  }
+
+  @override
+  String get balloonMagnet => '下一支必中！';
+
+  @override
+  String get balloonCrack => '再一下！';
+
+  @override
+  String get balloonInk => '墨汁！';
+
+  @override
+  String balloonDoubleLeft(int count) {
+    return '🪙×2 剩 $count 支';
+  }
+
+  @override
+  String get boothTapToStart => '👆 點一下開始';
+
+  @override
+  String get balloonItemDarts => '加購飛鏢';
+
+  @override
+  String balloonItemDartsDesc(int count) {
+    return '這局多 $count 支飛鏢';
+  }
+
+  @override
+  String get balloonItemScope => '準星';
+
+  @override
+  String get balloonItemScopeDesc => '這局命中範圍變大，飛鏢飛的時候顯示落點';
+
+  @override
+  String balloonItemDartsUsed(int count) {
+    return '🎯 多 $count 支飛鏢！';
+  }
+
+  @override
+  String get balloonItemScopeUsed => '🔭 準星上膛！';
+
+  @override
+  String get balloonGearLight => '輕量飛鏢';
+
+  @override
+  String balloonGearLightEffect(int percent) {
+    return '飛鏢飛快 $percent%，比較好預判';
+  }
+
+  @override
+  String get balloonGearBag => '鏢袋';
+
+  @override
+  String balloonGearBagEffect(int count) {
+    return '每局多 $count 支飛鏢';
+  }
+
+  @override
+  String get dartSkinClassic => '經典紅鏢';
+
+  @override
+  String get dartSkinBamboo => '竹筷飛鏢';
+
+  @override
+  String get dartSkinRainbow => '彩虹羽毛';
+
+  @override
+  String get dartSkinFlame => '火焰飛鏢';
+
+  @override
+  String dartSkinPerk(int percent) {
+    return '射氣球金幣 +$percent%';
+  }
+
+  @override
+  String get dartSkinNoPerk => '基本款，沒有加成';
+
+  @override
+  String get dartSkinTab => '造型';
+
+  @override
+  String dartSkinBonusLine(int coins) {
+    return '🎯 飛鏢加成 +🪙 $coins';
+  }
+
+  @override
+  String get shopBalloonStall => '射氣球攤';
+
+  @override
+  String get shopBalloonNote => '加購飛鏢・準星・鏢袋・飛鏢造型';
+
+  @override
+  String get balloonDarts => '飛鏢';
+
+  @override
+  String balloonHit(int coins) {
+    return '+🪙$coins';
+  }
+
+  @override
+  String balloonCombo(int count, int coins) {
+    return '$count 連中！+🪙$coins';
+  }
+
+  @override
+  String get balloonExtraDart => '⭐ 多一支飛鏢！';
+
+  @override
+  String balloonBomb(int coins) {
+    return '黑氣球！-🪙$coins';
+  }
+
+  @override
+  String get balloonBombNoCoins => '黑氣球！連中歸零';
+
+  @override
+  String get balloonFaster => '加速！';
+
+  @override
+  String get balloonMiss => '沒射中';
+
+  @override
+  String get balloonDone => '收工囉！';
+
+  @override
+  String get balloonNone => '一顆都沒射破';
+
+  @override
+  String balloonSummary(int hits, int coins) {
+    return '射破 $hits 顆，🪙 $coins';
+  }
+
+  @override
+  String get balloonNoneTip => '瞄準氣球正中間，會飄的要射在前面一點';
+
+  @override
+  String balloonAgain(int coins) {
+    return '領 🪙 $coins，再射一次';
+  }
+
+  @override
+  String get balloonAgainPlain => '再射一次';
+
+  @override
+  String get balloonStart => '開始射氣球';
+
+  @override
+  String get balloonIntro => '拿飛鏢射氣球換金幣！一局 10 支飛鏢、30 秒';
+
+  @override
+  String get ring01 => '往上滑，把圈圈丟出去';
+
+  @override
+  String get ring02 => '滑越快丟越遠，往左右斜就往左右偏';
+
+  @override
+  String get ring03 => '越後排的獎品越值錢，也越難套中';
+
+  @override
+  String get ringRings => '圈圈';
+
+  @override
+  String ringWon(int coins) {
+    return '套中了！+🪙$coins';
+  }
+
+  @override
+  String get ringMiss => '沒套中';
+
+  @override
+  String get ringDone => '收攤囉！';
+
+  @override
+  String get ringNone => '一個都沒套中';
+
+  @override
+  String ringSummary(int count, int coins) {
+    return '套中 $count 個，🪙 $coins';
+  }
+
+  @override
+  String get ringNoneTip => '圈圈要落在獎品正上方才算套中';
+
+  @override
+  String ringAgain(int coins) {
+    return '領 🪙 $coins，再套一次';
+  }
+
+  @override
+  String get ringAgainPlain => '再套一次';
+
+  @override
+  String get ringStart => '開始套圈圈';
+
+  @override
+  String get ringIntro => '丟圈圈套獎品換金幣！一局 5 個圈圈';
+
+  @override
+  String get pin01 => '往下拉發射桿，放開就把彈珠射出去';
+
+  @override
+  String get pin02 => '拉越多射越大力，彈珠會落在不同地方';
+
+  @override
+  String get pin03 => '掉進洞裡分數最高，底下越中間的格子越多分';
+
+  @override
+  String get pinBalls => '彈珠';
+
+  @override
+  String get pinPull => '往下拉';
+
+  @override
+  String pinPoints(int points) {
+    return '+$points 分';
+  }
+
+  @override
+  String pinPocket(int points) {
+    return '進洞！+$points 分';
+  }
+
+  @override
+  String get pinReturned => '力氣不夠，彈珠還你';
+
+  @override
+  String get pinDone => '打完囉！';
+
+  @override
+  String pinSummary(int points) {
+    return '總共 $points 分，🪙 $points';
+  }
+
+  @override
+  String pinAgain(int coins) {
+    return '領 🪙 $coins，再玩一次';
+  }
+
+  @override
+  String get pinAgainPlain => '再玩一次';
+
+  @override
+  String get pinStart => '開始打彈珠';
+
+  @override
+  String get pinIntro => '打彈珠拿分數換金幣！一局 10 顆彈珠';
+
+  @override
+  String get pinScore => '分數';
+
+  @override
+  String get streetLineBalloons1 => '啪！射破了！';
+
+  @override
+  String get streetLineBalloons2 => '金色氣球在那邊！';
+
+  @override
+  String get streetLinePinball1 => '進洞了！';
+
+  @override
+  String get streetLinePinball2 => '再一顆就好…';
 }

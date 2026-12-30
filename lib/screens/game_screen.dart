@@ -26,6 +26,7 @@ import '../widgets/tutorial.dart';
 import '../widgets/match_effects.dart';
 import '../widgets/night_scaffold.dart';
 import '../l10n/l10n.dart';
+import 'booth_round.dart' show boothName;
 
 /// 闖關畫面：招牌（返回鍵、夜市名稱、金幣）、時間／分數／連擊、牌桌、廣告按鈕。
 class GameScreen extends StatefulWidget {
@@ -586,14 +587,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
           if (signature > 0) l10n.signatureBonusLine(_game.level.signatureFood!.name, signature),
           if (special > 0) l10n.specialBonusLine(_game.special!.name, special),
           if (bonus > 0) l10n.skinBonusLine(bonus),
-          // 第一次過這攤：撈金魚攤開幕倒數，剛好過到開幕那攤就說開幕了（回夜市街會播開幕動畫）
-          if (previousBest == 0 && _store.boothOpeningPending(GameBooth.goldfish) &&
-              _store.levelsCleared == GameBooth.goldfish.level)
-            l10n.boothTourUnlocked
-          else if (previousBest == 0 &&
-              !_store.boothOpen(GameBooth.goldfish) &&
-              _store.boothLevelsLeft(GameBooth.goldfish) <= 2)
-            l10n.boothTourCountdown(_store.boothLevelsLeft(GameBooth.goldfish)),
+          // 第一次過這攤：撈金魚攤、射氣球攤開幕倒數，剛好過到開幕那攤就說開幕了（回夜市街會播開幕動畫）
+          if (previousBest == 0 && _tourBoothLine() != null) _tourBoothLine()!,
           if (!hasNext) l10n.game30,
           for (final a in newAchievements) l10n.game31(a.name),
         ],
@@ -702,6 +697,21 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     if (games % interstitialEvery == 0 && !_store.adsRemoved && mounted) {
       await _duringAd(widget.ads.showInterstitial);
     }
+  }
+
+  /// 走透透開幕的遊戲攤（撈金魚第 4 攤、射氣球第 6 攤）：剛好過到開幕那攤說開幕了，差兩攤以內倒數。
+  String? _tourBoothLine() {
+    for (final booth in GameBooth.values.where((b) => b.goal == BoothGoal.tour)) {
+      final fish = booth == GameBooth.goldfish;
+      if (_store.boothOpeningPending(booth) && _store.levelsCleared == booth.level) {
+        return fish ? l10n.boothTourUnlocked : l10n.boothUnlockedNamed(boothName(booth));
+      }
+      if (!_store.boothOpen(booth) && _store.boothLevelsLeft(booth) <= 2) {
+        final left = _store.boothLevelsLeft(booth);
+        return fish ? l10n.boothTourCountdown(left) : l10n.boothTourCountdownNamed(left, boothName(booth));
+      }
+    }
+    return null;
   }
 
   @override
