@@ -438,11 +438,11 @@ void main() {
           final g = PinballGame(random: Random(seed));
           expect(g.launch(PinballGame.minPower / 2), isFalse);
           expect(g.launch(power), isTrue);
-          expect(g.launch(power), isFalse, reason: '還在滾不能再發');
+          expect(g.launch(power), isFalse, reason: '發射口還被剛射出的彈珠擋著');
           PinballResult? r;
           var t = 0.0;
           while (r == null) {
-            r = g.tick(1 / 60);
+            r = g.tick(1 / 60).firstOrNull;
             t += 1 / 60;
           }
           expect(t, lessThan(PinballGame.maxBallSeconds), reason: 'power $power seed $seed 卡在 ${r.at}');
@@ -454,12 +454,10 @@ void main() {
 
     test('滾回發射軌道的彈珠還你', () {
       final g = PinballGame(random: Random(1));
-      g.ball = const Point(96, 100);
-      g.velocity = const Point(0, 10);
-      g.started = true;
+      g.drop(const Point(96, 100), const Point(0, 10));
       PinballResult? r;
       while (r == null) {
-        r = g.tick(1 / 60);
+        r = g.tick(1 / 60).firstOrNull;
       }
       expect(r.returned, isTrue);
       expect(g.ballsLeft, PinballGame.ballsPerRound + 1);
@@ -475,15 +473,47 @@ void main() {
       expect(g.score, greaterThan(0));
     });
 
+    test('不用等前一顆停下來：連續發射，好幾顆同時在台上滾，全部落定才結束', () {
+      final g = PinballGame(random: Random(5));
+      var most = 0;
+      var t = 0.0;
+      while (!g.isEnded) {
+        if (g.canLaunch) expect(g.launch(0.3 + (t * 7 % 0.6)), isTrue);
+        g.tick(1 / 60);
+        t += 1 / 60;
+        most = max(most, g.balls.length);
+        if (g.ballsLeft == 0 && g.balls.isNotEmpty) expect(g.isEnded, isFalse, reason: '台上還有彈珠在滾');
+        expect(t, lessThan(60), reason: '不會卡住');
+      }
+      expect(most, greaterThanOrEqualTo(4), reason: '同時有好幾顆在滾');
+      expect(g.results.where((r) => !r.returned).length, PinballGame.ballsPerRound);
+      expect(g.balls, isEmpty);
+      expect(g.score, g.results.fold<int>(0, (a, r) => a + r.points));
+    });
+
+    test('滾動中的彈珠互相碰撞會彈開，不會重疊', () {
+      final g = PinballGame(random: Random(2));
+      final a = g.drop(const Point(40, 30), const Point(20, 0));
+      final b = g.drop(const Point(50, 30), const Point(-20, 0));
+      for (var i = 0; i < 20; i++) {
+        g.tick(1 / 120);
+        if (g.balls.length == 2) {
+          expect(a.pos.distanceTo(b.pos), greaterThan(PinballGame.ballRadius * 2 - 0.3));
+        }
+      }
+      expect(a.velocity.x, lessThan(0), reason: '撞到後往回彈');
+      expect(b.velocity.x, greaterThan(0));
+    });
+
     test('彈珠會順著上面的弧滾：拉越大力落得越左', () {
       double dropX(double power) {
         final xs = <double>[];
         for (var seed = 0; seed < 30; seed++) {
           final g = PinballGame(random: Random(seed));
           g.launch(power);
-          while (g.ball != null) {
+          while (g.balls.isNotEmpty) {
             g.tick(1 / 60);
-            final b = g.ball;
+            final b = g.balls.firstOrNull?.pos;
             if (b != null && b.y > 55 && b.x < PinballGame.laneX) {
               xs.add(b.x);
               break;
@@ -504,12 +534,10 @@ void main() {
     test('掉進格子的彈珠停在裡面，同一格會疊起來不重疊', () {
       final g = PinballGame(random: Random(3));
       for (var i = 0; i < 5; i++) {
-        g.started = true;
-        g.ball = const Point(45.5, 125);
-        g.velocity = const Point(0, 20);
+        g.drop(const Point(45.5, 125), const Point(0, 20));
         PinballResult? r;
         while (r == null) {
-          r = g.tick(1 / 60);
+          r = g.tick(1 / 60).firstOrNull;
         }
         expect(r.slot, 3, reason: '第 ${i + 1} 顆掉在 6 分那格');
       }
@@ -540,10 +568,8 @@ void main() {
 
       // 落在原本洞口外、大洞口裡的彈珠會被吃進去
       PinballResult? drop(PinballGame game) {
-        game.started = true;
-        game.ball = Point(k.at.x + k.radius * 1.2, k.at.y - 0.5);
-        game.velocity = const Point(0, 5);
-        return game.tick(1 / 240);
+        game.drop(Point(k.at.x + k.radius * 1.2, k.at.y - 0.5), const Point(0, 5));
+        return game.tick(1 / 240).firstOrNull;
       }
 
       expect(drop(PinballGame(random: Random(1)))?.pocket, isNull, reason: '一般洞口吃不到');

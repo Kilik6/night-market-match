@@ -18,6 +18,19 @@ class PinballPocket {
 /// [returned] 是力氣太小、滾回發射軌道（不扣彈珠）。
 typedef PinballResult = ({int points, PinballPocket? pocket, int? slot, bool returned, Point<double> at});
 
+/// 台面上正在滾的一顆彈珠。
+class PinballBall {
+  PinballBall(this.pos, this.velocity);
+  Point<double> pos;
+  Point<double> velocity;
+
+  /// 射出去多久了（卡住太久就直接算落點）。
+  double time = 0;
+
+  /// 在格子裡幾乎不動多久了。
+  double still = 0;
+}
+
 class PinballGame {
   /// [bonusBalls] 是彈珠袋多給的彈珠；[pocketScale] 是磁鐵洞口讓洞變大的倍數。
   PinballGame({Random? random, int bonusBalls = 0, this.pocketScale = 1})
@@ -97,10 +110,8 @@ class PinballGame {
   int score = 0;
   bool _ended = false;
 
-  /// 跑道上的彈珠（null 是還沒發射）。
-  Point<double>? ball;
-  Point<double> velocity = const Point(0, 0);
-  double _ballTime = 0;
+  /// 台面上正在滾的彈珠（可以好幾顆同時在滾）。
+  final List<PinballBall> balls = [];
 
   /// 每顆彈珠的結果（畫格子亮燈、結算用）。
   final List<PinballResult> results = [];
@@ -111,42 +122,80 @@ class PinballGame {
   /// 掉進台面洞裡的彈珠各幾顆（畫在洞裡）。
   final Map<PinballPocket, int> inPocket = {};
 
-  /// 彈珠在格子裡幾乎不動多久了。
-  double _still = 0;
-
   bool get isEnded => _ended;
-  bool get rolling => ball != null;
+  bool get rolling => balls.isNotEmpty;
 
-  /// 發射彈珠：[power] 0～1 是發射桿拉多少。正在滾、沒彈珠或拉太小回傳 false。
+  /// 發射口：彈珠從這裡射上去。
+  static const launchAt = Point((laneX + width) / 2, height - ballRadius - 1);
+
+  /// 發射軌道下面還有彈珠擋著（剛射出去、或滾回來的）就先不能射。
+  bool get _laneBusy => balls.any((b) => b.pos.x > laneX && b.pos.distanceTo(launchAt) < ballRadius * 4);
+
+  /// 現在可以拉發射桿嗎：還有彈珠、發射口沒被擋住（不用等台面上的彈珠停下來）。
+  bool get canLaunch => !_ended && ballsLeft > 0 && !_laneBusy;
+
+  /// 發射彈珠：[power] 0～1 是發射桿拉多少。不能發射或拉太小回傳 false。
   bool launch(double power) {
-    if (_ended || ball != null || ballsLeft <= 0 || power < minPower) return false;
+    if (!canLaunch || power < minPower) return false;
     started = true;
     ballsLeft--;
     final p = power.clamp(0.0, 1.0);
-    ball = const Point((laneX + width) / 2, height - ballRadius - 1);
     // 一點點亂數：同樣的力道每次落點都不太一樣
-    velocity = Point(0, -(minSpeed + (maxSpeed - minSpeed) * p) * (1 + (_random.nextDouble() - 0.5) * 0.006));
-    _ballTime = 0;
-    _still = 0;
+    balls.add(PinballBall(
+        launchAt, Point(0, -(minSpeed + (maxSpeed - minSpeed) * p) * (1 + (_random.nextDouble() - 0.5) * 0.006))));
     return true;
   }
 
-  /// 過了 [dt] 秒；彈珠落定就回傳結果。
-  PinballResult? tick(double dt) {
-    if (_ended || ball == null) return null;
-    var left = dt;
-    while (left > 0) {
-      final step = min(left, 1 / 240);
-      left -= step;
-      final r = _step(step);
-      if (r != null) return r;
-    }
-    return null;
+  /// 直接在 [at] 放一顆往 [velocity] 滾的彈珠（測試用，不扣彈珠）。
+  PinballBall drop(Point<double> at, Point<double> velocity) {
+    started = true;
+    final b = PinballBall(at, velocity);
+    balls.add(b);
+    return b;
   }
 
-  PinballResult? _step(double dt) {
-    _ballTime += dt;
-    var p = ball!;
+  /// 過了 [dt] 秒；回傳這段時間落定的彈珠。
+  List<PinballResult> tick(double dt) {
+    if (_ended || balls.isEmpty) return const [];
+    final out = <PinballResult>[];
+    var left = dt;
+    while (left > 0 && balls.isNotEmpty) {
+      final step = min(left, 1 / 240);
+      left -= step;
+      for (final b in [...balls]) {
+        final r = _step(b, step);
+        if (r != null) out.add(r);
+      }
+      _collideBalls();
+    }
+    return out;
+  }
+
+  /// 滾動中的彈珠互相碰撞：推開、沿著連線交換速度（有點損耗）。
+  void _collideBalls() {
+    const r2 = ballRadius * 2;
+    for (var i = 0; i < balls.length; i++) {
+      for (var j = i + 1; j < balls.length; j++) {
+        final a = balls[i], b = balls[j];
+        final d = a.pos.distanceTo(b.pos);
+        if (d >= r2 || d == 0) continue;
+        final n = Point((b.pos.x - a.pos.x) / d, (b.pos.y - a.pos.y) / d);
+        final push = (r2 - d) / 2;
+        a.pos = Point(a.pos.x - n.x * push, a.pos.y - n.y * push);
+        b.pos = Point(b.pos.x + n.x * push, b.pos.y + n.y * push);
+        final rel = (a.velocity.x - b.velocity.x) * n.x + (a.velocity.y - b.velocity.y) * n.y;
+        if (rel <= 0) continue; // 已經在分開
+        final k = rel * (1 + 0.6) / 2;
+        a.velocity = Point(a.velocity.x - k * n.x, a.velocity.y - k * n.y);
+        b.velocity = Point(b.velocity.x + k * n.x, b.velocity.y + k * n.y);
+      }
+    }
+  }
+
+  PinballResult? _step(PinballBall ball, double dt) {
+    ball.time += dt;
+    var p = ball.pos;
+    final velocity = ball.velocity;
     var v = Point(velocity.x, velocity.y + gravity * dt);
     p = Point(p.x + v.x * dt, p.y + v.y * dt);
     const r = ballRadius;
@@ -172,7 +221,7 @@ class PinballGame {
     }
     // 發射軌道的隔板
     if (p.y > laneTop - r) {
-      final inLane = ball!.x > laneX;
+      final inLane = ball.pos.x > laneX;
       if (inLane && p.x < laneX + r) {
         p = Point(laneX + r, p.y);
         v = Point(v.x.abs() * 0.4, v.y);
@@ -226,30 +275,30 @@ class PinballGame {
       p = Point(p.x, height - r);
       v = Point(v.x * 0.6, -v.y.abs() * 0.15);
     }
-    ball = p;
-    velocity = v;
+    ball.pos = p;
+    ball.velocity = v;
 
     // 掉進洞
     if (p.x < laneX) {
       for (final k in pockets) {
         if (p.distanceTo(k.at) < pocketRadius(k)) {
           inPocket[k] = (inPocket[k] ?? 0) + 1;
-          return _settle(points: k.points, pocket: k);
+          return _settle(ball, points: k.points, pocket: k);
         }
       }
     }
     // 滾回發射軌道最下面：力氣不夠，彈珠還你
     if (p.x > laneX && p.y >= height - r - 0.5) {
       ballsLeft++;
-      return _settle(points: 0, returned: true);
+      return _settle(ball, points: 0, returned: true);
     }
     // 掉進底下的格子：等它在格子裡停穩（落到底板或疊在別的彈珠上）才算分，彈珠留在格子裡
     if (p.y > slotTop) {
       final speed = sqrt(v.x * v.x + v.y * v.y);
-      _still = speed < 14 ? _still + dt : 0;
-      if (_still > 0.12) return _settleInSlot(p);
+      ball.still = speed < 14 ? ball.still + dt : 0;
+      if (ball.still > 0.12) return _settleInSlot(ball, p);
     }
-    if (_ballTime > maxBallSeconds) return _settleInSlot(Point(min(p.x, laneX - r), p.y));
+    if (ball.time > maxBallSeconds) return _settleInSlot(ball, Point(min(p.x, laneX - r), p.y));
     return null;
   }
 
@@ -267,26 +316,26 @@ class PinballGame {
     return Point(v.x - (1 + e) * dot * n.x, v.y - (1 + e) * dot * n.y);
   }
 
-  PinballResult _settleInSlot(Point<double> p) {
+  PinballResult _settleInSlot(PinballBall ball, Point<double> p) {
     final slot = _slotOf(p.x);
     resting.add(p);
-    return _settle(points: slotPoints[slot], slot: slot);
+    return _settle(ball, points: slotPoints[slot], slot: slot);
   }
 
-  PinballResult _settle({required int points, PinballPocket? pocket, int? slot, bool returned = false}) {
-    final at = ball!;
-    ball = null;
-    velocity = const Point(0, 0);
+  PinballResult _settle(PinballBall ball,
+      {required int points, PinballPocket? pocket, int? slot, bool returned = false}) {
+    balls.remove(ball);
     score += points;
-    final r = (points: points, pocket: pocket, slot: slot, returned: returned, at: at);
+    final r = (points: points, pocket: pocket, slot: slot, returned: returned, at: ball.pos);
     results.add(r);
-    if (ballsLeft == 0) _ended = true;
+    // 最後一顆射出去、台面上的都停了才結束
+    if (ballsLeft == 0 && balls.isEmpty) _ended = true;
     return r;
   }
 
   /// 提早結束（按返回鍵時）。
   void finish() {
-    ball = null;
+    balls.clear();
     _ended = true;
   }
 }
