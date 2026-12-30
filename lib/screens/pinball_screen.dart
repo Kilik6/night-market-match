@@ -169,8 +169,9 @@ class PinballScreenState extends State<PinballScreen> with SingleTickerProviderS
     if (dt <= 0) return;
     if (!_pulling && _pull > 0) _pull = max(0, _pull - dt * 8);
     if (_lit > 0) _lit = max(0, _lit - dt);
-    final r = game.tick(dt);
-    if (r != null) _settled(r);
+    for (final r in game.tick(dt)) {
+      _settled(r);
+    }
     if (game.isEnded && !_closing) _finish();
     _frame.value++;
   }
@@ -178,7 +179,8 @@ class PinballScreenState extends State<PinballScreen> with SingleTickerProviderS
   Offset _toScreen(Point<double> p) => _origin + Offset(p.x * _scale, p.y * _scale);
 
   void _dragStart(DragStartDetails d) {
-    if (_closing || game.isEnded || game.rolling) return;
+    // 不用等台面上的彈珠停下來，發射口空著就能再拉
+    if (_closing || !game.canLaunch) return;
     setState(() => _pulling = true);
   }
 
@@ -689,7 +691,7 @@ class _PinballPainter extends CustomPainter {
             Rect.fromCenter(center: xy(laneMid, PinballGame.height + 16.5), width: 7 * k, height: 3 * k),
             Radius.circular(1.5 * k)),
         Paint()..color = const Color(0xFFE5473B));
-    if (!g.rolling && !g.isEnded && g.ballsLeft > 0) {
+    if (g.canLaunch) {
       // 等著發射的彈珠，和「往下拉」
       paintMarble(canvas, xy(laneMid, PinballGame.height - PinballGame.ballRadius - 1), PinballGame.ballRadius * k,
           skin: skin);
@@ -717,8 +719,9 @@ class _PinballPainter extends CustomPainter {
       paintMarble(canvas, c, min(g.pocketRadius(pocket) + 0.2, PinballGame.ballRadius) * k, skin: skin);
       if (n > 1) _label(canvas, '×$n', c + Offset((g.pocketRadius(pocket) + 5.5) * k, -0.5 * k), 3.8 * k, const Color(0xFF5A3418));
     }
-    final ball = g.ball;
-    if (ball != null) paintMarble(canvas, at(ball), PinballGame.ballRadius * k, skin: skin);
+    for (final ball in g.balls) {
+      paintMarble(canvas, at(ball.pos), PinballGame.ballRadius * k, skin: skin);
+    }
   }
 
   @override

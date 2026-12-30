@@ -7902,7 +7902,7 @@ abstract class AppLocalizations {
   /// 彈珠台操作說明
   ///
   /// In zh, this message translates to:
-  /// **'拉越多射越大力，彈珠會落在不同地方'**
+  /// **'拉越多射越大力，不用等前一顆，可以連續發射'**
   String get pin02;
 
   /// 彈珠台操作說明

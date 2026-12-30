@@ -4870,7 +4870,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pin01 => '往下拉發射桿，放開就把彈珠射出去';
 
   @override
-  String get pin02 => '拉越多射越大力，彈珠會落在不同地方';
+  String get pin02 => '拉越多射越大力，不用等前一顆，可以連續發射';
 
   @override
   String get pin03 => '掉進洞裡分數最高，底下越中間的格子越多分';
